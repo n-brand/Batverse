@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Werkstatt – Batverse</title>
+  <style>
+    :root { color-scheme: dark; --text: #ecebe6; --muted: #9b9a94; --accent: #ffd43b; --line: #2a2d35; --panel: rgba(16, 18, 24, .82); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #0b0d12; color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+    canvas { display: block; touch-action: none; }
+    #ui { position: fixed; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px); width: 300px; max-width: calc(100% - 24px); max-height: calc(100% - 70px); overflow: auto;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; backdrop-filter: blur(8px); z-index: 5; }
+    #ui h1 { font-size: 16px; margin: 0 0 2px; }
+    #ui .nav { display: flex; gap: 12px; font-size: 12px; margin-bottom: 8px; }
+    #ui a { color: var(--muted); text-decoration: none; }
+    #ui a:hover { color: var(--text); }
+    #ui label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+    select { width: 100%; font: inherit; color: var(--text); background: #11141a; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .row button { flex: 1 1 auto; font: inherit; font-weight: 700; font-size: 13px; color: var(--text); background: transparent; border: 2px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+    .row button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1a1405; }
+    .row button:hover { border-color: var(--accent); }
+    #info { margin-top: 10px; font-size: 13px; }
+    #info table { width: 100%; border-collapse: collapse; }
+    #info td { padding: 2px 0; border-bottom: 1px solid #ffffff10; }
+    #info td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    #keys { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    #keys b { color: var(--text); }
+    .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    #speed { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 46px); transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+      padding: 4px 14px; font-weight: 800; font-variant-numeric: tabular-nums; z-index: 5; }
+    #speed[hidden] { display: none; }
+    /* Nitro-Leiste wie im Spiel (style.css #car-nitro), Nicolas 2026-11-12: fehlte beim Nachtfalken */
+    #nitro { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 86px); z-index: 4; display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: rgba(10, 12, 16, .7); color: #dff4ff; font: 700 12px system-ui, sans-serif; letter-spacing: .08em; }
+    #nitro i { position: relative; display: block; width: 150px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+    #nitro i::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(10, 12, 16, .95) calc(10% - 2px) 10%); }
+    #nitro b { display: block; height: 100%; width: 100%; border-radius: 4px; background: #3ec8ff; box-shadow: 0 0 8px #3ec8ff; }
+    #nitro.on b { background: #ff9a2e; box-shadow: 0 0 10px #ff7a10; }
+    #nitro.load b { background: #2a8fc0; box-shadow: none; }
+    #nitro.lock b { background: #c0502a; box-shadow: none; }
+    #nitro.lock span::after { content: " LÄDT"; color: #ffb08a; }
+    #nitro[hidden] { display: none; }
+    #touch { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 46px); display: none; grid-template-columns: repeat(3, 56px); gap: 6px; z-index: 5; }
+    body.touch.drive #touch { display: grid; }
+    #touch button { height: 56px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 800 18px system-ui; }
+    #touch .feuer { visibility: hidden; font-size: 13px; background: #6b1d1d; }
+    body.waffe #touch .feuer { visibility: visible; }
+    #visier { position: fixed; left: 50%; top: 36%; transform: translate(-50%, -50%); z-index: 4; pointer-events: none; text-align: center; }
+    #visier svg { display: block; margin: 0 auto; filter: drop-shadow(0 0 2px #000); }
+    #visier span { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #cfffcf; background: #0008; border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
+    #rohr { position: fixed; width: 18px; height: 18px; margin: -9px; border: 2px solid #ffb84a; border-radius: 50%; z-index: 4; pointer-events: none; box-shadow: 0 0 3px #000; }
+    #visier[hidden], #maus[hidden], #rohr[hidden] { display: none; }
+    /* Wasserwerfer-Ziel wie im Spiel (style.css .wsight) */
+    .wsight { position: fixed; width: 46px; height: 46px; margin: -23px; border: 2px dashed #6fd0ff; border-radius: 50%; z-index: 4; pointer-events: none; box-shadow: 0 0 6px rgba(0, 0, 0, .6), inset 0 0 6px rgba(111, 208, 255, .35); }
+    .wsight i { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -7px 0 0 -5px; background: #6fd0ff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+    .wsight span { position: absolute; left: 54px; top: 12px; white-space: nowrap; padding: 2px 8px; border-radius: 6px; background: rgba(10, 12, 16, .65); color: #dff4ff; font: 600 12px system-ui, sans-serif; }
+    .wsight[hidden] { display: none; }
+    #maus { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: 13px; pointer-events: none; }
+    #car-speed, #car-nitro { display: none !important; }
+    #toast { position: fixed; left: 50%; top: 52px; transform: translateX(-50%); z-index: 6; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 14px; font-size: 13px; max-width: calc(100% - 32px); text-align: center; pointer-events: none; }
+    #toast[hidden] { display: none; }
+    footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 8px); font-size: 12px; color: var(--muted); z-index: 4; pointer-events: none; }
+    footer a { color: var(--accent); pointer-events: auto; }
+    @media (max-width: 680px) { #ui { width: auto; right: 12px; max-height: 46%; } }
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <div class="nav"><a href="../">← Batverse</a><a href="../gotham/umsetzung.html">Umsetzungsplan</a></div>
+    <h1>Werkstatt (Teststrecke)</h1>
+    <div class="note">Ein Modell allein auf einer leeren Fläche mit Rundkurs und Slalom. Die Spielwelt wird nicht verändert.</div>
+    <label for="pick">Modell</label>
+    <select id="pick"></select>
+    <div class="row" role="group" aria-label="Ansicht">
+      <button id="m-orbit" aria-pressed="true">1 Ansehen</button>
+      <button id="m-drive" aria-pressed="false">2 Fahren</button>
+      <button id="m-spin" aria-pressed="false">3 Drehteller</button>
+      <button id="m-person" aria-pressed="false">4 Person</button>
+      <button id="m-geist" aria-pressed="false">5 Geist</button>
+    </div>
+    <div id="info"></div>
+    <div id="keys"><b>Tasten 1-5:</b> Ansehen, Fahren, Drehteller, Person, Geist (auch G). <b>Geist:</b> Linksklick fängt die Maus, WASD fliegen, Leertaste hoch, C runter, Shift schneller, Esc zurück. <b>M</b> Ton an/aus. <b>Fahren:</b> Linksklick fängt die Maus (Blick drehen), nochmal Linksklick oder Esc gibt sie frei; W/S Gas/Bremse, A/D lenken, Leertaste Sprung (Tumbler, Batpod u. a., ab 50 km/h) bzw. Nitro (Nachtfalke), sonst Handbremse (Panzer: schießen, auch Linksklick bei gefangener Maus, Mausrad Zoom; Löschfahrzeug: Wasser spritzen), V Fahrersicht, R zurück zum Start. <b>Ansehen:</b> ziehen = drehen, Mausrad = Zoom. In der Mitte des Rundkurses stehen Zielscheiben. Kampfjet (Startbahn im Norden) und The Bat (Landeplatz) fliegen wie im Spiel.</div>
+  </div>
+  <div id="speed" hidden>0 km/h</div>
+  <div id="nitro" hidden><span>NITRO</span><i><b></b></i></div>
+  <div id="rohr" hidden></div>
+  <div id="wsicht" class="wsight" hidden><i></i><span></span></div>
+  <div id="maus" hidden>Linksklick: Maus einfangen</div>
+  <div id="visier" hidden><svg viewBox="0 0 60 60" width="60" height="60" aria-hidden="true"><circle cx="30" cy="30" r="17" fill="none" stroke="#7CFF7C" stroke-width="2"/><path d="M30 4v14M30 42v14M4 30h14M42 30h14" stroke="#7CFF7C" stroke-width="2"/><circle cx="30" cy="30" r="1.8" fill="#7CFF7C"/></svg><span id="visier-t"></span></div>
+  <div id="touch" aria-label="Steuerung"><span></span><button data-k="KeyW">▲</button><button data-k="Space" class="feuer">Feuer</button><button data-k="KeyA">◀</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button></div>
+  <div id="toast" hidden></div>
+  <div hidden><input id="tp-vol" type="range" min="0" max="100"><span id="tp-vol-v"></span></div>
+  <footer>Erstellt von <a href="https://n-brand.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Nicolas Brand</a></footer>
+
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { installOrbitPick, PICK_ICONS } from "../shared/orbit-pick.js";
+    import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+    // Wie im Spiel: Grundgeruest (kern/basis.js) und Fahrzeugmodelle (fahrzeuge/modelle.js) als klassische Skripte, danach die Werkstatt (werkstatt.js).
+    // ghost / teleportToPoint braucht das Rechtsklick-Menue aus basis.js; hier setzt "Hierhin teleportieren" das Fahrzeug an den Punkt.
+    Object.assign(window, { THREE, OrbitControls, installOrbitPick, PICK_ICONS, mergeGeometries, mergeVertices, ghost: false, teleportToPoint: p => window.werkstattTeleport && window.werkstattTeleport(p) });
+    for (const f of ["speicher.js", "../js/kern/basis.js", "../js/fahrzeuge/modelle.js", "flug-shim.js", "../js/fahrzeuge/motorton.js", "../js/fahrzeuge/the-bat.js", "../js/fahrzeuge/heli.js", "../js/fahrzeuge/militaer.js", "../js/fahrzeuge/jet.js", "../js/gotham/fuellbau.js", "../js/gotham/gebaeude-vorlagen.js", "../js/gotham/bankautomat.js", "../js/gotham/wertsachen.js", "../js/gotham/tresor.js", "../js/gotham/spielautomat-modell.js", "../js/ui/laptop.js", "werkstatt.js", "zeichnen.js", "geist.js", "person.js", "../js/ui/inventar.js", "../js/ui/konto.js", "../js/ui/roulette.js", "../js/ui/jetons.js", "../js/ui/spielautomat.js", "../js/ui/koffer.js", "../js/ui/muell.js", "../js/ui/nachtsicht.js", "../js/ui/casino-spiele.js", "../js/ui/handy.js", "../js/gotham/gotham-parkautos.js", "../js/ui/dating.js", "../js/ui/kalender.js", "../js/ui/vorschau.js", "../js/ui/akte.js", "../js/spieler/figur.js", "../js/spieler/skateboard.js", "../js/spieler/fidget.js", "../js/spieler/zigaretten.js", "../js/spieler/gleiten.js", "../js/ui/usb.js", "../gotham/daten.js", "gotham-shim.js", "../js/gotham/gotham-baustellen.js", "../js/gotham/gotham-casino.js", "../js/gotham/gotham-polizei.js", "../js/gotham/gotham-orte.js", "../js/gotham/gotham-parken.js", "gebaeude.js", "../js/gotham/casino-v2.js", "casino-real.js", "../js/ui/geraeusche.js", "item-shim.js", "../js/spieler/waffen.js", "../js/spieler/schusswaffen.js"]) { const s = document.createElement("script"); s.src = f + "?v=" + Date.now(); s.async = false; document.body.appendChild(s); }
+  </script>
+</body>
+</html>

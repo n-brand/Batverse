@@ -1,0 +1,187 @@
+/* Werkstatt – Person-Modus: Stile fuer Hotbar, Inventar, Konto, Bankautomat, Tooltip und Zielkreis, aus ../style.css kopiert (Regeln nach Selektor, siehe Kopierskript-Muster in CLAUDE.md; dort aendern und hier nachziehen). */
+#hotbar { display: none; position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); transform: translateX(-50%); gap: 4px; padding: 4px; background: rgba(12,14,18,.72); border: 1px solid rgba(255,255,255,.15); border-radius: 10px; z-index: 5; }
+body.person #hotbar { display: flex; }
+:root { --slot: clamp(48px, min(4.4vw, 7.5vh), 76px); }   /* Platzgroesse Hotbar und Inventar, waechst mit dem Fenster (Nicolas 2026-11-16 "etwas groesser, dynamisch") */
+body.touch { --slot: clamp(36px, min(8vw, 9vh), 52px); }
+.inv-slot { position: relative; width: var(--slot); height: var(--slot); padding: 0; border-radius: 7px; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.12); cursor: pointer; display: grid; place-items: center; }
+.inv-slot svg { width: calc(var(--slot) * .72); height: calc(var(--slot) * .72); }
+.inv-slot.sel { border-color: #e8c547; background: rgba(232,197,71,.16); }
+.inv-slot.pick { border-color: #6ab0ff; background: rgba(106,176,255,.2); }
+.inv-k { position: absolute; left: 3px; top: 1px; font: 600 calc(var(--slot) * .19) system-ui, sans-serif; color: rgba(255,255,255,.55); }
+.inv-n { position: absolute; right: 3px; bottom: 1px; font: 700 calc(var(--slot) * .24) system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+#inventar { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.55); display: grid; place-items: center; }
+#inventar[hidden] { display: none; }
+.inv-box { background: #15181d; border: 1px solid rgba(255,255,255,.15); border-radius: 12px; padding: 14px; color: #e8e8e8; font: 14px system-ui, sans-serif; max-width: calc(100vw - 32px); }
+.inv-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.inv-close { background: none; border: 0; color: #ccc; font-size: 22px; cursor: pointer; }
+.inv-grid, .inv-bar { display: grid; grid-template-columns: repeat(9, var(--slot)); gap: 4px; }
+.inv-sep { margin: 10px 0 4px; font-size: 11px; opacity: .7; }
+.inv-info { margin-top: 10px; min-height: 18px; }
+.inv-hint { margin-top: 6px; font-size: 11px; opacity: .6; }
+body.touch #hotbar { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
+#konto { display: none; position: fixed; right: calc(env(safe-area-inset-right, 0px) + 16px); top: calc(env(safe-area-inset-top, 0px) + 58px); padding: 4px 12px; background: rgba(12,14,18,.72); border: 1px solid rgba(255,255,255,.15); border-radius: 8px; color: #e8c56a; font: 700 16px system-ui, sans-serif; z-index: 5; white-space: nowrap; }   /* oben rechts (Nicolas 2026-11-16) */
+body.person #konto { display: block; }
+#konto .k-delta { position: absolute; right: 0; top: 100%; margin-top: 4px; font-size: 14px; text-shadow: 0 1px 3px #000; opacity: 0; transition: opacity .3s; }
+#konto .k-delta.show { opacity: 1; }
+.pos { color: #7fd38a; } .neg { color: #ff7a6a; }
+#bank { position: fixed; inset: 0; z-index: 41; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.45); padding: 12px; }
+#bank[hidden] { display: none; }
+.atm { position: relative; display: flex; align-items: center; gap: 14px; padding: 28px 22px; background: #0a0f12; border-radius: 34px; box-shadow: 0 0 0 10px #3f474f, 0 20px 60px rgba(0,0,0,.6); font-family: "Segoe UI", Arial, sans-serif; }
+/* Bildschirm wie die Vorbilder (Nicolas 2026-11-16 "genau diese Screens"): feste Masse 640 x 504, gleiche Koordinaten zeichnet bankautomat.js atmScreenDraw auf den 3D-Bildschirm */
+.atm-slots { position: absolute; left: -96px; top: 18%; display: flex; flex-direction: column; gap: 46px; }
+.atm-slots i { display: block; width: 84px; height: 30px; border-radius: 15px; background: #020304; }
+@media (max-width: 1000px) { .atm-slots { display: none; } }
+.atm-side { display: flex; flex-direction: column; justify-content: space-around; align-self: stretch; padding: 70px 0 30px; }
+.atm-side button { width: 46px; height: 34px; border-radius: 9px; border: 0; background: #4f585f; box-shadow: inset 0 -3px 0 rgba(0,0,0,.35); cursor: pointer; }
+.atm-side button:active { transform: translateY(2px); }
+.atm-scr { position: relative; flex: none; width: 640px; height: 504px; background: #0b55d0; color: #fff; overflow: hidden; }
+.atm-scr button { font-family: inherit; color: #fff; border: 0; cursor: pointer; padding: 0; }
+.atm-head { position: absolute; left: 0; top: 0; right: 0; height: 62px; background: #093c99; }
+.atm-head > b { position: absolute; left: 18px; top: 11px; font-size: 30px; line-height: 38px; }
+.atm-head div { position: absolute; top: 10px; display: flex; flex-direction: column; font-weight: 700; font-size: 21px; line-height: 26px; white-space: nowrap; }
+.atm-head div:nth-of-type(1) { left: 150px; } .atm-head div:nth-of-type(2) { left: 380px; } .atm-head div:nth-of-type(3) { left: 520px; }
+.atm-head small { font-size: 13px; line-height: 16px; font-weight: 600; }
+.atm-cy { color: #35d6ff; } .atm-gr { color: #39f06a; } .atm-lim.voll { color: #ff4d4d; }
+.bank-close { position: absolute; right: 4px; top: 2px; display: none; background: none !important; color: #cfe0ff !important; font-size: 24px !important; line-height: 1; }
+body.touch .bank-close { display: block; }
+.atm-pg { position: absolute; left: 0; right: 0; top: 62px; bottom: 0; text-align: center; }
+.atm-pg[hidden] { display: none; }
+.atm-pg h2, .atm-pg h3, .atm-pg p { position: absolute; left: 0; right: 0; margin: 0; }
+.atm-pg h2 { top: 104px; font-size: 24px; line-height: 30px; font-weight: 700; } .atm-pg h2 span { font-weight: 400; }
+.atm-pg p { top: 140px; font-size: 15px; line-height: 20px; font-weight: 600; }
+.atm-pg h3 { top: 72px; font-size: 22px; line-height: 28px; font-weight: 700; }
+.atm-pg[data-p="ok"] h3 { top: 82px; } .atm-pg .atm-msg { top: 113px; font-size: 14px; line-height: 20px; }
+.atm-b { border-radius: 7px; font-size: 18px !important; font-weight: 800; letter-spacing: .02em; }
+.atm-pg[data-p="start"] .atm-b { position: absolute; left: 192px; width: 256px; height: 50px; }
+.atm-pg [data-a="ein"] { top: 180px; } .atm-pg [data-a="ab"] { top: 275px; }
+.atm-b:disabled { opacity: .45; cursor: default; }
+.atm-b.lav { background: #b4bde8; } .atm-b.grn { background: #1ee865; } .atm-b.org { background: #ff6533; } .atm-b.cyan { background: #17c8f2; }
+.atm-or { position: absolute; left: 0; right: 0; top: 245px; font-weight: 700; font-size: 13px; line-height: 18px; }
+.atm-fine { position: absolute; left: 0; right: 0; top: 120px; display: flex; justify-content: center; gap: 6px; }
+.atm-fine button { width: 50px; height: 36px; border-radius: 7px; background: #17c8f2; font-size: 19px; font-weight: 700; }
+.atm-amt { width: 112px; height: 36px; margin: 0 6px; border-radius: 18px; background: #0a3a96; font-weight: 800; font-size: 20px; line-height: 36px; }
+.atm-amt.bad { color: #ff8a7a; }
+.atm-quick { position: absolute; left: 80px; top: 186px; width: 480px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 44px; gap: 12px 16px; }
+.atm-q { border: 3px solid transparent !important; border-radius: 7px; background: #17c8f2; font-size: 19px; font-weight: 700; }
+.atm-q.sel { border-color: #fff !important; }
+.atm-row { position: absolute; left: 80px; top: 366px; width: 480px; height: 46px; display: flex; gap: 16px; } .atm-row .atm-b { flex: 1; }
+.atm-pg[data-p="ok"] .atm-row { left: 96px; width: 448px; top: 300px; }
+.atm-err { position: absolute; left: 0; right: 0; top: 419px; font-size: 12px; line-height: 16px; color: #ffd0c8; font-weight: 600; }
+.atm-check { position: absolute; left: 290px; top: 160px; width: 60px; height: 60px; border-radius: 50%; background: #0a3a96; display: grid; place-items: center; font-size: 32px; font-weight: 700; }
+.bank-log { list-style: none; margin: 4px 0 0; padding: 0; }
+.bank-log li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 13px; }
+#aim-ring { display: none; position: fixed; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; pointer-events: none; z-index: 4; filter: drop-shadow(0 0 1px rgba(0,0,0,.9));   /* Fadenkreuz aus 4 Strichen (Nicolas 2026-11-17) */
+  background: linear-gradient(#fff, #fff) 50% 0 / 2px 10px no-repeat, linear-gradient(#fff, #fff) 50% 100% / 2px 10px no-repeat, linear-gradient(#fff, #fff) 0 50% / 10px 2px no-repeat, linear-gradient(#fff, #fff) 100% 50% / 10px 2px no-repeat; }
+body.aiming #aim-ring { display: block; }
+body.aiming #cross { display: none !important; }
+body.aiming #btn-aim { background: #c8202a; }
+.inv-sws { display: flex; gap: 8px; margin: 4px 0 8px; }
+.inv-sw { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: inherit; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+.inv-sw .sw-knob { position: relative; width: 30px; height: 16px; border-radius: 8px; background: #555b64; transition: background .2s; }
+.inv-sw .sw-knob::after { content: ""; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .2s; }
+.inv-sw[aria-pressed="true"] .sw-knob { background: #e8c547; }
+.inv-sw[aria-pressed="true"] .sw-knob::after { left: 16px; }
+#hb-geld { display: none; position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); left: calc(50% + (9 * var(--slot) + 42px) / 2 + 10px); gap: 6px; z-index: 6; }   /* Bargeld und Kredit neben der Hotbar (konto.js) */
+body.person #hb-geld { display: flex; }
+#hb-geld .hg { min-width: calc(var(--slot) * 1.25); height: calc(var(--slot) + 10px); padding: 0 6px; box-sizing: border-box; border-radius: 7px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: 700 calc(var(--slot) * .24) system-ui, sans-serif; }
+#hb-geld svg { width: calc(var(--slot) * .55); height: calc(var(--slot) * .55); }
+#hb-geld .hg-bar { background: rgba(46,110,42,.72); border: 2px solid rgba(120,200,110,.45); color: #6dff7a; }
+#hb-geld .hg-karte { background: rgba(18,96,150,.78); border: 2px solid rgba(110,190,240,.55); color: #6fd8ff; }
+body.touch #hb-geld { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
+@media (max-width: 760px) { #hb-geld { left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 74px + var(--slot)); } body.touch #hb-geld { bottom: calc(env(safe-area-inset-bottom, 0px) + 20px + var(--slot)); } }
+#hb-geld .hg { cursor: pointer; } #hb-geld .hg.sel { border-color: #e8c547; box-shadow: 0 0 0 2px #e8c547; }
+#hand { display: none; position: fixed; right: 4%; bottom: 2vh; width: min(18vw, 26vh); height: min(18vw, 26vh); z-index: 4; pointer-events: none; transform: rotate(-16deg); filter: drop-shadow(0 8px 12px rgba(0,0,0,.45)); }   /* gehaltener Gegenstand (inventar.js) */
+body.person #hand { display: block; }
+body.dritte #hand { display: none !important; }   /* dritte Person (figur.js) */
+#hand[hidden] { display: none !important; }
+#hand svg { width: 100%; height: 100%; }
+#hand.neu { animation: hand-hoch .25s ease-out; }
+@keyframes hand-hoch { from { transform: translateY(45%) rotate(-16deg); } to { transform: rotate(-16deg); } }
+body.touch #hand { width: min(18vw, 22vh); height: min(18vw, 22vh); right: 22%; }
+#hb-name { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 62px + var(--slot) + 22px); transform: translateX(-50%); z-index: 6; padding: 3px 12px; border-radius: 6px; background: rgba(12,14,18,.6); color: #fff; font: 600 15px system-ui, sans-serif; text-shadow: 0 1px 2px #000; pointer-events: none; opacity: 0; transition: opacity .4s; white-space: nowrap; }   /* Name des gewaehlten Platzes (inventar.js invName) */
+body.person #hb-name.an { opacity: 1; } #hb-name.aus { opacity: 0; }
+body.touch #hb-name { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px + var(--slot) + 22px); }
+@media (max-width: 760px) { #hb-name { bottom: calc(env(safe-area-inset-bottom, 0px) + 86px + 2 * var(--slot) + 22px); } body.touch #hb-name { bottom: calc(env(safe-area-inset-bottom, 0px) + 32px + 2 * var(--slot) + 22px); } }   /* Geld-Felder liegen dort ueber der Hotbar */
+#inv-cursor { position: fixed; z-index: 62; width: var(--slot); height: var(--slot); margin: calc(var(--slot) * -.5) 0 0 calc(var(--slot) * -.5); display: grid; place-items: center; pointer-events: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }   /* Stapel an der Maus (inventar.js) */
+#inv-cursor[hidden] { display: none; }
+#inv-cursor svg { width: calc(var(--slot) * .8); height: calc(var(--slot) * .8); }
+#inventar .inv-slot { touch-action: none; user-select: none; }
+#inv-tip { position: fixed; z-index: 60; max-width: 260px; padding: 8px 10px; background: rgba(14,16,22,.96); border: 1px solid #3a4556; border-radius: 8px; color: #e9edf2; font: 13px system-ui, sans-serif; pointer-events: none; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+#inv-tip[hidden] { display: none; }
+#inv-tip b { display: block; font-size: 14px; color: #ffe08a; }
+#inv-tip .tip-art { display: block; font-size: 11px; opacity: .65; margin-top: 1px; }
+#inv-tip p { margin: 6px 0 0; line-height: 1.35; }
+#inv-tip i { display: block; margin-top: 6px; font-size: 11px; color: #9fc4ff; font-style: normal; }
+/* eigene Teile der Werkstatt */
+#w-cross { display: none; position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; pointer-events: none; z-index: 5; }
+body.person #w-cross { display: block; }
+#w-hint { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); padding: 6px 12px; border-radius: 8px; background: rgba(12,14,18,.8); color: #fff; font: 600 13px system-ui, sans-serif; z-index: 6; pointer-events: none; }
+#w-hint[hidden] { display: none; }
+body.person #ui { opacity: .35; }
+
+/* Handys als Gegenstand (Nicolas 2026-11-18, N32): unten rechts im Hochformat, Browser quer ueber den Bildschirm, zwei Modelle */
+#handy { align-items: flex-end; padding-bottom: 24px; }
+#handy.quer { align-items: center; justify-content: center; padding: 12px; }
+/* Hochformat (Nicolas 2026-11-19, Bild: "Handy im Hochformat soll leicht aus dem Bildschirm ragen und dafuer weniger Platz verbrauchen, ausserdem soll der Bildschirm hier nicht dunkler werden"):
+   keine Abdunklung, Klicks neben dem Handy gehen durch; schmaler und 140 px nach unten aus dem Bild; Inhalt unten mit Platz, damit alles erreichbar bleibt */
+#handy:not(.quer) { background: none; pointer-events: none; padding-bottom: 0; --h-weg: 140px; }
+#handy:not(.quer) .h-phone { pointer-events: auto; width: min(300px, 86vw); height: min(620px, 84vh); transform: translateY(var(--h-weg)); }
+#handy:not(.quer) .h-screen { padding-bottom: var(--h-weg); }
+#handy:not(.quer) .dg-btns { bottom: var(--h-weg); }
+.h-phone.quer { width: min(1040px, 94vw); height: min(620px, 86vh); border-radius: 30px; border-width: 10px; }
+.h-phone.quer .h-page { max-width: 760px; margin: 0 auto; }
+.h-modell { font-size: 11px; opacity: .6; margin-right: auto; padding-right: 8px; }
+.h-phone.m-wayne { border-color: #07080a; box-shadow: 0 0 0 2px #c9a640, 0 10px 40px rgba(0,0,0,.6); background: #07080a; }
+.h-phone.m-wayne .h-app svg { background: linear-gradient(160deg, #3a2a08, #0e0e10); color: #f2c94c; box-shadow: inset 0 0 0 1px #6a5420; }
+.h-phone.m-wayne .h-money { color: #f2c94c; }
+.h-phone.m-office { border-color: #b9c0c8; box-shadow: 0 0 0 1px #6b7480, 0 10px 40px rgba(0,0,0,.5); background: #10161e; }
+.h-phone.m-office .h-app svg { background: linear-gradient(160deg, #5a7ea8, #2e3e52); }
+.h-app.foc svg { outline: 3px solid #fff; outline-offset: 3px; }
+.h-anruf { text-align: center; padding-top: 30px; }
+.h-av { width: 84px; height: 84px; margin: 10px auto; border-radius: 50%; background: #2c5d9a; display: grid; place-items: center; font: 700 36px system-ui; color: #fff; }
+.h-sprech { margin: 18px 6px; font-style: italic; line-height: 1.4; }
+.h-auflegen { background: #c9302c; color: #fff; margin-top: 18px; }
+/* Handy (aus style.css kopiert, Zeilen #handy … @media 600px; Nicolas 2026-11-18: Handys auch in der Werkstatt) */
+#handy { position: fixed; inset: 0; z-index: 42; display: flex; align-items: center; justify-content: flex-end; padding: 12px max(4vw, 16px); background: rgba(0,0,0,.25); }
+#handy[hidden] { display: none; }
+.h-phone { width: min(360px, 92vw); height: min(700px, 88vh); display: flex; flex-direction: column; background: #0b0e13; color: #e9edf2; border: 8px solid #1b1f26; border-radius: 34px; box-shadow: 0 10px 40px rgba(0,0,0,.6); overflow: hidden; font: 14px system-ui, sans-serif; }
+.h-top { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px 4px; font-size: 12px; }
+.h-money { color: #e8c56a; font-weight: 700; }
+.h-close { background: none; border: 0; color: #cfd6df; font-size: 22px; line-height: 1; cursor: pointer; }
+.h-bar { display: flex; align-items: center; gap: 8px; margin: 0 10px 6px; padding: 4px 8px; background: #1a2029; border-radius: 10px; }
+.h-bar[hidden] { display: none; }
+.h-back { background: none; border: 0; color: #9fc4ff; font-size: 22px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.h-url { font-size: 12px; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-screen { flex: 1; overflow-y: auto; }
+.h-nav { display: flex; justify-content: center; padding: 6px 0 10px; }
+.h-home { width: 110px; height: 5px; border: 0; border-radius: 3px; background: #cfd6df; cursor: pointer; }
+.h-apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 8px; padding: 28px 16px; }
+.h-app { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; color: #e9edf2; font: 12px system-ui, sans-serif; cursor: pointer; }
+.h-app svg { width: 58px; height: 58px; padding: 13px; box-sizing: border-box; border-radius: 16px; background: linear-gradient(160deg, #2c5d9a, #1a3358); color: #fff; }
+.h-page { padding: 4px 14px 16px; }
+.h-page h2 { margin: 6px 0 8px; font-size: 20px; }
+.h-sub { margin: 12px 0 6px; font-size: 12px; opacity: .7; }
+.h-big { font-size: 28px; font-weight: 700; color: #e8c56a; }
+.h-link { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid #263142; border-left: 4px solid var(--c); background: #141a23; color: #e9edf2; cursor: pointer; font: 14px system-ui, sans-serif; }
+.h-link span, .h-item span, .h-car span { display: block; font-size: 12px; opacity: .7; margin-top: 2px; }
+.h-hero { margin: 0 -14px 10px; padding: 18px 14px; background: linear-gradient(135deg, var(--c), #10151d 85%); }
+.h-hero h2 { margin: 0; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.h-hero span { font-size: 12px; color: #fff; opacity: .85; }
+.h-item { margin: 8px 0; padding: 10px; border-radius: 10px; background: #141a23; border: 1px solid #263142; }
+.h-it-top { display: flex; justify-content: space-between; gap: 8px; }
+.h-price { font-weight: 700; color: var(--c); white-space: nowrap; }
+.h-cols { display: flex; gap: 6px; margin-top: 8px; }
+.h-col { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #3a4556; cursor: pointer; }
+.h-col.sel { border-color: #fff; box-shadow: 0 0 0 2px var(--c); }
+.h-buy { width: 100%; margin-top: 8px; padding: 8px; border: 0; border-radius: 8px; background: var(--c); color: #111; font: 700 13px system-ui, sans-serif; cursor: pointer; }
+.h-buy:disabled { background: #3a4556; color: #aab3bf; cursor: default; }
+.h-car { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: #141a23; }
+.h-car i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #555; flex: none; }
+.h-car div { flex: 1; }
+.h-car button { padding: 6px 12px; border: 0; border-radius: 8px; background: #2c5d9a; color: #fff; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+@media (max-width: 600px) { #handy { justify-content: center; } }
+
+/* Handy: eigenes Hintergrundbild (handy.js, N41) */
+.h-bgprev { width: 96px; height: 192px; margin: 4px auto 14px; border-radius: 12px; background: #1b2230 center/cover; image-rendering: pixelated; display: grid; place-items: center; color: #8a96a8; font-size: 12px; border: 1px solid #ffffff22; }
+.h-upl { cursor: pointer; display: block; }
+.h-screen.h-bgimg .h-app span { text-shadow: 0 1px 3px #000, 0 0 6px #000; }

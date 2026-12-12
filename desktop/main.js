@@ -7,7 +7,7 @@ const path = require("path"), fs = require("fs"), { pathToFileURL } = require("u
 const ROOT = path.join(__dirname, "..");                                   // Repo C:\Source\Spiele\Batverse
 const THREE_DIR = path.join(__dirname, "node_modules", "three");           // three@0.160.0 wie in der Importmap
 const UNPKG = "https://unpkg.com/three@0.160.0/";
-const SEITE = { spiel: "batverse://app/", werkstatt: "batverse://app/werkstatt/" };
+const SEITE = { spiel: "batverse://app/spiel.html", werkstatt: "batverse://app/werkstatt/" };
 
 protocol.registerSchemesAsPrivileged([{ scheme: "batverse", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 

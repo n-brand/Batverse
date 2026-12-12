@@ -2,7 +2,7 @@
 
 **Live:** [https://n-brand.github.io/Batverse/](https://n-brand.github.io/Batverse/)
 
-Wayne Manor als begehbare 3D-Szene im Browser (three.js 0.160, eine Datei `index.html`, keine Build-Tools).
+Wayne Manor als begehbare 3D-Szene im Browser (three.js 0.160, Spiel in `spiel.html`, Startseite `index.html`, keine Build-Tools).
 Gebaut nach den Lageplaenen in `karten/` (Aussenanlage, Nebengeschosse, oberes und unteres Level der Hoehle)
 und den Skizzen unter `karten/planung/`. Bauplan und Stand der einzelnen Schritte: `PLAN.md`.
 
@@ -49,9 +49,9 @@ Esc beendet Begehen, Geist und Fahren. Taste T oder die Auswahl "Teleport (Test)
 
 ## Entwickeln
 
-- Aufbau: `index.html` (nur HTML, laedt three.js und startet die Skripte), `style.css`, Code in `js/` nach Themen in Ordnern:
+- Aufbau: `spiel.html` (nur HTML, laedt three.js und startet die Skripte), `style.css`, Code in `js/` nach Themen in Ordnern:
   `kern/` (Grundgeruest, Tag/Nacht, Tore, Bildschleife, Start), `gelaende/`, `strassen/`, `haus/`, `aussen/`, `aufzuege/`, `hoehle/`, `spieler/`, `ui/`, `fahrzeuge/`.
-  Die Skripte sind klassische Skripte mit gemeinsamem globalem Bereich; die Reihenfolge steht in `FILES` in `index.html`.
+  Die Skripte sind klassische Skripte mit gemeinsamem globalem Bereich; die Reihenfolge steht in `FILES` in `spiel.html`.
   Neue Datei: dort und in `ASSETS` in `../../sw.js` eintragen.
 
 - Lokal ueber http starten (Service Worker), z. B. im Projektordner `python -m http.server 8080`.

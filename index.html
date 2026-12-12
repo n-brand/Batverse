@@ -4,219 +4,88 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Batverse</title>
-  <meta name="theme-color" content="#0b0d12">
+  <meta name="theme-color" content="#07080c">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Startseite (Nicolas 2026-12-12): Uebersicht wie beim Platformer, im Batman-Stil. Kacheln: Spiel, Werkstatt, Gotham-Karte, Seitenansicht, Umsetzungsplan */
+    :root { --bg: #07080c; --gold: #f5c518; --gold-dk: #b88a00; --text: #e9ecf2; --muted: #8b93a3; --line: rgba(245, 197, 24, .55); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 15px/1.5 Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { overflow-x: hidden; }
+    .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: radial-gradient(ellipse 60% 45% at 72% 18%, rgba(245, 197, 24, .16), transparent 70%), linear-gradient(#0c1220 0%, #0a0d16 55%, #07080c 100%); }
+    .beam { position: absolute; left: 62%; bottom: 18%; width: 46vw; height: 120vh; transform-origin: 0 100%; transform: rotate(18deg);
+      background: linear-gradient(to top, rgba(245, 197, 24, .16), rgba(245, 197, 24, 0)); clip-path: polygon(0 100%, 3% 100%, 100% 0, 60% 0); animation: sweep 9s ease-in-out infinite alternate; }
+    @keyframes sweep { from { transform: rotate(12deg); } to { transform: rotate(24deg); } }
+    .signal { position: absolute; right: 9vw; top: 7vh; width: clamp(120px, 15vw, 220px); opacity: .85; filter: drop-shadow(0 0 24px rgba(245, 197, 24, .45)); }
+    .city { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34vh; }
+    .wrap { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 6vh 5vw 120px; }
+    .title { position: absolute; left: 3vw; top: 1vh; font: 900 clamp(64px, 13vw, 200px)/1 Nunito, sans-serif; letter-spacing: .08em; color: rgba(255, 255, 255, .05); pointer-events: none; }
+    .sub { text-align: center; font-weight: 900; letter-spacing: .3em; color: var(--gold); margin: 0 0 12px; font-size: .85rem; }
+    .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; width: min(1200px, 100%); margin: 0 auto; }
+    .tile { grid-column: span 2; position: relative; display: block; height: clamp(150px, 25vh, 260px); border: 2px solid var(--line); border-radius: 4px; overflow: hidden;
+      background: var(--g); color: #fff; text-decoration: none; box-shadow: 0 10px 28px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(0, 0, 0, .4);
+      transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+    .tile.big { grid-column: span 4; }
+    .tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, .65), transparent 55%); pointer-events: none; }
+    .tile:hover, .tile:focus-visible { transform: translateY(-4px) scale(1.015); border-color: var(--gold); outline: none; box-shadow: 0 0 0 3px rgba(245, 197, 24, .25), 0 16px 34px rgba(0, 0, 0, .6); }
+    .tile svg { position: absolute; right: 5%; top: 8%; height: 76%; width: auto; transition: transform .25s ease; }
+    .tile:hover svg { transform: scale(1.05) rotate(-1.5deg); }
+    .lbl { position: absolute; left: 18px; bottom: 12px; z-index: 1; font: 900 clamp(1.1rem, 2vw, 1.65rem)/1 Nunito, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+    .lbl::before { content: ""; display: block; width: 34px; height: 4px; background: var(--gold); margin-bottom: 8px; }
+    .hint { position: absolute; left: 18px; bottom: 58px; z-index: 1; max-width: 58%; font-size: .86rem; color: rgba(233, 236, 242, .82); }
+    .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 0 3vw max(14px, env(safe-area-inset-bottom)); }
+    .tag { display: flex; align-items: center; gap: 12px; background: linear-gradient(90deg, #15181f, #23262e); border-left: 4px solid var(--gold); border-radius: 3px; padding: 8px 18px 8px 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
+    .tag b { display: block; font-weight: 900; letter-spacing: .06em; }
+    .tag small { color: var(--muted); }
+    footer { font-size: .82rem; color: var(--muted); }
+    footer a, .tag a { color: var(--gold); }
+    @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile, .tile.big { grid-column: span 1; } .tile.big { grid-column: span 2; } .hint { display: none; } .bar { position: static; padding-top: 20px; flex-direction: column; align-items: flex-start; } .wrap { padding-bottom: 20px; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
 </head>
 <body>
-  <!-- Ladebildschirm (K7): Fortschritt je Skript, Tipps getrennt fuer PC und Handy (CSS pointer: coarse) -->
-  <div id="loading" role="status" aria-live="polite">
-    <div class="ld-box">
-      <div class="ld-title">Batverse</div>
-      <div class="ld-sub">3D</div>
-      <div class="ld-bar"><i></i></div>
-      <div class="ld-step">Lade …</div>
-      <ul class="ld-tips ld-pc">
-        <li><b>WASD</b> gehen, die Maus wird automatisch gefangen (<b>Esc</b> gibt sie frei)</li>
-        <li><b>Rechtsklick</b> auf ein Fahrzeug steigt ein, <b>Shift</b> steigt aus</li>
-        <li><b>T</b> öffnet das Menü mit Orten, Fahrzeugen und Einstellungen</li>
-        <li><b>G</b> Geist: durch alles fliegen · <b>F3</b> Messanzeige</li>
-      </ul>
-      <ul class="ld-tips ld-touch">
-        <li><b>Linker Stick</b> gehen, <b>rechter Stick</b> umsehen</li>
-        <li><b>Aktion</b> steigt ein und aus, öffnet Tore</li>
-        <li><b>Menü</b>: Orte, Fahrzeuge, Einstellungen</li>
-        <li>Handy <b>quer</b> halten für mehr Übersicht</li>
-      </ul>
+  <div class="sky" aria-hidden="true">
+    <div class="beam"></div>
+    <svg class="signal" viewBox="0 0 200 120"><ellipse cx="100" cy="60" rx="96" ry="56" fill="#f5c518"/><path d="M100 38c-6 0-8 6-10 10-4-6-14-12-28-10 8 4 12 10 10 18-8-4-20-2-26 6 14-2 26 4 32 14 4-6 12-8 22-8s18 2 22 8c6-10 18-16 32-14-6-8-18-10-26-6-2-8 2-14 10-18-14-2-24 4-28 10-2-4-4-10-10-10z" fill="#07080c"/></svg>
+    <svg class="city" viewBox="0 0 1200 300" preserveAspectRatio="none"><path fill="#10131b" d="M0 300V190h40v-40h30v60h40v-90h20v-30h10v30h20v120h30V140h50v70h30v-50h40v-80l20-30 20 30v80h30v100h30V170h60v-60h12v-40h6v40h12v60h20v90h40v-70h30v40h40V120h50v40h30v-60l15-25 15 25v60h30v90h40V150h40v-30h20v30h40v90h40V190h60v110z"/>
+      <g fill="#f5c518" opacity=".35"><rect x="214" y="150" width="6" height="8"/><rect x="230" y="170" width="6" height="8"/><rect x="560" y="130" width="6" height="8"/><rect x="580" y="160" width="6" height="8"/><rect x="820" y="140" width="6" height="8"/><rect x="1015" y="170" width="6" height="8"/><rect x="400" y="110" width="6" height="8"/></g></svg>
+  </div>
+  <main class="wrap">
+    <div class="title">BATVERSE</div>
+    <p class="sub">GOTHAM WARTET</p>
+    <div class="tiles">
+      <a class="tile big" href="spiel.html" style="--g: linear-gradient(135deg, #1b2233, #0b0e16 60%, #2a2200)">
+        <svg viewBox="0 0 260 160" aria-hidden="true"><path d="M20 150V90h24V60h16v30h22V40l14-20 14 20v110z" fill="#05070b"/><path d="M150 150v-60h30V70h20v20h30v60z" fill="#05070b"/>
+          <path d="M130 20 255 0v40z" fill="rgba(245,197,24,.18)"/><ellipse cx="230" cy="20" rx="26" ry="16" fill="#f5c518"/><path d="M230 12c-2 0-3 2-4 4-1-2-5-5-11-4 3 2 5 4 4 7-3-1-8 0-10 2 6 0 10 2 12 6 2-2 5-3 9-3s7 1 9 3c2-4 6-6 12-6-2-2-7-3-10-2-1-3 1-5 4-7-6-1-10 2-11 4-1-2-2-4-4-4z" fill="#07080c"/>
+          <path d="M40 150c10-18 30-26 60-26h60c24 0 40 8 52 26z" fill="#15181f" stroke="#f5c518" stroke-width="2"/><path d="M70 136h120" stroke="#f5c518" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>
+        <span class="hint">Wayne Manor, Batcave, Gotham City. Laufen, fahren, fliegen.</span><span class="lbl">Spiel</span></a>
+      <a class="tile" href="werkstatt/" style="--g: linear-gradient(135deg, #3a2a05, #120d02 60%, #0b0c10)">
+        <svg viewBox="0 0 200 160" aria-hidden="true"><path d="M20 120c8-20 28-30 56-32l20-18h40l22 18c22 2 34 12 38 32z" fill="#15181f" stroke="#f5c518" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="56" cy="124" r="16" fill="#0b0c10" stroke="#f5c518" stroke-width="3"/><circle cx="150" cy="124" r="16" fill="#0b0c10" stroke="#f5c518" stroke-width="3"/><path d="M104 76h26l10 12h-36z" fill="#f5c518" opacity=".6"/>
+          <g stroke="#e9ecf2" stroke-width="6" stroke-linecap="round" fill="none" opacity=".85"><path d="M150 20l-22 22"/><path d="M162 30a14 14 0 1 1-18-18l-6 10 4 4z"/></g></svg>
+        <span class="hint">Fahrzeuge einzeln auf der Teststrecke</span><span class="lbl">Werkstatt</span></a>
+      <a class="tile" href="gotham/" style="--g: linear-gradient(135deg, #0e2a2a, #081416 60%, #0b0c10)">
+        <svg viewBox="0 0 200 160" aria-hidden="true"><path d="M40 30c40-14 90-10 120 10s20 70-10 90-90 22-112 0S0 44 40 30z" fill="#16313a" stroke="#4fa3b5" stroke-width="3"/>
+          <g stroke="#f5c518" stroke-width="3" fill="none" stroke-linecap="round"><path d="M40 70c30-6 70-4 120 6"/><path d="M90 30c-6 30-4 70 8 108"/><path d="M60 110c30-12 60-14 92-8"/></g>
+          <path d="M120 54v-16" stroke="#e9ecf2" stroke-width="3"/><path d="M120 38h16l-5 6 5 6h-16" fill="#f5c518"/></svg>
+        <span class="hint">Insel, Flüsse und Strassen (Planung)</span><span class="lbl">Gotham-Karte</span></a>
+      <a class="tile" href="gotham/schnitt.html" style="--g: linear-gradient(135deg, #2a1730, #120a16 60%, #0b0c10)">
+        <svg viewBox="0 0 200 160" aria-hidden="true"><g stroke="#e9ecf2" stroke-width="2" opacity=".5"><path d="M10 40h180M10 76h180M10 110h180M10 140h180"/></g>
+          <path d="M30 76V30h20v46zM70 76V14h26v62zM120 76V40h18v36zM150 76V22h24v54z" fill="#15181f" stroke="#f5c518" stroke-width="2"/>
+          <path d="M20 110h160v30H20z" fill="#1d1222" stroke="#b07ad0" stroke-width="2"/><rect x="40" y="118" width="40" height="14" rx="3" fill="#b07ad0"/><path d="M100 76v34" stroke="#f5c518" stroke-width="4" stroke-dasharray="6 5"/></svg>
+        <span class="hint">Alle Ebenen mit Abständen in Metern</span><span class="lbl">Seitenansicht</span></a>
+      <a class="tile" href="gotham/umsetzung.html" style="--g: linear-gradient(135deg, #2b0f12, #140708 60%, #0b0c10)">
+        <svg viewBox="0 0 200 160" aria-hidden="true"><rect x="40" y="14" width="120" height="136" rx="8" fill="#15181f" stroke="#f5c518" stroke-width="3"/><rect x="74" y="6" width="52" height="16" rx="5" fill="#f5c518"/>
+          <g stroke-width="4" stroke-linecap="round" fill="none"><path d="M58 50l8 8 14-16" stroke="#4cd964"/><path d="M58 86l8 8 14-16" stroke="#4cd964"/><path d="M60 122h16" stroke="#8b93a3"/></g>
+          <g stroke="#e9ecf2" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M92 52h52M92 88h52M92 122h40"/></g></svg>
+        <span class="hint">Alle Bauschritte für Gotham in Reihenfolge</span><span class="lbl">Umsetzungsplan</span></a>
     </div>
-  </div>
+  </main>
   <div class="bar">
-    <a href="https://n-brand.github.io/random/">&larr; random<span>.</span></a>
-    <h1>Batverse &middot; 3D</h1>
-    <span></span>
+    <div class="tag"><svg viewBox="0 0 40 24" width="40" height="24" aria-hidden="true"><path d="M20 4c-2 0-3 3-4 5-2-3-6-6-14-5 4 2 6 5 5 9-4-2-10-1-13 3 7-1 13 2 16 7 2-3 6-4 10-4s8 1 10 4c3-5 9-8 16-7-3-4-9-5-13-3-1-4 1-7 5-9-8-1-12 2-14 5-1-2-2-5-4-5z" transform="translate(0 2) scale(.9)" fill="#f5c518"/></svg>
+      <div><b>BATVERSE</b><small>Als Desktop-App: <code>desktop/</code> (Electron), siehe README</small></div></div>
+    <footer>Erstellt von <a href="https://n-brand.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Nicolas Brand</a> · <a href="https://n-brand.github.io/random/">random</a></footer>
   </div>
-
-  <div class="panel" role="group" aria-label="Steuerung">
-    <button type="button" id="btn-walk-low" class="big">Begehen</button>
-    <button type="button" id="btn-ghost" title="Durch alles fliegen: WASD waagrecht, Leertaste hoch, C runter, Shift schneller, Esc zurück">Geist</button>
-    <button type="button" id="btn-walk-top" aria-pressed="false">Karte: aus</button>
-    <button type="button" id="btn-night" aria-pressed="false" title="Springt auf Mitternacht bzw. Mittag">Nacht</button>
-    <span id="daytime" title="Uhrzeit (ein Tag = 20 Minuten: 10 Tag, 10 Nacht)"><input id="time-slider" type="range" min="0" max="1439" step="1" aria-label="Uhrzeit"><span id="time-label">12:00</span><button type="button" id="btn-time-run" aria-pressed="true">Zeit läuft</button></span>
-    <button type="button" id="btn-below" aria-pressed="false">Von unten</button>
-    <button type="button" id="btn-fs" aria-pressed="false" title="Vollbild (Taste F): sperrt Strg+W, Esc gedrückt halten zum Verlassen">Vollbild</button>
-    <button type="button" id="btn-draw" aria-pressed="false" title="Farbig einzeichnen, nochmal klicken löscht die Zeichnung">Zeichnen</button>
-    <button type="button" id="btn-settings" title="Ladeweite, Gelände-Detail, Schatten, Auflösung, Lautstärke, Messanzeige">Einstellungen</button>
-    <!-- TEST: Teleport zum Testen, wird ganz am Ende entfernt -->
-    <select id="teleport" aria-label="Teleport (Test)"><option value="">Teleport (Test)…</option></select>
-  </div>
-
-  <div class="hud">
-    <button type="button" id="btn-act" title="Einsteigen/Aussteigen (Rechtsklick/Shift), Tore per Rechtsklick">Aktion</button>
-    <button type="button" id="btn-handy" title="Handy (Taste P)">Handy<span class="k"> (P)</span></button>
-    <button type="button" id="btn-inv" title="Inventar (Taste E oder I)">Inventar<span class="k"> (E)</span></button>
-    <button type="button" id="btn-map" title="Gotham-Karte (Taste K, Umschalt+K Minikarte)">Karte<span class="k"> (K)</span></button>
-    <button type="button" id="btn-tp" title="Teleport-Menue, Fahrzeuge holen, Lautstaerke (Taste T)">Menü<span class="k"> (T)</span></button>
-    <button type="button" id="btn-fs2" aria-pressed="false">Vollbild<span class="k"> (F)</span></button>
-    <button type="button" id="btn-exit">Beenden<span class="k"> (Esc)</span></button>
-  </div>
-  <div id="cross"></div>
-  <div id="baut-tip" hidden></div>
-  <canvas id="minikarte" hidden aria-label="Minikarte"></canvas>
-  <div id="stadtkarte" hidden role="dialog" aria-label="Gotham-Karte"><canvas></canvas>
-    <div class="sk-btns"><button type="button" id="sk-in" title="Hineinzoomen">+</button><button type="button" id="sk-out" title="Herauszoomen">−</button><button type="button" id="sk-me" title="Auf meine Position">zu mir</button><button type="button" id="sk-close" title="Schliessen (K/Esc)">×</button></div>
-    <div class="sk-hint">Ziehen = verschieben · Mausrad = zoomen · Klick = Wegpunkt · Rechtsklick = dorthin teleportieren · M/K/Esc schliessen</div></div>
-  <div id="gun-mark" hidden aria-hidden="true"></div>
-  <div id="water-sight" class="wsight" hidden aria-hidden="true"><i></i><span></span></div>
-  <div id="tank-sight" aria-hidden="true"><svg viewBox="-70 -70 140 140" width="140" height="140"><circle r="44" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".7"/><path d="M-66 0H-12M12 0H66M0 -66V-12M0 12V40" stroke="currentColor" stroke-width="2"/><path d="M-8 18L0 10L8 18M-6 28L0 22L6 28" fill="none" stroke="currentColor" stroke-width="1.5"/><circle r="2" fill="currentColor"/><path d="M-44 -4V4M44 -4V4M-22 -3V3M22 -3V3" stroke="currentColor" stroke-width="1.5"/></svg><span>Leertaste: schießen</span></div>
-  <div id="ghost-tag">Geist</div>
-  <div id="pause"><b>Klicken zum Weiterspielen</b><span>Esc: Begehen beenden</span></div>
-  <div id="hotbar" aria-label="Hotbar"></div>
-  <div id="aim-ring" aria-hidden="true"></div>
-  <div id="weapon-btns"><button type="button" id="btn-aim">Zielen</button><button type="button" id="btn-use">Benutzen</button></div>
-  <div id="konto" title="Kontostand (Bankautomaten in Gotham)"><span class="k-stand">0 $</span><span class="k-delta"></span></div>
-  <div id="handy" hidden><div class="h-phone"><div class="h-top"><span class="h-money"></span><button type="button" class="h-close" aria-label="Handy weglegen">&times;</button></div><div class="h-bar"><button type="button" class="h-back" aria-label="Zurück">&#8249;</button><span class="h-url"></span></div><div class="h-screen"></div><div class="h-nav"><button type="button" class="h-home" aria-label="Startbildschirm"></button></div></div></div>
-  <div id="bank" hidden><div class="atm"><div class="atm-slots"><i></i><i></i></div><div class="atm-side l"><button type="button" data-s="0" aria-label="Seitentaste"></button><button type="button" data-s="1" aria-label="Seitentaste"></button><button type="button" data-s="2" aria-label="Seitentaste"></button><button type="button" data-s="3" aria-label="Seitentaste"></button></div><div class="atm-scr"><div class="atm-head"><b>ATM</b><div><small>Einzahl-Limit (Woche)</small><span class="atm-lim"></span></div><div><small>Kontostand</small><span class="bank-stand atm-cy"></span></div><div><small>Bargeld</small><span class="bank-cash atm-gr"></span></div><button type="button" class="bank-close" aria-label="Schliessen">&times;</button></div><div class="atm-pg" data-p="start"><h2>Hallo, <span>Bruce</span></h2><p>Was möchtest du tun?</p><button type="button" class="atm-b lav" data-a="ein">EINZAHLEN</button><span class="atm-or">ODER</span><button type="button" class="atm-b grn" data-a="ab">ABHEBEN</button></div><div class="atm-pg" data-p="betrag" hidden><h3 class="atm-t"></h3><div class="atm-fine"><button type="button" data-d="-100">-100</button><button type="button" data-d="-10">-10</button><button type="button" data-d="-1">-1</button><span class="atm-amt"></span><button type="button" data-d="1">+1</button><button type="button" data-d="10">+10</button><button type="button" data-d="100">+100</button></div><div class="atm-quick"><button type="button" class="atm-q" data-q="20">20 $</button><button type="button" class="atm-q" data-q="500">500 $</button><button type="button" class="atm-q" data-q="50">50 $</button><button type="button" class="atm-q" data-q="1000">1 000 $</button><button type="button" class="atm-q" data-q="100">100 $</button><button type="button" class="atm-q" data-q="5000">5 000 $</button></div><div class="atm-row"><button type="button" class="atm-b org" data-a="menu">ABBRECHEN</button><button type="button" class="atm-b grn atm-go" data-a="go"></button></div><div class="atm-err"></div></div><div class="atm-pg" data-p="ok" hidden><h3>Erfolgreich!</h3><p class="atm-msg"></p><div class="atm-check">&#10003;</div><div class="atm-row"><button type="button" class="atm-b cyan" data-a="menu">ZURÜCK ZUM MENÜ</button><button type="button" class="atm-b grn" data-a="fertig">FERTIG</button></div></div></div><div class="atm-side r"><button type="button" data-s="0" aria-label="Seitentaste"></button><button type="button" data-s="1" aria-label="Seitentaste"></button><button type="button" data-s="2" aria-label="Seitentaste"></button><button type="button" data-s="3" aria-label="Seitentaste"></button></div></div></div>
-  <div id="inventar" hidden><div class="inv-box"><div class="inv-head"><b>Inventar</b><button type="button" class="inv-close" aria-label="Schliessen">&times;</button></div><div class="inv-sws"><button type="button" class="inv-sw" data-sw="batsignal" aria-pressed="false"><span class="sw-knob"></span>Batsignal</button></div><div class="inv-grid"></div><div class="inv-sep">Hotbar (1–9)</div><div class="inv-bar"></div><div class="inv-info"></div><div class="inv-hint">E, I oder Esc schliesst</div></div></div>
-  <div id="hint">WASD gehen &middot; Esc Maus frei &middot; Leertaste springen &middot; Shift rennen &middot; 1–9 Hotbar &middot; E/I Inventar &middot; Mausrad Platz &middot; rechts halten zielen &middot; G Geist &middot; Esc beenden</div>
-  <div id="toast"></div>
-  <canvas id="draw-layer"></canvas>
-  <div id="draw-colors" role="group" aria-label="Stiftfarbe"></div>
-  <div id="lift-panel" hidden></div>
-  <button type="button" id="door-hint" hidden></button>
-  <!-- TEST: Teleport-Menue (Taste T), wird ganz am Ende entfernt -->
-  <div id="tp-menu" hidden><div class="tp-head">Teleport (Test) &middot; T oder Esc schließt</div><button type="button" id="tp-close" aria-label="Menü schließen">&times;</button><button type="button" id="tp-settings" class="tp-set">Einstellungen (Ladeweite, Grafik, Lautstärke)</button><details id="tp-orte"><summary>Orte</summary><div class="tp-list tp-orte"></div></details><details id="tp-veh"><summary>Fahrzeuge (zu dir holen)</summary><div class="tp-list tp-veh"></div></details></div>
-  <!-- Einstellungen (K6) -->
-  <div id="settings" role="dialog" aria-label="Einstellungen" hidden>
-    <div class="tp-head">Einstellungen &middot; Esc schließt</div>
-    <button type="button" id="set-close" aria-label="Einstellungen schließen">&times;</button>
-    <div class="set-row"><span class="set-l">Ladeweite</span><input id="set-range" type="range" min="2" max="12" step="1" aria-label="Ladeweite"><span id="set-range-v" class="set-v"></span></div>
-    <p class="set-note">Wie weit Wald und Gelände geladen werden; dahinter liegt Nebel. Weniger = schneller (Handy 3-4, PC 6-8).</p>
-    <div class="set-row"><span class="set-l">Gelände-Detail</span><div class="set-seg" id="set-detail"><button type="button" data-v="niedrig">Niedrig</button><button type="button" data-v="mittel">Mittel</button><button type="button" data-v="hoch">Hoch</button></div></div>
-    <div class="set-row"><span class="set-l">Auflösung</span><div class="set-seg" id="set-res"><button type="button" data-v="niedrig">Niedrig</button><button type="button" data-v="mittel">Mittel</button><button type="button" data-v="hoch">Hoch</button><button type="button" data-v="max">Max</button></div></div>
-    <label class="set-row set-check"><span class="set-l">Schatten</span><input id="set-shadow" type="checkbox"></label>
-    <label class="set-row set-check"><span class="set-l">Automatisch anpassen (unter 30 FPS)</span><input id="set-auto" type="checkbox"></label>
-    <label class="set-row tp-vol"><span class="set-l">Lautstärke</span><input id="tp-vol" type="range" min="0" max="100" step="5" value="25" aria-label="Lautstärke"><span id="tp-vol-v">25 %</span></label>
-    <label class="set-row set-check"><span class="set-l">Messanzeige (F3)</span><input id="set-perf" type="checkbox"></label>
-    <div class="set-row"><span class="set-l">Position</span><div class="set-seg"><button type="button" id="set-stand-save">Jetzt speichern</button><button type="button" id="set-stand-load">Laden</button></div></div>
-    <label class="set-row set-check"><span class="set-l">Beim Start weitermachen, wo ich war</span><input id="set-stand-auto" type="checkbox"></label>
-    <p class="set-note" id="set-stand-info"></p>
-    <button type="button" id="set-reset" class="set-reset">Auf Vorgaben zurücksetzen</button>
-  </div>
-  <div class="stick" id="stick-move"><span></span></div>
-  <div class="stick" id="stick-look"><span></span></div>
-  <button type="button" id="btn-jump">Sprung</button>
-  <button type="button" id="btn-down">Runter</button>
-  <!-- Handy: Fahrzeug-Tasten (V, R, L, M) als Knoepfe, sichtbar nur im Fahrzeug -->
-  <div id="veh-btns" role="group" aria-label="Fahrzeug"><button type="button" data-key="KeyV">Kamera</button><button type="button" data-key="KeyR" class="car-only">Reset</button><button type="button" data-key="KeyL" class="car-only">Lift</button><button type="button" data-key="KeyN" class="no-boat">Ton</button></div>
-
-  <footer>Erstellt von <a href="https://n-brand.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Nicolas Brand</a></footer>
-
-  <script>
-    // PWA: gemeinsamer Service Worker im Projekt-Root
-  </script>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
-  <script type="module">
-    import * as THREE from "three";
-    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-    import { installOrbitPick, PICK_ICONS } from "./shared/orbit-pick.js";
-    import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-    // Die Seite ist in klassische Skripte unter js/ aufgeteilt (gleicher globaler Bereich, Reihenfolge wie hier). Sie brauchen THREE und die Helfer global.
-    Object.assign(window, { THREE, OrbitControls, installOrbitPick, PICK_ICONS, mergeGeometries, mergeVertices });
-    const FILES = [
-      "kern/basis.js",
-      "kern/kacheln.js",
-      "kern/bereiche.js",
-      "../gotham/daten.js",   // vor karte-kueste.js: die Insel-Welt (INSEL) liest GOTHAM.welt
-      "gelaende/karte-kueste.js",
-      "../gotham/stadt.js",
-      "gotham/gotham-gelaende.js",
-      "strassen/serpentine.js",
-      "strassen/waterfall-exit.js",
-      "strassen/hauptstrasse.js",
-      "gelaende/gelaende.js",
-      "gelaende/fernring.js",
-      "kern/bauten.js",
-      "kern/drehkoll.js",
-      "gotham/gotham-raster.js",
-      "gotham/gotham-kai.js",
-      "gotham/gotham-strassen.js",
-      "gotham/gotham-bruecken.js", "gotham/gotham-wayne-daten.js", "gotham/gotham-unterstrasse.js", "gotham/gotham-baustellen.js", "gotham/gebaeude-vorlagen.js", "gotham/gotham-gebaeude.js", "gotham/gotham-gassen.js", "gotham/gotham-ubahn.js", "gotham/gotham-ubahn-fahrt.js", "gotham/gotham-bus.js", "gotham/gotham-fussgaenger.js", "gotham/spielautomat-modell.js", "gotham/gotham-casino.js", "gotham/casino-v2.js", "gotham/gotham-boerse.js", "gotham/gotham-polizei.js", "gotham/gotham-schiffe.js", "gotham/gotham-hafen.js", "gotham/gotham-marina.js", "gotham/bankautomat.js", "gotham/wertsachen.js", "gotham/tresor.js", "gotham/gotham-orte.js", "gotham/gotham-kanal.js", "gotham/gotham-bunker.js", "gotham/gotham-parken.js", "gotham/gotham-wayne-turm.js", "gotham/gotham-wayne-unten.js",
-      "haus/haus.js",
-      "aufzuege/personenaufzug.js",
-      "ui/karten-overlay.js",
-      "ui/stadtkarte.js",
-      "ui/inventar.js",
-      "ui/konto.js",
-      "ui/roulette.js",
-      "ui/jetons.js",
-      "ui/spielautomat.js", "ui/koffer.js", "ui/muell.js", "ui/nachtsicht.js", "ui/casino-spiele.js", "ui/geraeusche.js", "spieler/figur.js", "spieler/skateboard.js", "spieler/fidget.js", "spieler/zigaretten.js", "spieler/gleiten.js", "ui/usb.js",
-      "aussen/aussenanlage.js",
-      "hoehle/hoehle-unten.js",
-      "hoehle/batcave-ausbau.js",
-      "hoehle/hoehle-oben.js",
-      "kern/tag-nacht.js",
-      "kern/tageszeit.js",
-      "spieler/laufen.js",
-      "ui/teleport.js",
-      "kern/tore.js",
-      "fahrzeuge/boot.js",
-      "fahrzeuge/motorton.js",
-      "fahrzeuge/modelle.js",
-      "fahrzeuge/boote.js",
-      "fahrzeuge/aufstellung.js",
-      "fahrzeuge/fahren.js",
-      "fahrzeuge/the-bat.js", "fahrzeuge/heli.js", "fahrzeuge/militaer.js",
-      "fahrzeuge/jet.js",
-      "fahrzeuge/schiessen.js",
-      "spieler/waffen.js",
-      "spieler/schusswaffen.js",
-      "ui/handy.js", "gotham/gotham-parkautos.js", "ui/dating.js", "ui/kalender.js", "ui/aktien.js", "ui/vorschau.js", "ui/akte.js",
-      "ui/bedienung.js",
-      "kern/schleife.js",
-      "gelaende/felsen.js",
-      "strassen/serpentine-bau.js",
-      "aussen/einfahrtstor.js",
-      "aussen/grundmauer.js",
-      "gelaende/wasserfall.js",
-      "aufzuege/autoaufzug.js", "gotham/gotham-wayne-aufzug.js", "aussen/garagenrampe.js",
-      "strassen/waterfall-exit-bau.js",
-      "gelaende/steilkueste.js",
-      "aussen/bauten-anwesen.js",
-      "ui/einstellungen.js",
-      "ui/bauten-hover.js",
-      "ui/spielstand.js",
-      "ui/schlafmodus.js",
-      "kern/start.js"
-    ];
-    // K7: Skripte parallel holen, in fester Reihenfolge ausfuehren (async = false); nach jedem Skript Balken und Schritt weiterstellen
-    // (zwischen zwei Skripten zeichnet der Browser). Zeiten je Datei (ab Ende des vorigen) in window.LOADT
-    const NAMES = { kern: "Grundlagen", gelaende: "Gelände, Küste und Wald", strassen: "Strassen", haus: "Haus und Garage", aufzuege: "Aufzüge", ui: "Bedienung", aussen: "Aussenanlage", hoehle: "Batcave", spieler: "Spieler", fahrzeuge: "Fahrzeuge" };
-    const BV_V = Date.now(), LD = window.LOADT = { t0: performance.now(), times: [] }, bar = document.querySelector("#loading .ld-bar i"), step = document.querySelector("#loading .ld-step");
-    const label = f => (f === "kern/start.js" ? "Welt zusammensetzen" : NAMES[f.split("/")[0]] || "Lade") + " …";
-    let prev = performance.now(); step.textContent = label(FILES[0]);
-    // Gelaende-Zwischenspeicher (Leistung 2026-11-13): Pruefsumme ueber die Texte aller Dateien bis gelaende.js (nur die bestimmen die Hoehen TH);
-    // passt sie zum gespeicherten Eintrag in IndexedDB (batverse/cache, Schluessel "TH"), uebernimmt gelaende.js die Hoehen statt sie zu rechnen
-    try {
-      const upto = FILES.slice(0, FILES.indexOf("gelaende/gelaende.js") + 1), texts = await Promise.all(upto.map(f => fetch("js/" + f).then(r => r.text())));
-      let h1 = 2166136261, h2 = 5381; for (const t of texts) for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = (Math.imul(h2, 33) + c) | 0; }
-      window.TH_HASH = (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
-      window.TH_DB = await new Promise((ok, no) => { const rq = indexedDB.open("batverse", 1); rq.onupgradeneeded = () => rq.result.createObjectStore("cache"); rq.onsuccess = () => ok(rq.result); rq.onerror = () => no(rq.error); });
-      const rec = await new Promise(ok => { const rq = TH_DB.transaction("cache").objectStore("cache").get("TH"); rq.onsuccess = () => ok(rq.result); rq.onerror = () => ok(null); });
-      if (rec && rec.hash === TH_HASH && rec.th instanceof Float32Array) window.TH_CACHE = rec.th;
-    } catch (e) { console.warn("Gelaende-Zwischenspeicher nicht verfuegbar", e); }
-    FILES.forEach((f, n) => {
-      const el = document.createElement("script"); el.src = "js/" + f + "?v=" + BV_V;   /* ?v: immer der aktuelle Stand (der Python-Server schickt keine Cache-Angaben, der Browser hielt geaenderte Skripte sonst noch eine Weile fuer frisch) */ el.async = false;
-      el.onload = () => { const now = performance.now(); LD.times.push([f, Math.round(now - prev)]); prev = now; bar.style.width = Math.round(4 + (n + 1) / FILES.length * 92) + "%"; if (FILES[n + 1]) step.textContent = label(FILES[n + 1]); else LD.total = Math.round(now - LD.t0); };
-      el.onerror = () => { step.textContent = "Fehler beim Laden: " + f + " (Seite neu laden)"; };
-      document.body.appendChild(el);
-    });
-  </script>
 </body>
 </html>

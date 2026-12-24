@@ -178,3 +178,6 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 
 66. **Gebirge und Bahn nach deiner Zeichnung (Planungskarte):** Name **Kane Range**, Gipfel 1 050 bis 1 460 m, Schnee ab ca. 1 000 m; Bahnhöfe Port Westfield (Güter), Westfield, Gotham International Airport, Gotham Junction, Gotham East, Northgate, Kane Valley, Kane Pass, Eastport, Eastport Harbor, Southcliff, Camp Ironwood. Deine Südlinie läuft durch einen Teil der heutigen Welt um Wayne Manor (Festland Nord, ca. 57 Streckenpunkte im Kreis) – soll sie im Spiel dort so gebaut werden? (Gebirge im Spiel: 2026-11-23 gebaut.)
    - *Bis dahin:* alles nur auf der Planungskarte; im Spiel gibt es die Kane Range als Gelände, aber noch keine Bahn.
+
+69. **Glücksrad im Casino:** Im früheren Casino stand es mittig 7 m hinter dem Eingang; seit Casino v2 (2026-11-23) gibt es das Rad nur noch in der Werkstatt. Soll es wieder ins Casino, zum Beispiel an dieselbe Stelle?
+   - *Bis dahin:* nur in der Werkstatt.

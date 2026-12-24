@@ -54,3 +54,7 @@ Allen Bildschirmen gemeinsam ist die Kopfzeile: "ATM", **Einzahl-Limit pro Woche
 1. **Bargeld als Betrag** (statt Bündel-Gegenstand im Inventar)? Empfehlung: ja.
 2. **Wochenlimit** 10 000 $ pro Spielwoche (140 min Spielzeit) wie im Vorbild. **Entschieden (Nicolas 2026-11-16): passt so.**
 3. **Name auf dem Startbildschirm:** "Bruce" oder dein Name?
+
+## Neues Modell (2026-12-24)
+
+Nicolas: "3D-Überarbeitung der Automaten, Tresore etc." – Bildschirme, Tasten und Ablauf unverändert. `buildBankautomat(o)` klont eine Vorlage je Sorte (`atmVorlage`, `ATM_BAU`); alle Automaten teilen Netze, Materialien und einen Bildschirm (`ATM_SCREENS[0]`). Teile für das Aufbrechen findet `atmRegister` über Namen: `bild`, `schild`, `geld`, `klappe`, `platte`.

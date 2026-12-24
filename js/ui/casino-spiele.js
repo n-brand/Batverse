@@ -210,7 +210,7 @@ function cgStep(dt) { const C = CG.crash;
   for (const g of CG.models) if (g.userData.rad) g.userData.rad.rotation.z = CG.rad.ang;   // 3D-Rad dreht mit
   cgDraw(); }
 // ---- 3D ----
-function cgScreenTex(art) { return canvasTex(320, 240, (c, w, h) => {
+function cgScreenTex(art) { return canvasTex(640, 480, (c, w, h) => { c.scale(2, 2); w = 320; h = 240;   // doppelt fein gezeichnet (2026-12-24), Masse der Bilder weiter 320 x 240
   if (art === "crash") { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#0a1630"); gr.addColorStop(1, "#1c3a5c"); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.strokeStyle = "#7dff9b"; c.lineWidth = 4; c.beginPath(); c.moveTo(20, 210); c.quadraticCurveTo(180, 200, 250, 70); c.stroke();
     cgPlane(c, 255, 62, -1.1, 1.3); c.fillStyle = "#fff"; c.font = "800 34px system-ui"; c.textAlign = "center"; c.fillText("4.20×", 110, 110); c.fillStyle = "#f2d36b"; c.font = "800 22px Georgia"; c.fillText("GOTHAM FLIGHT", w / 2, 30); }
   else if (art === "plinko") { c.fillStyle = "#120a22"; c.fillRect(0, 0, w, h); c.fillStyle = "#f2d36b"; c.font = "800 22px Georgia"; c.textAlign = "center"; c.fillText("PLINKO", w / 2, 28); c.fillStyle = "#e8e0ff"; for (let r = 0; r < 8; r++) for (let k = 0; k <= r + 2; k++) { c.beginPath(); c.arc(w / 2 + (k - (r + 2) / 2) * 24, 52 + r * 19, 3, 0, 7); c.fill(); }

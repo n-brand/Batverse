@@ -20,7 +20,7 @@ const TRESOR_M = (() => { const m = (c, o = {}) => new THREE.MeshStandardMateria
 // Riegelwerk, Batman-Tresor mit Handscanner. K = Korpus, D = Tuer (Ursprung am Scharnier: x 0 .. w, y um die Mitte, aussen = -z). Rueckgabe u: Zusaetze fuer userData
 // (dreh = eigene Drehung der Tuer, boden = [Hoehe fuers Gold, Hoehe fuer den Rest], rad = Handrad, liegt = Lage der abgesprengten Tuer [Ort, Drehung])
 const trVorne = (w, h) => new THREE.PlaneGeometry(w, h).rotateY(Math.PI);                       // Flaeche mit Bild, zeigt nach vorne
-const trSchild = (name, w, h, malen, o = {}) => gbMat("tr-" + name, () => gbStd(0xffffff, { map: (() => { const t = canvasTex(w, h, malen); t.anisotropy = 8; return t; })(), metalness: 0.5, roughness: 0.35, ...o }, o.e ?? 0.8));
+const trSchild = (name, w, h, malen, { e = 0.8, ...o } = {}) => gbMat("tr-" + name, () => gbStd(0xffffff, { map: (() => { const t = canvasTex(w, h, malen); t.anisotropy = 8; return t; })(), metalness: 0.5, roughness: 0.35, ...o }, e));
 const trLicht = (c, name) => gbMat("licht-" + name, () => new THREE.MeshBasicMaterial({ color: c }));
 // Tastenfeld: Gehaeuse, Anzeige, zwoelf Tasten mit Ziffern (z = Vorderkante der Tuer)
 function trTasten(D, x, y, z, k = 1, licht = "#4dff8a") { D.put(gbM.schwarz(), gbRund(0.115 * k, 0.2 * k, 0.022, 0.012 * k), x, y, z - 0.009); D.put(gbM.chrom(), gbRahmen(0.121 * k, 0.206 * k, 0.111 * k, 0.196 * k, 0.012, 0.014 * k, 0.002), x, y, z - 0.012);

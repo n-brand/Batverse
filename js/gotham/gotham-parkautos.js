@@ -82,11 +82,11 @@ function zerstAdd(o) { o.dead = false; ZERST.list.push(o); return o; }
 function zerstPos(o) { if (o.at) return o.at(); const v = new THREE.Vector3(); o.g.getWorldPosition(v); return v; }
 function zerstKill(o, p) {
   if (o.dead) return; o.dead = true;
-  const burn = m => { const c = m.clone(); if (c.color) c.color.lerp(new THREE.Color(0x1b1815), 0.85); if (c.emissive) c.emissive.set(0); if ("emissiveIntensity" in c) c.emissiveIntensity = 0; if (c.map && !c.transparent) c.map = null; return c; };
+  const burn = m => { const c = m.clone(); if (c.color) c.color.lerp(new THREE.Color(0x1b1815), 0.85); if (c.emissive) c.emissive.set(0); if ("emissiveIntensity" in c) c.emissiveIntensity = 0; if (c.map && !c.transparent) c.map = null; if (c.envMap) { c.envMapIntensity = 0.12; c.roughness = Math.max(c.roughness, 0.85); if ("clearcoat" in c) c.clearcoat = 0; } return c; };
   if (o.g) { o.g.traverse(q => { if (q.isMesh) q.material = Array.isArray(q.material) ? q.material.map(burn) : burn(q.material); }); o.g.rotation.z += (gpaRnd(p.x, p.z) - 0.5) * 0.25; o.g.userData.kaputt = true; }
-  if (o.im) { const M = new THREE.Matrix4(), O = new THREE.Matrix4().makeScale(0, 0, 0);   // Instanz ausblenden, Wrack hinstellen
-    for (const im of o.im) { const k = im.userData.scr >= 0 ? (o.i % 3 === im.userData.scr ? Math.floor(o.i / 3) : -1) : o.i; if (k < 0 || k >= im.count) continue; im.getMatrixAt(k, M); im.setMatrixAt(k, O); im.instanceMatrix.needsUpdate = true; }
-    const w = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.5, 0.7), ZERST.burn || (ZERST.burn = new THREE.MeshStandardMaterial({ color: 0x1b1815, roughness: 1 }))), q = o.at(); w.position.set(q.x, q.y + 0.7, q.z); w.rotation.set(0.12, gpaRnd(q.x, q.z) * 6, 0.18); scene.add(w); }
+  if (o.im) { const M = new THREE.Matrix4(), O = new THREE.Matrix4().makeScale(0, 0, 0); let W = null;   // Instanz ausblenden, Wrack an gleicher Stelle hinstellen (spielautomatWrack)
+    for (const im of o.im) { const k = im.userData.scr >= 0 ? (o.i % 3 === im.userData.scr ? Math.floor(o.i / 3) : -1) : o.i; if (k < 0 || k >= im.count) continue; im.getMatrixAt(k, M); if (!W && im.userData.scr < 0 && typeof spielautomatWrack === "function") { W = spielautomatWrack(); M.decompose(W.position, W.quaternion, new THREE.Vector3()); im.parent.add(W); } im.setMatrixAt(k, O); im.instanceMatrix.needsUpdate = true; }
+    if (!W) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.5, 0.7), ZERST.burn || (ZERST.burn = new THREE.MeshStandardMaterial({ color: 0x1b1815, roughness: 1 }))), q = o.at(); w.position.set(q.x, q.y + 0.7, q.z); w.rotation.set(0.12, gpaRnd(q.x, q.z) * 6, 0.18); scene.add(w); } }
   if (typeof aimSmoke === "function") aimSmoke(zerstPos(o));
   if (typeof toast === "function") toast((o.name || "Automat") + " zerstört");
   if (typeof akteEintrag === "function") akteEintrag((o.name || "Automat") + " gesprengt (Sachbeschädigung)", "Fahndung +1", 1);

@@ -8,13 +8,13 @@
 const MIL_OLIV = 0x4b5a3a, MIL_DUNKEL = 0x262a20;
 function milMat() { const F = { flatShading: true };
   return { oliv: M(MIL_OLIV, { roughness: 0.8, metalness: 0.15, ...F }), oliv2: M(new THREE.Color(MIL_OLIV).multiplyScalar(0.8).getHex(), { roughness: 0.85, metalness: 0.15, ...F }),
-    dunkel: M(MIL_DUNKEL, { roughness: 0.85, ...F }), stahl: M(0x5a5f63, { metalness: 0.6, roughness: 0.5, ...F }), gummi: M(0x161616, { roughness: 0.95 }), glas: M(0x10161c, { metalness: 0.7, roughness: 0.1 }),
+    dunkel: M(MIL_DUNKEL, { roughness: 0.85, ...F }), stahl: M(0x5a5f63, { metalness: 0.6, roughness: 0.5, ...F }), gummi: M(0x161616, { roughness: 0.95 }), glas: Glas(0x10161c, { metalness: 0.7, roughness: 0.1 }),
     reifen: M(0x161616, { roughness: 0.92 }), felge: M(0x3c4630, { roughness: 0.7, metalness: 0.2, ...F }), holz: M(0x6b4a2a, { roughness: 0.9 }), plane: M(0x5b5a3e, { roughness: 1 }) }; }
 const milCyl = (g, r0, r1, len, m, x, y, z, ax = "y", seg = 12) => { const geo = new THREE.CylinderGeometry(r0, r1, len, seg); if (ax === "x") geo.rotateZ(Math.PI / 2); else if (ax === "z") geo.rotateX(Math.PI / 2); return meshIn(g, geo, m, x, y, z); };
 // Radnabe mit Scheibe, 8 Muttern und Deckel (dreht mit dem Rad: w.spin)
 function milNabe(w, wd, K) { const s = w.spin, r = w.r, sd = Math.sign(w.piv.position.x) || 1, X = sd * (wd / 2 + 0.012);
   milCyl(s, r * 0.5, r * 0.56, 0.05, K.felge, X, 0, 0, "x", 18); milCyl(s, r * 0.17, r * 0.21, 0.1, K.stahl, X + sd * 0.03, 0, 0, "x", 10);
-  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; milCyl(s, 0.022, 0.022, 0.05, K.stahl, X + sd * 0.03, Math.cos(a) * r * 0.34, Math.sin(a) * r * 0.34, "x", 6); } }
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; milCyl(s, 0.022, 0.022, 0.05, K.stahl, X + sd * 0.03, Math.cos(a) * r * 0.34, Math.sin(a) * r * 0.34, "x", 6); } radBuendeln(s); }
 // Licht mit Gitter-Schutzbuegel (Front -z bzw. Heck +z: dir -1 / +1)
 function milLicht(g, K, x, y, z, dir, m, w = 0.26, h = 0.16) { boxAt(g, w + 0.08, h + 0.08, 0.16, K.dunkel, x, y, z); boxAt(g, w, h, 0.02, m, x, y, z + dir * 0.085);
   for (const dx of [-1, 0, 1]) boxAt(g, 0.025, h + 0.14, 0.025, K.stahl, x + dx * (w / 2 + 0.03), y, z + dir * 0.15); boxAt(g, w + 0.12, 0.025, 0.025, K.stahl, x, y + h / 2 + 0.07, z + dir * 0.15); }
@@ -140,7 +140,7 @@ function buildPiranha(v = "kommando") {
   for (const w of wheels) milNabe(w, 0.38, K);
   g.name = v === "pzj90" ? "Panzerjäger 90" : v === "sanitaet" ? "Piranha I Sanitätsfahrzeug" : "Piranha I Kommandofahrzeug"; return { g, wheels };
 }
-const SPEC_PIRANHA = { name: "Piranha I", wheels: [[-1.12, -2.25], [1.12, -2.25], [-1.12, -1.1], [1.12, -1.1], [-1.12, 0.75], [1.12, 0.75], [-1.12, 1.9], [1.12, 1.9]], wb: 3.6, track: 2.24, pts: [-2.6, -0.9, 0.9, 2.6], R: 1.35, circR: 1.3, enter: 4.8,
+const SPEC_PIRANHA = { name: "Piranha I", wheels: [[-1.12, -2.25], [1.12, -2.25], [-1.12, -1.1], [1.12, -1.1], [-1.12, 0.75], [1.12, 0.75], [-1.12, 1.9], [1.12, 1.9]], wb: 3.0, track: 2.24, pts: [-2.6, -0.9, 0.9, 2.6], R: 1.35, circR: 1.3, enter: 4.8,
   maxN: 24, maxF: 27.8, acc: 6, steer: 0.5, jump: false, grade: 38, camD: 13, camH: 2.6, seat: [-0.55, 2.15, -1.6], bodyH: 2.8, bike: false, mass: 30, mu: 1.6,
   exits: [[-2.2, -1.2], [2.2, -1.2], [-2.2, 1.4], [2.2, 1.4], [0, -4.4], [0, 4.4]],
   msg: "Piranha I: W/S Gas/Bremse, A/D lenken, V Kamera, R zurücksetzen, Shift aussteigen" };
@@ -232,36 +232,36 @@ function buildCougar(k = 1.55) {
   loftGlatt(i, FK.map(f => [f, bogenVoll(sec(f, 1.015, 0.45).slice(2))]), glasH, true);                                                       // Cockpitverglasung
   cockpitInnen(i, [[-0.4, 0.8, -1.75], [0.4, 0.8, -1.75]], [1.45, -2.25, 1.2]);
   for (const x of [0, -0.45, 0.45]) { const b = add(new THREE.BoxGeometry(0.05, 0.05, 1.0), oliv2, x, 1.75, -1.95, -0.62); }                // Rahmenstreben
-  for (const sd of [-1, 1]) { add(new THREE.BoxGeometry(0.03, 0.55, 0.05), oliv2, sd * 0.84, 1.55, -1.35); add(new THREE.BoxGeometry(0.03, 0.3, 0.4), glasH, sd * 0.835, 0.85, -2.0); }   // Tuersaeule, Kinnfenster
-  add(new THREE.BoxGeometry(0.04, 0.35, 0.04), stahl, 0, 2.22, -1.4, 0.4); add(new THREE.BoxGeometry(0.04, 0.3, 0.04), stahl, 0, 0.42, -1.9, -0.4);   // Drahtschneider
+  for (const sd of [-1, 1]) { add(new THREE.BoxGeometry(0.03, 0.55, 0.05), oliv2, sd * 0.84, 1.55, -1.35); add(new THREE.BoxGeometry(0.03, 0.3, 0.4), glasH, sd * 0.722, 0.98, -2.0, 0, sd * 0.352); }   // Tuersaeule, Kinnfenster auf der zulaufenden Nase
+  add(new THREE.BoxGeometry(0.04, 0.35, 0.04), stahl, 0, 2.1, -1.4, 0.4); add(new THREE.BoxGeometry(0.04, 0.3, 0.04), stahl, 0, 0.42, -1.9, -0.4);   // Drahtschneider
   for (const sd of [-1, 1]) add(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 6), stahl, sd * 0.3, 1.25, -2.75, Math.PI / 2);                  // Staurohre
   // Seiten: Schiebetuer (Fugen, Schiene, Fenster), Kabinenfenster, Seitenstummel mit Hauptrad, Seilwinde rechts
-  for (const sd of [-1, 1]) { const X = sd * 0.865;
-    for (const z of [-0.9, 0.55]) add(new THREE.BoxGeometry(0.01, 1.3, 0.025), dunkel, X, 1.25, z); add(new THREE.BoxGeometry(0.01, 0.025, 1.45), dunkel, X, 1.9, -0.17); add(new THREE.BoxGeometry(0.03, 0.04, 2.6), stahl, X + sd * 0.015, 1.97, 0.4);
-    for (const z of [-0.5, 0.15, 1.0, 1.6]) { add(new THREE.BoxGeometry(0.02, 0.36, 0.42), oliv2, X, 1.55, z); add(new THREE.BoxGeometry(0.02, 0.3, 0.36), glasH, X + sd * 0.006, 1.55, z); }
-    add(new THREE.BoxGeometry(0.06, 0.08, 0.14), stahl, X + sd * 0.02, 1.25, 0.45);
+  for (const sd of [-1, 1]) { const X = sd * 0.865, xs = z => sd * (wd(-z) + 0.002);   // xs: Flanke an der Stelle z (Anbauteile schwebten bis 30 cm davor; Review 2026-12-24)
+    for (const z of [-0.9, 0.55]) add(new THREE.BoxGeometry(0.014, 0.92, 0.025), dunkel, xs(z), 1.26, z); add(new THREE.BoxGeometry(0.02, 0.025, 1.45), dunkel, xs(-0.17), 1.72, -0.17); add(new THREE.BoxGeometry(0.05, 0.04, 2.6), stahl, sd * 0.822, 1.775, 0.4);
+    for (const z of [-0.5, 0.15, 1.0, 1.6]) { add(new THREE.BoxGeometry(0.03, 0.32, 0.42), oliv2, xs(z), 1.53, z); add(new THREE.BoxGeometry(0.03, 0.26, 0.36), glasH, xs(z) + sd * 0.006, 1.53, z); }
+    add(new THREE.BoxGeometry(0.06, 0.08, 0.14), stahl, xs(0.45) + sd * 0.02, 1.25, 0.45);
     const sp = new THREE.Group(); sp.position.set(sd * 1.0, 0.72, 0.6); i.add(sp); const s = add(new THREE.SphereGeometry(1, 14, 10), oliv, 0, 0, 0, 0, 0, 0, sp); s.scale.set(0.3, 0.22, 1.0);
     add(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 8), stahl, sd * 1.02, 0.42, 0.75); const r = add(new THREE.CylinderGeometry(0.24, 0.24, 0.18, 16), gummi, sd * 1.02, 0.24, 0.75, 0, 0, Math.PI / 2); add(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 12), stahl, sd * 1.02, 0.24, 0.75, 0, 0, Math.PI / 2); }
-  { add(new THREE.BoxGeometry(0.5, 0.08, 0.1), stahl, 1.05, 2.1, -0.4); add(new THREE.CylinderGeometry(0.1, 0.1, 0.25, 10), dunkel, 1.28, 2.0, -0.4); add(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 4), stahl, 1.28, 1.65, -0.4); }   // Seilwinde
-  add(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), stahl, 0, 0.3, -1.85); for (const sd of [-1, 1]) add(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 14), gummi, sd * 0.09, 0.17, -1.85, 0, 0, Math.PI / 2);   // Bugrad (zwei Reifen)
+  { add(new THREE.BoxGeometry(0.76, 0.08, 0.1), stahl, 0.93, 2.1, -0.4); add(new THREE.CylinderGeometry(0.1, 0.1, 0.25, 10), dunkel, 1.28, 2.0, -0.4); add(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 4), stahl, 1.28, 1.65, -0.4); }   // Seilwinde
+  add(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 8), stahl, 0, 0.35, -1.85); for (const sd of [-1, 1]) add(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 14), gummi, sd * 0.09, 0.17, -1.85, 0, 0, Math.PI / 2);   // Bugrad (zwei Reifen)
   // Oben: Triebwerksverkleidung, zwei Triebwerke mit Einlass (Gitter) und schraegem Auspuff, Getriebe, Mast; Wartungsklappen
   add(new THREE.BoxGeometry(1.25, 0.36, 2.4), oliv2, 0, 2.2, 0.0); add(new THREE.BoxGeometry(1.0, 0.28, 0.9), oliv, 0, 2.45, -0.15);
-  for (const sd of [-1, 1]) { add(new THREE.CylinderGeometry(0.24, 0.26, 1.8, 14), oliv, sd * 0.42, 2.38, 0.3, Math.PI / 2); add(new THREE.CircleGeometry(0.2, 14), dunkel, sd * 0.42, 2.38, -0.61, 0, Math.PI);
+  for (const sd of [-1, 1]) { add(new THREE.CylinderGeometry(0.24, 0.26, 1.84, 14), oliv, sd * 0.42, 2.38, 0.32, Math.PI / 2); add(new THREE.CircleGeometry(0.2, 14), dunkel, sd * 0.42, 2.38, -0.61, 0, Math.PI);
     for (let q = 0; q < 4; q++) add(new THREE.BoxGeometry(0.36, 0.02, 0.02), stahl, sd * 0.42, 2.25 + q * 0.09, -0.62); add(new THREE.CylinderGeometry(0.15, 0.13, 0.5, 12), dunkel, sd * 0.55, 2.42, 1.35, Math.PI / 2 - 0.3, sd * 0.4);
     for (const z of [-0.3, 0.6]) add(new THREE.BoxGeometry(0.01, 0.2, 0.5), dunkel, sd * 0.63, 2.2, z); }
   add(new THREE.CylinderGeometry(0.1, 0.14, 0.4, 10), stahl, 0, 2.75, -0.15);
   const rotor = new THREE.Group(); rotor.position.set(0, 2.98, -0.15); i.add(rotor); add(new THREE.CylinderGeometry(0.3, 0.3, 0.16, 16), dunkel, 0, 0, 0, 0, 0, 0, rotor); add(new THREE.CylinderGeometry(0.1, 0.18, 0.25, 10), stahl, 0, 0.15, 0, 0, 0, 0, rotor);
-  for (let q = 0; q < 4; q++) { const b = add(new THREE.BoxGeometry(0.3, 0.04, 4.8), dunkel, 0, 0.02, 0, 0, q * Math.PI / 2, 0, rotor); b.geometry.translate(0, 0, 2.6); const a = add(new THREE.BoxGeometry(0.1, 0.08, 0.5), stahl, 0, 0, 0, 0, q * Math.PI / 2, 0, rotor); a.geometry.translate(0, 0, 0.35); }
+  for (let q = 0; q < 4; q++) { const b = add(new THREE.BoxGeometry(0.3, 0.04, 4.8), dunkel, 0, 0.02, 0, 0, q * Math.PI / 2, 0, rotor); b.geometry.translate(0, 0, 2.6); const a = add(new THREE.BoxGeometry(0.1, 0.08, 0.5), stahl, 0, 0.008, 0, 0, q * Math.PI / 2, 0, rotor); a.geometry.translate(0, 0, 0.35); }
   // Heck: Ausleger, Leitwerk (Flosse links mit Heckrotor), Hoehenflosse, Sporn, Antennen
-  add(new THREE.CylinderGeometry(0.26, 0.15, 2.9, 12), oliv, 0, 1.8, 5.5, Math.PI / 2 - 0.04); add(new THREE.BoxGeometry(0.5, 0.06, 0.05), oliv2, 0, 1.78, 4.25);
+  add(new THREE.CylinderGeometry(0.15, 0.27, 2.9, 12), oliv, 0, 1.8, 5.5, Math.PI / 2 - 0.04); add(new THREE.BoxGeometry(0.5, 0.06, 0.05), oliv2, 0, 1.78, 4.25);
   { const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(1.0, 0); fin.lineTo(1.45, 1.4); fin.lineTo(0.95, 1.45); fin.lineTo(0, 0.25); const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.1, bevelEnabled: false }); fg.translate(0, 0, -0.05); add(fg, oliv, 0, 1.75, 5.45, 0, -Math.PI / 2); }
   add(new THREE.BoxGeometry(1.0, 0.06, 0.5), oliv, 0.55, 1.95, 6.0); add(new THREE.BoxGeometry(0.05, 0.3, 0.45), oliv2, 1.05, 1.95, 6.0);
-  add(new THREE.BoxGeometry(0.05, 0.35, 0.08), stahl, 0, 1.45, 6.3, 0.4); for (const [x, y, z, h] of [[0, 2.08, 1.8, 0.4], [0, 0.45, 0.2, 0.3], [0.3, 0.5, -0.8, 0.25]]) add(new THREE.CylinderGeometry(0.008, 0.015, h, 6), dunkel, x, y + (y > 1 ? h / 2 : -h / 2), z);
-  const heck = new THREE.Group(); heck.position.set(-0.16, 2.72, 6.5); heck.rotation.y = Math.PI / 2; i.add(heck); add(new THREE.CylinderGeometry(0.08, 0.08, 0.12, 10), dunkel, 0, 0, 0, Math.PI / 2, 0, 0, heck);
+  add(new THREE.BoxGeometry(0.05, 0.42, 0.08), stahl, 0, 1.52, 6.27, 0.4); for (const [x, y, z, h] of [[0, 2.03, 1.8, 0.4], [0, 0.57, 0.2, 0.3], [0.3, 0.57, -0.8, 0.25]]) add(new THREE.CylinderGeometry(0.008, 0.015, h, 6), dunkel, x, y + (y > 1 ? h / 2 : -h / 2), z);
+  const heck = new THREE.Group(); heck.position.set(-0.108, 2.72, 6.5); heck.rotation.y = Math.PI / 2; i.add(heck); add(new THREE.CylinderGeometry(0.08, 0.08, 0.12, 10), dunkel, 0, 0, 0, Math.PI / 2, 0, 0, heck);
   for (let q = 0; q < 5; q++) add(new THREE.BoxGeometry(0.12, 1.15, 0.02), dunkel, 0, 0, 0, 0, 0, q * Math.PI / 5, heck);
   // Kennung und Hoheitszeichen
-  for (const sd of [-1, 1]) { const p = add(new THREE.PlaneGeometry(1.3, 0.3), milSchrift("T-301"), sd * 0.6, 1.62, 3.35, 0, sd * Math.PI / 2 - sd * 0.12); p.castShadow = false;
-    const c = add(new THREE.PlaneGeometry(0.4, 0.4), milKreuzSchweiz(), sd * 0.82, 1.45, 2.15, 0, sd * Math.PI / 2 - sd * 0.08); c.castShadow = false; }
+  for (const sd of [-1, 1]) { const p = add(new THREE.PlaneGeometry(1.3, 0.3), milSchrift("T-301"), sd * 0.553, 1.62, 3.35, 0, sd * Math.PI / 2 - sd * 0.296); p.castShadow = false;
+    const c = add(new THREE.PlaneGeometry(0.4, 0.4), milKreuzSchweiz(), sd * 0.868, 1.45, 2.06, 0, sd * Math.PI / 2); c.castShadow = false; }   // auf der Flanke (steckte im Rumpf bzw. schwebte)
   const lichter = [add(new THREE.SphereGeometry(0.08, 10, 8), blitz[0], 0, 2.42, 1.0), add(new THREE.SphereGeometry(0.08, 10, 8), blitz[1], 0, 0.5, 0.4), add(new THREE.SphereGeometry(0.06, 8, 6), blitz[2], 0, 3.22, 6.6)];
   g.name = "Transporthelikopter Cougar"; return { g, rotor, heck, lichter };
 }
@@ -314,15 +314,15 @@ function buildSchulHeli(k = 1.0) {
   const rotor = new THREE.Group(); rotor.position.set(0, 2.95, -0.05); i.add(rotor); add(new THREE.CylinderGeometry(0.2, 0.22, 0.14, 14), dunkel, 0, 0, 0, 0, 0, 0, rotor); add(new THREE.SphereGeometry(0.14, 10, 8), oliv2, 0, 0.1, 0, 0, 0, 0, rotor);
   for (let q = 0; q < 4; q++) { const b = add(new THREE.BoxGeometry(0.26, 0.035, 4.7), dunkel, 0, 0.02, 0, 0, q * Math.PI / 2, 0, rotor); b.geometry.translate(0, 0, 2.5); }
   // Heck: Ausleger, Flosse mit ummanteltem Heckrotor, Hoehenflosse mit Endscheiben
-  add(new THREE.CylinderGeometry(0.24, 0.13, 2.9, 14), olivR, 0, 1.85, 3.8, Math.PI / 2 - 0.05);
+  add(new THREE.CylinderGeometry(0.13, 0.25, 2.9, 14), olivR, 0, 1.85, 3.8, Math.PI / 2 - 0.05);   // Ausleger wird nach hinten duenner (war verkehrt herum; Review 2026-12-24)
   { const fin = new THREE.Shape(); fin.moveTo(-0.55, 0); fin.lineTo(0.55, 0); fin.lineTo(0.75, 1.0); fin.lineTo(0.45, 1.55); fin.lineTo(0.05, 1.55); fin.lineTo(-0.55, 0.6); const ho = new THREE.Path(); ho.absarc(0.05, 0.6, 0.36, 0, Math.PI * 2, true); fin.holes.push(ho);
     const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.3, bevelEnabled: false, curveSegments: 20 }); fg.translate(0, 0, -0.15); add(fg, olivR, 0, 1.55, 5.75, 0, -Math.PI / 2); }
   const heck = new THREE.Group(); heck.position.set(0, 2.15, 5.8); heck.rotation.y = Math.PI / 2; i.add(heck); add(new THREE.CylinderGeometry(0.08, 0.08, 0.1, 10), dunkel, 0, 0, 0, Math.PI / 2, 0, 0, heck);
   for (let q = 0; q < 8; q++) add(new THREE.BoxGeometry(0.06, 0.66, 0.015), dunkel, 0, 0, 0, 0, 0, q * Math.PI / 8, heck);
   add(new THREE.BoxGeometry(1.6, 0.05, 0.4), olivR, 0, 1.9, 4.65); for (const sd of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.4, 0.45), oliv2, sd * 0.8, 1.95, 4.65);
-  for (const sd of [-1, 1]) { const p = add(new THREE.PlaneGeometry(1.1, 0.26), milSchrift("T-361"), sd * 0.47, 1.62, 2.6, 0, sd * Math.PI / 2 - sd * 0.1); p.castShadow = false;
-    const c = add(new THREE.PlaneGeometry(0.34, 0.34), milKreuzSchweiz(), sd * 0.8, 1.35, -0.05, 0, sd * Math.PI / 2); c.castShadow = false; }
-  add(new THREE.CylinderGeometry(0.008, 0.015, 0.4, 6), dunkel, 0, 2.6, 1.5);
+  for (const sd of [-1, 1]) { const p = add(new THREE.PlaneGeometry(1.1, 0.2), milSchrift("T-361"), sd * 0.222, 1.84, 3.35, 0, sd * Math.PI / 2 - sd * 0.045); p.castShadow = false;   // am Ausleger
+    const c = add(new THREE.PlaneGeometry(0.34, 0.34), milKreuzSchweiz(), sd * 0.824, 1.35, -0.05, 0, sd * Math.PI / 2); c.castShadow = false; }
+  add(new THREE.CylinderGeometry(0.008, 0.015, 0.4, 6), dunkel, 0, 2.62, 0.9);
   const lichter = [add(new THREE.SphereGeometry(0.07, 10, 8), blitz[0], 0, 2.48, 1.2), add(new THREE.SphereGeometry(0.07, 10, 8), blitz[1], 0, 0.58, 0.5), add(new THREE.SphereGeometry(0.06, 8, 6), blitz[2], 0, 3.13, 6.0)];
   g.name = "Schulungshelikopter"; return { g, rotor, heck, lichter };
 }
@@ -384,7 +384,7 @@ function buildMinotaurus() {
   milCyl(gun, 0.05, 0.055, 1.0, stahl, 0, 0, -1.6, "z", 12); milCyl(gun, 0.075, 0.065, 0.2, dunkel, 0, 0, -2.18, "z", 12); for (let k = 0; k < 3; k++) boxAt(gun, 0.16, 0.02, 0.02, dunkel, 0, 0.05, -2.12 + k * 0.05);
   boxAt(gun, 0.08, 0.08, 0.3, dunkel, 0.2, 0.06, -0.3);
   mergeStatic(gun); for (const o of [...gun.children, ...T.children]) o.castShadow = true;
-  const wheels = []; for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) { const w = addWheel(g, sd * 1.15, -1.1 + k * 0.55, 0.24, 0.34, false, gummi, K.felge, 0, 14); milCyl(w.spin, 0.08, 0.1, 0.04, dunkel, sd * 0.18, 0, 0, "x", 10); wheels.push(w); }
+  const wheels = []; for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) { const w = addWheel(g, sd * 1.15, -1.1 + k * 0.55, 0.24, 0.34, false, gummi, K.felge, 0, 14); milCyl(w.spin, 0.08, 0.1, 0.04, dunkel, sd * 0.18, 0, 0, "x", 10); radBuendeln(w.spin); wheels.push(w); }
   const gunMin = new Float32Array(360).fill(-0.14);
   g.name = "Minotaurus"; return { g, wheels, turret, gun, gunMin };
 }
@@ -479,13 +479,15 @@ function buildKampfheli(k = 1.4) {
   const starts = [];
   const flG = (() => { const sh = new THREE.Shape(); sh.moveTo(-0.58, -0.38); sh.lineTo(0.58, -0.3); sh.quadraticCurveTo(0.63, 0, 0.58, 0.3); sh.lineTo(-0.58, 0.38); sh.lineTo(-0.58, -0.38);
     const ge = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 8 }); ge.translate(0, 0, -0.02); ge.rotateX(Math.PI / 2); return ge; })();
-  for (const sd of [-1, 1]) { const w = add(flG, grau, sd * 1.05, 1.18, 0.2, 0, sd < 0 ? Math.PI : 0, sd * 0.1);
+  for (const sd of [-1, 1]) { const w = add(flG, grau, sd * 1.05, 1.18, 0.2, 0, sd < 0 ? Math.PI : 0, 0.1);   // links wie rechts nach aussen leicht hoch (links hing er herunter)
+   
     add(new THREE.BoxGeometry(0.06, 0.22, 0.4), oliv2, sd * 0.95, 1.02, 0.15); add(new THREE.BoxGeometry(0.06, 0.22, 0.4), oliv2, sd * 1.45, 1.06, 0.15);
     const pod = add(new THREE.CylinderGeometry(0.17, 0.17, 1.0, 14), oliv2, sd * 0.95, 0.8, 0.1, Math.PI / 2, 0, 0); add(new THREE.CircleGeometry(0.16, 14), dunkel, sd * 0.95, 0.8, -0.41, 0, Math.PI, 0);
     for (let q = 0; q < 7; q++) { const a = q / 6 * Math.PI * 2, r = q ? 0.09 : 0; add(new THREE.CircleGeometry(0.03, 8), M(0x101010), sd * 0.95 + Math.cos(a) * r, 0.8 + Math.sin(a) * r, -0.415, 0, Math.PI, 0); }
     const st = new THREE.Object3D(); st.position.set(sd * 0.95, 0.8, -0.5); i.add(st); starts.push(st);
     add(new THREE.BoxGeometry(0.06, 0.05, 1.0), stahl, sd * 1.45, 0.92, 0.15); for (const dx of [-0.11, 0.11]) { add(new THREE.CylinderGeometry(0.055, 0.055, 1.05, 10), M(0xdcdcd4, { roughness: 0.5 }), sd * 1.45 + dx, 0.84, 0.1, Math.PI / 2, 0, 0);
-      add(new THREE.ConeGeometry(0.055, 0.16, 10), dunkel, sd * 1.45 + dx, 0.84, -0.5, -Math.PI / 2, 0, 0); } }
+      add(new THREE.ConeGeometry(0.055, 0.16, 10), dunkel, sd * 1.45 + dx, 0.84, -0.5, -Math.PI / 2, 0, 0); }
+    for (const z of [-0.2, 0.45]) add(new THREE.BoxGeometry(0.28, 0.05, 0.08), stahl, sd * 1.45, 0.885, z); }   // Quertraeger: die Lenkwaffen haengen an der Schiene (schwebten daneben)
   // Triebwerke seitlich oben mit Einlass und Auspuff, Getriebe, Mast, Rotor
   const gond = new THREE.LatheGeometry([[0.0, -0.72], [0.17, -0.7], [0.21, -0.62], [0.235, -0.4], [0.24, 0.1], [0.22, 0.5], [0.16, 0.7], [0.0, 0.72]].map(([r, y]) => new THREE.Vector2(r, y)), 24);
   for (const sd of [-1, 1]) { add(gond, grau, sd * 0.55, 1.88, 0.25, Math.PI / 2, 0, 0); add(new THREE.CircleGeometry(0.165, 20), dunkel, sd * 0.55, 1.88, -0.475, 0, Math.PI, 0); add(new THREE.TorusGeometry(0.19, 0.025, 8, 24), rahmen, sd * 0.55, 1.88, -0.46);
@@ -497,16 +499,16 @@ function buildKampfheli(k = 1.4) {
     const ge = new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.01, bevelSegments: 1 }); ge.rotateX(Math.PI / 2); ge.translate(0, 0.035, 0); return ge; })();
   for (let q = 0; q < 4; q++) add(blatt, dunkel, 0, 0.02, 0, 0, q * Math.PI / 2, 0, rotor);
   // Heck: Ausleger, Leitwerk, Heckrotor, Hoehenflosse, Spornrad
-  { const b = add(new THREE.CylinderGeometry(0.24, 0.12, 3.8, 24), grau, 0, 1.56, 3.6, Math.PI / 2 - 0.03, 0, 0); b.scale.set(1, 1, 1.25); }
+  { const b = add(new THREE.CylinderGeometry(0.12, 0.24, 3.8, 24), grau, 0, 1.56, 3.6, Math.PI / 2 - 0.03, 0, 0); b.scale.set(1, 1, 1.25); }   // wird nach hinten duenner
   { const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(0.8, 0); fin.lineTo(1.2, 1.2); fin.lineTo(0.75, 1.25); fin.lineTo(0, 0.2); const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.03, bevelSegments: 3 }); fg.translate(0, 0, -0.025); add(fg, grau, 0, 1.5, 4.95, 0, -Math.PI / 2); }
   { const sh = new THREE.Shape(); sh.moveTo(-0.75, -0.14); sh.lineTo(0.75, -0.14); sh.lineTo(0.75, 0.18); sh.lineTo(-0.75, 0.18); sh.lineTo(-0.75, -0.14); const ge = new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.03, bevelSegments: 3 }); ge.rotateX(Math.PI / 2); add(ge, grau, 0, 1.6, 5.1); }
-  const heck = new THREE.Group(); heck.position.set(-0.13, 2.45, 5.85); heck.rotation.y = Math.PI / 2; i.add(heck); for (let q = 0; q < 4; q++) add(new THREE.BoxGeometry(0.1, 1.1, 0.02), dunkel, 0, 0, 0, 0, 0, q * Math.PI / 4, heck);
-  for (const sd of [-1, 1]) { add(new THREE.CylinderGeometry(0.035, 0.035, 0.6, 8), stahl, sd * 0.55, 0.45, -1.0, 0, 0, sd * 0.35); add(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 14), gummi, sd * 0.68, 0.2, -1.0, 0, 0, Math.PI / 2); }
-  add(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 8), stahl, 0, 0.75, 5.0, 0.5, 0, 0); add(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 12), gummi, 0, 0.12, 5.25, 0, 0, Math.PI / 2);
+  const heck = new THREE.Group(); heck.position.set(-0.13, 2.45, 5.85); heck.rotation.y = Math.PI / 2; i.add(heck); for (let q = 0; q < 4; q++) add(new THREE.BoxGeometry(0.1, 1.1, 0.02), dunkel, 0, 0, 0, 0, 0, q * Math.PI / 4, heck); add(new THREE.CylinderGeometry(0.06, 0.06, 0.18, 10), stahl, 0, 0, 0.04, Math.PI / 2, 0, 0, heck);   // Nabe bis an die Flosse
+  for (const sd of [-1, 1]) { add(new THREE.CylinderGeometry(0.04, 0.04, 0.78, 8), stahl, sd * 0.52, 0.53, -1.0, 0, 0, sd * 0.42); add(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 14), gummi, sd * 0.68, 0.2, -1.0, 0, 0, Math.PI / 2); }
+  add(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 8), stahl, 0, 0.79, 5.07, -0.257, 0, 0); add(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 12), gummi, 0, 0.12, 5.25, 0, 0, Math.PI / 2);
   // Kennung, Hoheitszeichen, Antennen
-  for (const sd of [-1, 1]) { const p = add(new THREE.PlaneGeometry(0.9, 0.22), milSchrift("T-410"), sd * 0.43, 1.42, 1.2, 0, sd * Math.PI / 2 - sd * 0.06); p.castShadow = false; const c = add(new THREE.PlaneGeometry(0.3, 0.3), milKreuzSchweiz(), sd * 0.25, 1.6, 3.0, 0, sd * Math.PI / 2 - sd * 0.06); c.castShadow = false; }
-  add(new THREE.CylinderGeometry(0.008, 0.012, 0.4, 4), dunkel, 0, 2.15, 1.3);
-  const lichter = [add(new THREE.SphereGeometry(0.06, 10, 8), blitz[0], 0, 2.2, 0.9), add(new THREE.SphereGeometry(0.06, 10, 8), blitz[1], 0, 0.6, 0.0), add(new THREE.SphereGeometry(0.05, 8, 6), blitz[2], 0, 2.7, 5.6)];
+  for (const sd of [-1, 1]) { const p = add(new THREE.PlaneGeometry(0.9, 0.22), milSchrift("T-410"), sd * 0.43, 1.42, 1.2, 0, sd * Math.PI / 2 - sd * 0.06); p.castShadow = false; const c = add(new THREE.PlaneGeometry(0.3, 0.3), milKreuzSchweiz(), sd * 0.206, 1.58, 3.0, 0, sd * Math.PI / 2 - sd * 0.032); c.castShadow = false; }
+  add(new THREE.CylinderGeometry(0.008, 0.012, 0.4, 4), dunkel, 0, 1.98, 1.3);
+  const lichter = [add(new THREE.SphereGeometry(0.06, 10, 8), blitz[0], 0, 2.1, 0.86), add(new THREE.SphereGeometry(0.06, 10, 8), blitz[1], 0, 0.6, 0.0), add(new THREE.SphereGeometry(0.05, 8, 6), blitz[2], 0, 2.7, 5.6)];
   g.name = "Kampfhubschrauber"; return { g, rotor, heck, lichter, turm, rohr, mund, starts };
 }
 const KAMPFHELI = (() => { const b = buildKampfheli(1.4), k = 1.4;

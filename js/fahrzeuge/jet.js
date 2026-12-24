@@ -27,7 +27,7 @@ function buildJet() {
   // Lufteinlaesse seitlich am Cockpit: schraeger Rand (oben weiter vorne), dunkle Oeffnung
   for (const sd of [-1, 1]) { prismIn(body, [[4.6, 2.45], [3.9, 1.3], [-1, 1.3], [-1, 2.45]], 0.85, paint, sd * 1.25); prismIn(body, [[4.58, 2.37], [3.98, 1.38], [3.95, 1.38], [4.55, 2.37]], 0.7, black, sd * 1.25); }
   // Tragflaechen rautenfoermig (Vorderkante stark gepfeilt, Hinterkante leicht nach vorne), dunklere Vorderkante
-  for (const sd of [-1, 1]) { flat([[sd * 1.2, 2.6], [sd * 6.78, -2.15], [sd * 6.78, -3.9], [sd * 1.2, -5.6]], 0.16, paint, 1.86); flat([[sd * 1.2, 2.6], [sd * 6.78, -2.15], [sd * 6.6, -2.32], [sd * 1.2, 2.25]], 0.18, panel, 1.855); }
+  for (const sd of [-1, 1]) { flat([[sd * 1.2, 2.6], [sd * 6.78, -2.15], [sd * 6.78, -3.9], [sd * 1.2, -5.6]], 0.16, paint, 1.86); flat([[sd * 1.2, 2.62], [sd * 6.795, -2.135], [sd * 6.6, -2.32], [sd * 1.2, 2.25]], 0.18, panel, 1.85); }
   // Schubduesen eckig (je zwei Platten oben/unten und Seiten), innen Gluehen; Heckplatte dazwischen
   for (const sd of [-1, 1]) { const x = sd * 0.62; boxIn(body, x - 0.48, x + 0.48, 2.3, 2.42, 8.2, 9.5, nozM); boxIn(body, x - 0.48, x + 0.48, 1.58, 1.7, 8.2, 9.4, nozM); boxIn(body, x - 0.48, x - 0.38, 1.7, 2.3, 8.2, 9.45, nozM); boxIn(body, x + 0.38, x + 0.48, 1.7, 2.3, 8.2, 9.45, nozM); boxIn(body, x - 0.38, x + 0.38, 1.7, 2.3, 8.6, 8.7, glowM); for (let k = 0; k < 5; k++) { boxIn(body, x - 0.46 + k * 0.19, x - 0.3 + k * 0.19, 2.39, 2.43, 9.45, 9.75, nozM); boxIn(body, x - 0.46 + k * 0.19, x - 0.3 + k * 0.19, 1.57, 1.61, 9.4, 9.7, nozM); } }
   boxIn(body, -0.12, 0.12, 1.88, 2.0, 8.4, 9.7, paint);
@@ -36,7 +36,7 @@ function buildJet() {
     for (const sd of [-1, 1]) boxIn(body, sd * 4.2 - 0.3, sd * 4.2 + 0.3, 2.02, 2.04, 1.6, 1.7, form); }   // Positions- und Formationslichter
   for (const sd of [-1, 1]) for (const [f0, f1] of [[-1.5, 2.5], [3.5, 5.5]]) boxIn(body, sd * 1.2 - 0.01, sd * 1.2 + 0.01, 2.0, 2.02, f0, f1, black);   // Wartungsklappen-Fugen
   // Seitenleitwerke: zwei, schraeg nach aussen gekippt (28 Grad), Vorderkante gepfeilt, Hinterkante nach vorne
-  for (const sd of [-1, 1]) { const tg = new THREE.Group(); tg.position.set(sd * 1.25, 2.55, 0); tg.rotation.z = -sd * 0.49; body.add(tg); prismIn(tg, [[-3.4, 0], [-5.35, 2.75], [-6.7, 2.75], [-7.9, 0]], 0.14, paint); prismIn(tg, [[-3.4, 0], [-5.35, 2.75], [-5.5, 2.75], [-3.65, 0]], 0.16, panel); }
+  for (const sd of [-1, 1]) { const tg = new THREE.Group(); tg.position.set(sd * 1.25, 2.55, 0); tg.rotation.z = -sd * 0.49; body.add(tg); prismIn(tg, [[-3.4, -0.3], [-3.4, 0], [-5.35, 2.75], [-6.7, 2.75], [-7.9, 0], [-7.9, -0.6]], 0.14, paint); prismIn(tg, [[-3.38, -0.3], [-3.38, 0], [-5.33, 2.765], [-5.5, 2.765], [-3.65, 0], [-3.65, -0.3]], 0.165, panel); }   // Fuss reicht in den Rumpf (schwebte 17-51 cm darueber; Review 2026-12-24)
   // Militaerischer (2026-11-19, Nicolas: "Jet soll mehr nach Militaer aussehen"): Splitter-Tarnung auf Fluegeln, Lenkwaffen an Pylonen, Waffenschacht-Fugen,
   // Staurohr, Antennen, Luftbetankungsklappe, unauffaellige Kennung an den Seitenleitwerken (kein echtes Hoheitszeichen)
   const tarnA = M(0x5f666d, { metalness: 0.3, roughness: 0.65, flatShading: true }), tarnB = M(0x9aa1a8, { metalness: 0.3, roughness: 0.6, flatShading: true });
@@ -46,12 +46,12 @@ function buildJet() {
   const rakete = (x, f, y, L = 3.0, r = 0.075) => { const z = -f; meshIn(body, new THREE.CylinderGeometry(r, r, L, 12).rotateX(Math.PI / 2), weiss, x, y, z); meshIn(body, new THREE.ConeGeometry(r, 0.35, 12).rotateX(-Math.PI / 2), M(0x5a5f63, { roughness: 0.4 }), x, y, z - L / 2 - 0.17);
     meshIn(body, new THREE.CylinderGeometry(r * 1.02, r * 1.02, 0.06, 12).rotateX(Math.PI / 2), gelbB, x, y, z - L / 2 + 0.4);
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; for (const [dz, s] of [[L / 2 - 0.25, 0.22], [-L / 2 + 0.55, 0.12]]) { const fin = meshIn(body, new THREE.BoxGeometry(0.01, s, s * 1.2), weiss, x + Math.cos(a) * (r + s / 2), y + Math.sin(a) * (r + s / 2), z + dz); fin.rotation.z = a - Math.PI / 2; } } };
-  for (const sd of [-1, 1]) for (const [x, f] of [[3.0, -1.6], [4.7, -2.4]]) { boxIn(body, sd * x - 0.04, sd * x + 0.04, 1.62, 1.86, -f - 1.0, -f + 0.9, panel); boxIn(body, sd * x - 0.03, sd * x + 0.03, 1.56, 1.62, -f - 0.8, -f + 0.7, stahl); rakete(sd * x, f, 1.45); }
+  for (const sd of [-1, 1]) for (const [x, f] of [[3.0, -1.6], [4.7, -2.4]]) { boxIn(body, sd * x - 0.04, sd * x + 0.04, 1.62, 1.86, -f - 1.0, -f + 0.9, panel); boxIn(body, sd * x - 0.03, sd * x + 0.03, 1.55, 1.62, -f - 0.8, -f + 0.7, stahl); rakete(sd * x, f, 1.485); }
   for (const sd of [-1, 1]) { boxIn(body, sd * 6.78 - 0.05, sd * 6.78 + 0.05, 1.8, 1.9, 1.2, 3.6, stahl); rakete(sd * 6.9, -2.3, 1.85, 2.6, 0.06); }   // Schienen an den Fluegelspitzen
   for (const [x0, x1, f0, f1] of [[-0.75, 0.75, 3.0, -2.5], [-1.45, -1.0, 1.5, -1.0], [1.0, 1.45, 1.5, -1.0]]) { boxIn(body, x0, x1, 1.285, 1.295, -f0, -f0 + 0.03, black); boxIn(body, x0, x1, 1.285, 1.295, -f1 - 0.03, -f1, black);
     boxIn(body, x0, x0 + 0.03, 1.285, 1.295, -f0, -f1, black); boxIn(body, x1 - 0.03, x1, 1.285, 1.295, -f0, -f1, black); }   // Waffenschacht-Klappen am Bauch
   meshIn(body, new THREE.CylinderGeometry(0.02, 0.03, 1.2, 8).rotateX(Math.PI / 2), stahl, 0, 2.0, -10.0);                                     // Staurohr an der Nase
-  for (const [x, f, h] of [[0, -1.5, 0.3], [0, 2.0, 0.22], [0.5, -6.5, 0.18]]) { const a = boxIn(body, x - 0.015, x + 0.015, 2.7, 2.7 + h, -f - 0.12, -f + 0.12, black); }   // Antennenschwerter auf dem Ruecken
+  for (const [x, f, h] of [[0, -1.5, 0.3], [0, 2.0, 0.22], [0.5, -6.5, 0.18]]) { const a = boxIn(body, x - 0.015, x + 0.015, yt(f) - 0.08, yt(f) + h, -f - 0.12, -f + 0.12, black); }   // Antennenschwerter auf dem Ruecken
   boxIn(body, -0.25, 0.25, 2.755, 2.765, -0.5, 0.2, black); boxIn(body, -0.2, 0.2, 2.766, 2.77, -0.4, 0.1, tarnA);                               // Luftbetankungsklappe
   { const kenn = canvasTex(256, 128, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = "#4e545a"; c.font = "bold 58px Arial"; c.textAlign = "center"; c.fillText("GC", W / 2, 58); c.font = "bold 40px Arial"; c.fillText("01-022", W / 2, 110); });
     const km = new THREE.MeshBasicMaterial({ map: kenn, transparent: true });
@@ -62,7 +62,9 @@ function buildJet() {
   // Fahrwerk: Bugrad und zwei Hauptraeder (addWheel, rund), Federbeine, Klappen; faehrt in den Rumpf ein (Gruppe gear)
   const gear = new THREE.Group(); body.add(gear);
   const wheels = [addWheel(gear, 0, -6.4, 0.33, 0.22, true, tireM, rimM), addWheel(gear, -1.65, 1.0, 0.42, 0.3, false, tireM, rimM), addWheel(gear, 1.65, 1.0, 0.42, 0.3, false, tireM, rimM)];
-  boxIn(gear, -0.05, 0.05, 0.33, 1.4, -6.45, -6.35, rimM); for (const sd of [-1, 1]) boxIn(gear, sd * 0.3 - 0.02, sd * 0.3 + 0.02, 0.85, 1.4, -7.0, -6.0, panel);   // Bugrad-Klappen for (const sd of [-1, 1]) { boxIn(gear, sd * 1.65 - 0.06, sd * 1.65 + 0.06, 0.42, 1.35, 0.95, 1.05, rimM); boxIn(gear, sd * 2.0 - 0.03, sd * 2.0 + 0.03, 0.75, 1.32, 0.2, 1.8, panel); }
+  boxIn(gear, -0.05, 0.05, 0.33, 1.4, -6.45, -6.35, rimM); for (const sd of [-1, 1]) boxIn(gear, sd * 0.3 - 0.02, sd * 0.3 + 0.02, 0.85, 1.4, -7.0, -6.0, panel);   // Bugrad-Klappen
+  // Hauptfahrwerk: Federbeine und Klappen (standen hinter dem Kommentar und fehlten; Review 2026-12-24)
+  for (const sd of [-1, 1]) { boxIn(gear, sd * 1.65 - 0.06, sd * 1.65 + 0.06, 0.42, 1.35, 0.95, 1.05, rimM); boxIn(gear, sd * 2.0 - 0.03, sd * 2.0 + 0.03, 0.75, 1.32, 0.2, 1.8, panel); }
   // Nachbrenner-Flammen (ab viel Schub)
   const flameM = new THREE.MeshBasicMaterial({ color: 0xff9a40, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
   const flames = [-1, 1].map(sd => { const f = new THREE.Mesh(new THREE.ConeGeometry(0.34, 3, 14, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 1.5), flameM); f.position.set(sd * 0.62, 2.0, 9.45); f.visible = false; body.add(f); return f; });
@@ -78,7 +80,7 @@ function jetNeu(b, name, x, y, z, h) {
     ground: true, gearT: 0, on: false, view: 0, st: 0, pin: 0, circ: [], safeT: 0, warnT: 0 };
   J.home = { x: J.x, y: J.y, z: J.z, h }; J.safe = { ...J.home };
   b.g.userData.dynamic = true; b.g.userData.noLift = true; scene.add(b.g);
-  for (let k = 0; k < 5; k++) { const c = [0, 0, 0, 0]; c.dyn = true; circles.push(c); J.circ.push(c); }        // Fussgaenger: Rumpf und Fluegel
+  for (let k = 0; k < 5; k++) J.circ.push(circDyn());        // Fussgaenger: Rumpf und Fluegel
   return J;
 }
 let JET = (() => {
@@ -95,7 +97,7 @@ function jetNear(J) { const R = 45; const [a, b] = collNear(J.x - R - 2, J.x + R
 function jetAir(x, y, z) {
   if (dkIn(x, y, z, 0.5)) return false;                                 // feste Brueckenteile
   for (const s of nearS) if (s.on && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && y > s.y0 && y < s.y1) return false;
-  for (const [cx, cz, r, top] of nearC) if (r > 0 && (x - cx) ** 2 + (z - cz) ** 2 < r * r) { if (top === undefined) { const t = terrainH(cx, cz); if (y > t - 3 && y < t + r * 22) return false; } else if (y < top && y > top - 8) return false; }
+  for (const c of nearC) if (c[2] > 0 && (x - c[0]) ** 2 + (z - c[1]) ** 2 < c[2] * c[2] && circHat(c, y)) return false;
   const w = waterAt(x, z); if (w !== null && y < w + 0.2) return false;
   return y >= terrainH(x, z) + 0.2;
 }
@@ -119,7 +121,7 @@ function jetPose(J, dt) {
   for (const w of J.wheels) { if (J.ground) w.spin.rotation.x -= J.v * dt / w.r; if (w.front) w.piv.rotation.y = J.ground ? J.st * 0.5 : 0; }
   J.glowM.emissiveIntensity = 0.2 + J.thr * 2.4;
   for (const f of J.flames) { f.visible = J.on && J.thr > 0.8; f.scale.set(1, 1, 0.5 + (J.thr - 0.8) * 5 * (0.9 + 0.1 * Math.random())); }
-  const pts = [[0, -6], [0, 0], [0, 6], [-4.2, 1.5], [4.2, 1.5]]; J.circ.forEach((c, i) => { const s = Math.sin(J.h), co = Math.cos(J.h), [lx, lz] = pts[i]; c[0] = J.x + lx * co + lz * s; c[1] = J.z - lx * s + lz * co; c[2] = J.on ? 0 : i < 3 ? 1.7 : 2.0; c[3] = J.y + 1.2; });
+  const pts = [[0, -6], [0, 0], [0, 6], [-4.2, 1.5], [4.2, 1.5]]; J.circ.forEach((c, i) => { const s = Math.sin(J.h), co = Math.cos(J.h), [lx, lz] = pts[i]; c[0] = J.x + lx * co + lz * s; c[1] = J.z - lx * s + lz * co; c[2] = J.on ? 0 : i < 3 ? 1.7 : 2.0; c[3] = J.y + 1.2; c[4] = J.y - 2.5; });
 }
 function jetCamera(J) {
   player.pos.set(J.x, J.y - JET_Y, J.z);

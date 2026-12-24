@@ -313,6 +313,7 @@ MODELLE.forEach((m, i) => { const o = document.createElement("option"); o.value 
 pick.onchange = () => pick.value === "projekt" ? projektZeigen() : pick.value === "casino2" ? casino2Zeigen() : pick.value === "figur" ? figurZeigen() : pick.value === "groesse" ? groesseZeigen() : pick.value.startsWith("geb:") ? gebZeigen(pick.value.slice(4)) : laden(+pick.value);
 let modus = "orbit";
 let setModus = m => { const war = modus; modus = m;   // let: person.js haengt das Aussteigen als Person an
+  if (AKT && AKT.g && !AKT.flug) scheibenAus(AKT, false);   // Scheiben nach der Fahrersicht wieder da (modelle.js)
   if (AKT && AKT.flug && war === "drive" && m !== "drive") world.userData.car.leave(); for (const [id, k] of [["m-orbit", "orbit"], ["m-drive", "drive"], ["m-spin", "spin"], ["m-person", "person"], ["m-geist", "geist"]]) $(id)?.setAttribute("aria-pressed", String(m === k));
   if (war === "person" && m !== "person" && typeof personEnd === "function") personEnd(); if (war === "geist" && m !== "geist" && typeof geistEnd === "function") geistEnd(); walking = m === "drive" || m === "person";   // Person-Modus (person.js)
   document.body.classList.toggle("drive", m === "drive"); if (m !== "drive") $nitro.hidden = true; controls.enabled = m !== "drive" && m !== "person" && m !== "geist"; $speed.hidden = m !== "drive";
@@ -382,6 +383,7 @@ function folgeKamera(A, s, dt) {
   const camT = A.air && !A.flying ? 0 : Math.abs(A.v); A.camV = A.camV === undefined ? camT : A.camV + (camT - A.camV) * Math.min(1, dt * 2.5);   // geglaettet wie fahren.js
   const TG = tempoGefuehl(A.camV, performance.now() / 1000);   // Tempo-Gefuehl wie fahren.js carCamera (modelle.js)
   if (!A.turret && Math.abs(camera.fov - TG.fov) > 0.05) { camera.fov = TG.fov; camera.updateProjectionMatrix(); }
+  scheibenAus(A, A_view === 1 && !!s.seat);
   if (A_view === 1 && s.seat) { const [sx, sy, sz] = s.seat, sn = Math.sin(A.h), c = Math.cos(A.h);
     camera.position.set(A.x + sx * c + sz * sn, sy + (A.y || 0), A.z - sx * sn + sz * c); camera.rotation.set(kPitch + TG.sy * 0.15, kYaw + TG.sx * 0.1, 0, "YXZ"); }
   else { const D = (s.camD || 8) * TG.dK, H = Math.max(0.9, Math.min(7, 2.2 - kPitch * 6)), tx = A.x, ty = (s.camH || 1.2) + (A.y || 0), tz = A.z;

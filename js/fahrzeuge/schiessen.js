@@ -33,7 +33,7 @@ function shotAt(x, y, z, skip) {
   if (dkIn(x, y, z)) return "solid";                                        // gedrehte Quader (Gotham-Gebaeude, Mauern, Plattformen; S2 Greifhaken)
   for (const s of S) if (s.on && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && y > s.y0 && y < s.y1) return "solid";
   for (const c of C) { if (c.dyn || c[2] <= 0) continue; const dx = x - c[0], dz = z - c[1]; if (dx * dx + dz * dz > c[2] * c[2]) continue;
-    const top = c[3]; if (top === undefined ? y < terrainH(c[0], c[1]) + 7 && y > terrainH(c[0], c[1]) - 3 : y < top && y > top - 8) return "solid"; }
+    if (circHat(c, y)) return "solid"; }
   return null;
 }
 // Erster Treffer auf der Strecke a -> b (Schritte von hoechstens st m): { p, hit } oder null
@@ -46,7 +46,8 @@ function shotSightN() { const el = document.getElementById("tank-sight"), r = el
 function shotAimPoint(skip) {
   shotRay.setFromCamera(shotSightN(), camera);
   const o = shotRay.ray.origin, d = shotRay.ray.direction; shotA.copy(o).addScaledVector(d, 6);           // ab 6 m vor der Kamera (der eigene Panzer steht davor)
-  for (let s = 6; s < SHOT.RANGE; s += 3) { shotB.copy(o).addScaledVector(d, s + 3); const h = shotSeg(shotA, shotB, skip, 1); if (h) return h.p; shotA.copy(shotB); }
+  // hoch ueber dem Gelaende grosse Schritte (Review 2026-12-24: beim Zielen in den Himmel 1070 Pruefpunkte, 9-16 ms alle 0,1 s); in Gotham hoechstens 6 m wegen der Tuerme
+  for (let s = 6; s < SHOT.RANGE;) { const hoch = (shotA.y - terrainH(shotA.x, shotA.z)) * 0.5, st = Math.max(3, Math.min(inGothamG(shotA.x, shotA.z) ? 6 : 40, hoch)); shotB.copy(o).addScaledVector(d, s + st); const h = shotSeg(shotA, shotB, skip, st > 3 ? st : 1); if (h) return h.p; shotA.copy(shotB); s += st; }
   return shotB.clone();
 }
 // Rohr-Markierung: Punkt entlang des Rohrs in der Entfernung des Zielpunkts, auf den Bildschirm projiziert; nur sichtbar, solange sie
@@ -107,6 +108,7 @@ function vehHit(v, p) {
   vehDestroy(v);
 }
 function vehDestroy(v) {
+  if (v.on && v.leave) { v.leave(); if (walking && !ghost) { player.pos.set(v.x + Math.cos(v.h) * 2.2, v.y + 0.5, v.z - Math.sin(v.h) * 2.2); player.vy = 0; } }   // wer darin sitzt, steht daneben (vorher fuhr das brennende Wrack weiter)
   v.dead = true; v.boomT = clock.elapsedTime; v.wreckRoll = (Math.random() - 0.5) * 0.25; v.wreckPitch = (Math.random() - 0.5) * 0.12;
   fxBoom(new THREE.Vector3(v.x, v.y + (JETS.includes(v) ? 0 : bodyHOf(v) * 0.6), v.z), true); toast(vehName(v) + " zerstört");
   v.g.traverse(o => { if (!o.isMesh) return; o.userData.mat0 = o.material; const burn = m => { const c = m.clone(); if (c.color) c.color.lerp(new THREE.Color(0x1b1815), 0.86); if (c.emissive) c.emissive.set(0); if (c.map && !c.transparent) c.map = null; return c; };

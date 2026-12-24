@@ -17,7 +17,7 @@ function buildPolizeiHeli() {
   const wanne = f => { const P = sec(f, 1, -Math.PI / 2, -0.15, 10); P.pop(); const [x, y] = P[P.length - 1]; return [...P, [x - 0.05, y], [x - 0.05, 0.95], [0, 0.95]]; };
   loftIn(g, FS.filter(f => f >= KA).map(f => [f, sec(f)]), blau); loftIn(g, FK.map(f => [f, wanne(f)]), blau); loftIn(g, FS.filter(f => f <= KB).map(f => [f, sec(f)]), blau);
   cockpitInnen(g, [[-0.33, 0.95, -1.3], [0.33, 0.95, -1.3]], [1.55, -2.0, 1.1]);
-  loftIn(g, FS.map(f => [f, sec(f, 1.01, -Math.PI / 2, -0.35, 6)]), weiss);                                                                              // Unterseite weiss
+  loftIn(g, FS.map((f, q) => [f + (q === 0 ? 0.008 : q === FS.length - 1 ? -0.008 : 0), sec(f, 1.012, -Math.PI / 2, -0.35, 10)]), weiss);                                                                              // Unterseite weiss
   loftGlatt(g, FK.map(f => [f, bogenVoll(sec(f, 1.012, -0.15, Math.PI / 2, 8).slice(1))]), glas, true);                                                // Glaskanzel
   for (const sd of [-1, 1]) { add(new THREE.BoxGeometry(0.03, 0.8, 0.05), blau, sd * 0.79, 1.55, -1.0); add(new THREE.BoxGeometry(0.03, 0.03, 1.4), blau, sd * 0.8, 1.98, -0.45);
     for (const z of [-0.95, 0.35, 1.25]) add(new THREE.BoxGeometry(0.01, 1.15, 0.025), dunkel, sd * 0.81, 1.4, z); add(new THREE.BoxGeometry(0.02, 0.45, 0.62), glas, sd * 0.81, 1.62, 0.8);
@@ -39,19 +39,19 @@ function buildPolizeiHeli() {
   add(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 8), dunkel, 0, 0.62, -1.85); add(new THREE.SphereGeometry(0.17, 14, 10), M2(0xd8dade, { roughness: 0.4 }), 0, 0.46, -1.85); for (const sx of [-0.06, 0.06]) add(new THREE.CircleGeometry(0.045, 12), glas, sx, 0.47, -2.02, 0, Math.PI, 0);
   add(new THREE.BoxGeometry(0.06, 0.18, 0.06), dunkel, 0.62, 0.5, -0.9); const sw = new THREE.Group(); sw.position.set(0.62, 0.38, -0.92); g.add(sw); const swP = new THREE.Group(); sw.add(swP); swP.rotation.x = -0.3;   // Suchscheinwerfer schwenkbar (Gier sw, Neigung swP), Lampe zeigt nach -z
   add(new THREE.CylinderGeometry(0.13, 0.16, 0.3, 14), dunkel, 0, 0, -0.05, Math.PI / 2, 0, 0, swP); const swGlas = M2(0xfff6d8, { emissive: 0xfff2c0, emissiveIntensity: 0.3 }); add(new THREE.CircleGeometry(0.12, 14), swGlas, 0, 0, -0.205, 0, Math.PI, 0, swP);
-  add(new THREE.BoxGeometry(0.3, 0.14, 0.2), dunkel, -0.5, 0.48, -0.3); for (let q = 0; q < 4; q++) add(new THREE.BoxGeometry(0.26, 0.015, 0.01), metall, -0.5, 0.43 + q * 0.03, -0.405);
+  add(new THREE.BoxGeometry(0.3, 0.26, 0.2), dunkel, -0.42, 0.55, -0.3); for (let q = 0; q < 4; q++) add(new THREE.BoxGeometry(0.26, 0.015, 0.01), metall, -0.42, 0.45 + q * 0.03, -0.405);   // Lautsprecher am Rumpf
   const blauL = new THREE.MeshBasicMaterial({ color: 0x2a5cff }), rotL = new THREE.MeshBasicMaterial({ color: 0xff2020 }), lichter = [add(new THREE.SphereGeometry(0.09, 10, 8), blauL, 0, 2.48, 1.2), add(new THREE.SphereGeometry(0.09, 10, 8), rotL, 0, 0.58, 0.5), add(new THREE.SphereGeometry(0.07, 8, 6), blauL, 0, 3.13, 6.0)];
   // Rotor
   const rotor = new THREE.Group(); rotor.position.set(0, 2.95, -0.05); g.add(rotor); add(new THREE.CylinderGeometry(0.2, 0.22, 0.14, 14), dunkel, 0, 0, 0, 0, 0, 0, rotor); add(new THREE.SphereGeometry(0.14, 10, 8), blau, 0, 0.1, 0, 0, 0, 0, rotor);
   for (let k = 0; k < 4; k++) { const b = add(new THREE.BoxGeometry(0.26, 0.035, 4.7), dunkel, 0, 0.02, 0, 0, k * Math.PI / 2, 0, rotor); b.geometry.translate(0, 0, 2.5); add(new THREE.BoxGeometry(0.27, 0.036, 0.3), gelb, 0, 0.021, 4.95, 0, k * Math.PI / 2, 0, rotor).geometry.translate(0, 0, 0); }
   // Heck: Ausleger, Flosse mit ummanteltem Heckrotor, Hoehenflosse mit Endscheiben
-  add(new THREE.CylinderGeometry(0.24, 0.13, 2.9, 14), blau, 0, 1.85, 3.8, Math.PI / 2 - 0.05);
+  add(new THREE.CylinderGeometry(0.13, 0.25, 2.9, 14), blau, 0, 1.85, 3.8, Math.PI / 2 - 0.05);   // Ausleger wird nach hinten duenner (war verkehrt herum; Review 2026-12-24)
   { const fin = new THREE.Shape(); fin.moveTo(-0.55, 0); fin.lineTo(0.55, 0); fin.lineTo(0.75, 1.0); fin.lineTo(0.45, 1.55); fin.lineTo(0.05, 1.55); fin.lineTo(-0.55, 0.6); const ho = new THREE.Path(); ho.absarc(0.05, 0.6, 0.36, 0, Math.PI * 2, true); fin.holes.push(ho);
     const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.3, bevelEnabled: false, curveSegments: 20 }); fg.translate(0, 0, -0.15); add(fg, blau, 0, 1.55, 5.75, 0, -Math.PI / 2); }
   const heck = new THREE.Group(); heck.position.set(0, 2.15, 5.8); heck.rotation.y = Math.PI / 2; g.add(heck); add(new THREE.CylinderGeometry(0.08, 0.08, 0.1, 10), dunkel, 0, 0, 0, Math.PI / 2, 0, 0, heck);
   for (let k = 0; k < 8; k++) add(new THREE.BoxGeometry(0.06, 0.66, 0.015), dunkel, 0, 0, 0, 0, 0, k * Math.PI / 8, heck);
   add(new THREE.BoxGeometry(1.6, 0.05, 0.4), blau, 0, 1.9, 4.65); for (const sd of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.4, 0.45), weiss, sd * 0.8, 1.95, 4.65);
-  add(new THREE.CylinderGeometry(0.008, 0.015, 0.4, 6), dunkel, 0, 2.6, 1.5);
+  add(new THREE.CylinderGeometry(0.008, 0.015, 0.4, 6), dunkel, 0, 2.62, 0.95);   // auf der Triebwerksverkleidung (stand 30 cm ueber dem Rumpf)
   g.name = "Polizei-Helikopter"; return { g, rotor, heck, lichter, blauL, rotL, sw, swP, swGlas };
 }
 // Hubschrauber anlegen (auch militaer.js, N52): b = Ergebnis von buildPolizeiHeli (g, rotor, heck, lichter), k = Massstab (Kollision, Kamera, Ausstieg mitskaliert), o = Abweichungen
@@ -63,7 +63,7 @@ function flyAdd(name, b, k = 1, o = {}) { const S = (a) => a.map(p => p.map(v =>
     circPts: S([[0, -1.3], [0, 0.6], [0, 3.2], [0, 5.4]]), circR: 1.1 * k, circH: 2.9 * k, exitPts: S([[2.3, -0.6], [-2.3, -0.6], [2.3, 1.0], [-2.3, 1.0], [0, -3.4]]), snd: "The Bat", lichter: b.lichter,
     pose(B) { if (!B.lichter) return; const an = B.on || B.thrust > 0.1, t = performance.now() / 1000; B.lichter[0].visible = B.lichter[2].visible = !an || Math.sin(t * 9) > 0; B.lichter[1].visible = !an || Math.sin(t * 9) <= 0; } }, o);   // Blaulichter blinken im Flug
   b.g.userData.dynamic = true; b.g.userData.noLift = true; b.g.visible = false; scene.add(b.g);
-  for (let i = 0; i < 4; i++) { const c = [0, 0, 0, 0]; c.dyn = true; circles.push(c); H.circ.push(c); }
+  for (let i = 0; i < 4; i++) H.circ.push(circDyn());
   FLYS.push(H); return H; }
 const HELI = (() => { const b = buildPolizeiHeli(), H = flyAdd("Polizei-Helikopter", b); H.licht = { sw: b.sw, swP: b.swP, glas: b.swGlas, an: false }; const p0 = H.pose; H.pose = (B, dt) => { p0(B, dt); heliLicht(B, dt || 0); }; return H; })();
 // Suchscheinwerfer (Nicolas 2026-11-19: "Polizeihelikopter soll mit einmal Linksklick Licht aktivieren koennen und nochmal wieder aus – Scheinwerfer auch zielbar"):
@@ -75,7 +75,7 @@ function heliLicht(B, dt) { const L = B.licht; if (!L) return; const fliegt = B.
   if (!L.kegel) { L.kegel = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 1, 1, 20, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), HL_M.kegel); L.kegel.userData.dynamic = true; L.kegel.visible = false; scene.add(L.kegel);   // Spitze bei 0, oeffnet nach +z (lookAt)
     L.fleck = new THREE.Mesh(new THREE.CircleGeometry(1, 24), HL_M.fleck); L.fleck.userData.dynamic = true; L.fleck.visible = false; scene.add(L.fleck); }
   L.glas.emissiveIntensity = L.an ? 3 : 0.3;
-  if (fliegt || auto) { let z; if (auto) z = B.autoZ.clone(); else { camera.updateMatrixWorld(); const o = camera.getWorldPosition(new THREE.Vector3()), d = camera.getWorldDirection(new THREE.Vector3()); z = o.clone().addScaledVector(d, 400);   // Zielpunkt Bildmitte (selbst geflogen) bzw. Einsatz-Ziel
+  if ((fliegt && L.an) || auto) { let z; if (auto) z = B.autoZ.clone(); else { camera.updateMatrixWorld(); const o = camera.getWorldPosition(new THREE.Vector3()), d = camera.getWorldDirection(new THREE.Vector3()); z = o.clone().addScaledVector(d, 400);   // Zielpunkt Bildmitte (selbst geflogen) bzw. Einsatz-Ziel
     for (let s = 6, a = o.clone().addScaledVector(d, 6); s < 400; s += 8) { const b2 = o.clone().addScaledVector(d, s + 8), h = typeof shotSeg === "function" ? shotSeg(a, b2, null, 1) : null; if (h) { z.copy(h.p); break; } a.copy(b2); } }
     B.g.updateMatrixWorld(true); const loc = L.sw.parent.worldToLocal(z.clone()).sub(L.sw.position), yaw = Math.max(-1.75, Math.min(1.75, Math.atan2(-loc.x, -loc.z))), pit = Math.max(-1.45, Math.min(0, Math.atan2(loc.y, Math.hypot(loc.x, loc.z)))), k = Math.min(1, dt * 4);
     L.sw.rotation.y += (yaw - L.sw.rotation.y) * k; L.swP.rotation.x += (pit - L.swP.rotation.x) * k; }

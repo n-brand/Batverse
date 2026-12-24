@@ -48,10 +48,10 @@ function buildTheBat() {
     prismIn(g, [[1.3, 1.8], [0.7, 2.15], [-0.5, 2.55], [-1.9, 2.8], [-2.7, 2.65], [-3.0, 2.3], [-2.6, 2.0], [-1.0, 1.7], [0.8, 1.6]], 1.0, armor, sd * 1.7);
     prismIn(g, [[1.0, 1.75], [0.5, 2.05], [-0.5, 2.35], [-1.6, 2.5], [-2.0, 2.3], [-1.6, 1.95], [-0.4, 1.75], [0.7, 1.6]], 0.36, armor, sd * 2.38);
     prismIn(g, [[0.9, 1.55], [0.3, 1.85], [-0.6, 2.05], [-1.7, 2.15], [-1.9, 1.9], [-0.5, 1.6], [0.6, 1.45]], 0.08, dark, sd * 2.6);   // Schuerze
-    meshIn(g, new THREE.BoxGeometry(0.8, 0.04, 0.95), hexM, sd * 0.62, 2.66, -0.25, -0.36);                              // Wabengitter vorne auf dem Panzer
+    meshIn(g, new THREE.BoxGeometry(0.8, 0.04, 0.95), hexM, sd * 0.62, 2.612, -0.25, -0.367);                              // Wabengitter vorne auf dem Panzer
     meshIn(g, new THREE.BoxGeometry(0.7, 0.04, 0.8), hexM, sd * 1.6, 2.4, -0.1, -0.3);
   }
-  boxIn(g, -0.12, 0.12, 3.2, 3.36, -0.2, 3.2, frameM); beam([0, 3.28, 3.2], [0, 2.5, 7.7], 0.22, frameM); boxIn(g, -0.25, 0.25, 2.62, 2.72, -1.2, -0.5, frameM);             // Mittelgrat, Lueftung
+  boxIn(g, -0.12, 0.12, 3.2, 3.36, -0.2, 3.2, frameM); beam([0, 3.28, 3.2], [0, 2.5, 7.7], 0.22, frameM); meshIn(g, new THREE.BoxGeometry(0.5, 0.12, 0.74), frameM, 0, 2.39, -0.85, -0.45);             // Mittelgrat, Lueftung (liegt auf der Schraege)
   // Kopf, Gondeln und Kanonen als Gruppe (Nicolas 2026-11-09): tiefer und etwas weiter vorne als der Panzer
   const HD = [0, -0.45, -0.4], hd = new THREE.Group(); hd.position.set(...HD); g.add(hd);
   // Kopf (Cockpit): Glaskanzel mit Rahmen, Kinnplatte
@@ -66,8 +66,8 @@ function buildTheBat() {
   for (const sd of [-1, 1]) {
     beam([sd * 0.95, 1.95, -1.4], [sd * PX, PY + 0.45 + HD[1], PZ + 0.45 + HD[2]], 0.2, armor); beam([sd * 0.6, 1.2, -2.2], [sd * PX, PY - 0.35, PZ + 0.45], 0.12, dark, hd);   // Arme: oben vom Panzer, unten von der Kanzel
     meshIn(hd, new THREE.CylinderGeometry(0.7, 0.7, 1.82, 6, 1, true).rotateY(Math.PI / 6).rotateX(Math.PI / 2), podM, sd * PX, PY, PZ + 0.26);   // 40 % laenger nach hinten (Nicolas)    // Gondel (offen, beidseitig sichtbar: innen war sie aus manchen Winkeln unsichtbar)
-    meshIn(hd, new THREE.CylinderGeometry(0.7, 0.7, 0.05, 6).rotateY(Math.PI / 6).rotateX(Math.PI / 2), dark, sd * PX, PY, PZ + 1.14);    // Rueckwand
-    meshIn(hd, new THREE.CylinderGeometry(0.12, 0.12, 0.5, 10).rotateX(Math.PI / 2), frameM, sd * PX, PY, PZ + 0.2);                         // Nabe
+    meshIn(hd, new THREE.CylinderGeometry(0.688, 0.688, 0.05, 6).rotateY(Math.PI / 6).rotateX(Math.PI / 2), dark, sd * PX, PY, PZ + 1.14);    // Rueckwand
+    meshIn(hd, new THREE.CylinderGeometry(0.12, 0.12, 1.3, 10).rotateX(Math.PI / 2), frameM, sd * PX, PY, PZ + 0.5);                         // Nabe
     // Kanonen (Nicolas 2026-11-09): unten gekuerzt, dazu innen (zur Kanzel hin) eine zweite, je ein grosses Rohr 0,7 m
     meshIn(hd, new THREE.CylinderGeometry(0.1, 0.1, 0.7, 10), dark, sd * PX, PY - 0.62, PZ - 0.7, Math.PI / 2);                          // unten: ein grosses Rohr (Nicolas)
     meshIn(hd, new THREE.CylinderGeometry(0.1, 0.1, 1.4, 10), dark, sd * (PX - 0.72), PY, PZ - 1.05, Math.PI / 2);                       // innen: ein grosses Rohr, doppelt so lang (1,4 m, Nicolas)
@@ -80,7 +80,7 @@ function buildTheBat() {
   // Bewegliche Teile: Propeller unter dem Bauch (frei), Propeller in den Gondeln, Beine hinten
   // zwei Propeller unter dem Kiel (Nicolas): vorne und hinten, je mit Schubgluehen
   const rotors = [[-0.6, 0.72], [3.2, 1.38]].map(([z, y]) => {
-    const r = new THREE.Group(); r.position.set(0, y, z); g.add(r); r.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.2, 10), frameM));
+    const r = new THREE.Group(); r.position.set(0, y, z); g.add(r); r.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.2, 10), frameM)); r.add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.45, 8).translate(0, 0.22, 0), frameM));   // Welle bis in den Kiel
     for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.03, 0.2), dark); b.position.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); b.rotation.y = a; b.rotation.x = 0.3; r.add(b); }
     const gl = new THREE.Mesh(new THREE.CircleGeometry(0.8, 24).rotateX(Math.PI / 2), thrustM); gl.position.set(0, y - 0.12, z); g.add(gl);
     return r;
@@ -116,7 +116,7 @@ let FLY = (() => {
   const F = { name: "The Bat", g: b.g, rotors: b.rotors, fans: b.fans, legs: b.legs, gear: b.gear, gearT: 0, thrustM: b.thrustM, st: 0, x: -47 - BAT_ZC * BAT_KZ, y: LY, z: -3, h: -Math.PI / 2, vx: 0, vy: 0, vz: 0, on: false, view: 0, pitch: 0, roll: 0, spin: 0, thrust: 0, circ: [] };
   F.home = { x: F.x, y: F.y, z: F.z, h: F.h };
   b.g.userData.dynamic = true; b.g.userData.noLift = true; scene.add(b.g);
-  for (let k = 0; k < 4; k++) { const c = [0, 0, 2.2, 0]; c.dyn = true; circles.push(c); F.circ.push(c); }                             // Kollision fuer Fussgaenger entlang des Rumpfs
+  for (let k = 0; k < 4; k++) F.circ.push(circDyn(2.2));                             // Kollision fuer Fussgaenger entlang des Rumpfs
   return F;
 })();
 const BAT_FLY = FLY, FLYS = [FLY];
@@ -128,7 +128,7 @@ function batNear(B) { const R = 18; const [a, b] = collNear(B.x - R - 2, B.x + R
 function batAir(x, y, z) {
   if (dkIn(x, y, z, 0.5)) return false;                                 // feste Brueckenteile
   for (const s of nearS) if (s.on && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && y > s.y0 && y < s.y1) return false;
-  for (const [cx, cz, r, top] of nearC) if (r > 0 && (x - cx) ** 2 + (z - cz) ** 2 < r * r && (top === undefined ? y > terrainH(cx, cz) - 3 : y < top && y > top - 8)) return false;
+  for (const c of nearC) if (c[2] > 0 && (x - c[0]) ** 2 + (z - c[1]) ** 2 < c[2] * c[2] && circHat(c, y)) return false;   // Baeume nur bis unter die Spitze
   if (y >= terrainH(x, z) + 0.2) return true;
   if (y > SEA_Y - 0.5 && y < UY - 4 && [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].every(([a, b]) => caveAt(x + a, z + b) !== 0)) return y < (polySD(LAKE_W, x, z) > 6 ? LY + LH - 4.4 : SEA_Y + 10.9);
   return !camBlocked(x, y, z);
@@ -149,8 +149,9 @@ function batPose(B, dt) {
   B.g.position.set(B.x, B.y, B.z); B.g.rotation.set(B.pitch, B.h, B.roll, "YXZ");
   B.spin += dt * (6 + B.thrust * 30); for (const r of B.rotors) r.rotation.y = B.spin; for (const f of B.fans) f.rotation.z = B.spin * 1.4;
   if (B.gear) { B.gear.position.y = B.gearT * 0.9; B.gear.visible = B.gearT < 0.97; }                                                    // Kufen ein-/ausgefahren
-  for (const lg of B.legs || []) { lg.rotation.y = 0; lg.rotation.z = -lg.userData.sd * 0.45 + B.st * 0.45; }                // Flossen klappen beim Lenken wie Querruder gegenlaeufig hoch/runter, kein Schwenken zur Seite (Nicolas)                                       // Beine schwenken beim Lenken mit (wie Ruder) B.thrustM.emissiveIntensity = B.thrust * 2.2;
-  const pts = B.circPts || [[0, -2.6], [0, 0], [0, 2.6], [0, 5.6]].map(([x, z]) => [x, z - BAT_ZC * BAT_KZ]); B.circ.forEach((c, i) => { const [x, z] = batW(B, pts[i][0], pts[i][1]); c[0] = x; c[1] = z; c[2] = B.on || B.landing ? 0 : B.circR || 2.0; c[3] = B.y + (B.circH || 2.6); });
+  for (const lg of B.legs || []) { lg.rotation.y = 0; lg.rotation.z = -lg.userData.sd * 0.45 + B.st * 0.45; }                // Flossen klappen beim Lenken wie Querruder gegenlaeufig hoch/runter, kein Schwenken zur Seite (Nicolas)                                       // Beine schwenken beim Lenken mit (wie Ruder)
+  if (B.thrustM) B.thrustM.emissiveIntensity = B.thrust * 2.2;
+  const pts = B.circPts || [[0, -2.6], [0, 0], [0, 2.6], [0, 5.6]].map(([x, z]) => [x, z - BAT_ZC * BAT_KZ]); B.circ.forEach((c, i) => { const [x, z] = batW(B, pts[i][0], pts[i][1]); c[0] = x; c[1] = z; c[2] = B.on || B.landing ? 0 : B.circR || 2.0; c[3] = B.y + (B.circH || 2.6); c[4] = B.y - 0.2; });
   if (B.pose) B.pose(B, dt);
 }
 function batCamera(B) {
@@ -259,4 +260,6 @@ function batLandStep(dt) {
 }
 batPose(FLY, 0);
 // Verlassen (Esc, Geist, anderes Fahrzeug) setzt auch The Bat ab: bleibt, wo sie ist
-{ const prev = world.userData.car.leave; world.userData.car.leave = () => { prev(); if (BOAT.on) { BOAT.on = false; BOAT.v = 0; engineStop(); } for (const F of FLYS) if (F.on) { F.on = false; F.vx = F.vy = F.vz = 0; F.thrust = 0; engineStop(); speedEl.hidden = true; batPose(F, 0); } }; }
+{ const prev = world.userData.car.leave; world.userData.car.leave = () => { prev(); if (BOAT.on) { BOAT.on = false; BOAT.v = 0; engineStop(); } for (const F of FLYS) if (F.on) { F.on = false; F.vx = F.vy = F.vz = 0; F.thrust = 0; engineStop(); speedEl.hidden = true;
+    if (F !== BAT_FLY && F.home) { batNear(F); if (batFree(F, F.x, F.y - 0.15, F.z, F.h)) { Object.assign(F, F.home, { pitch: 0, roll: 0, gearT: 0 }); toast(F.name + " fliegt zu seinem Landeplatz zurück"); } }   // in der Luft verlassen: sonst haengt er unerreichbar dort (The Bat holt man im Menue T)
+    batPose(F, 0); } }; }

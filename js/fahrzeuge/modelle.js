@@ -22,9 +22,19 @@ const prismIn = (g, pts, w, m, x = 0) => {
   const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false }).rotateY(Math.PI / 2).translate(x - w / 2, 0, 0), m);
   g.add(mesh); return mesh;
 };
-const boxIn = (g, x0, x1, y0, y1, z0, z1, m) => B(x0, x1, y0, y1, z0, z1, m, false, g);
+const boxIn = (g, x0, x1, y0, y1, z0, z1, m) => B(Math.min(x0, x1), Math.max(x0, x1), Math.min(y0, y1), Math.max(y0, y1), Math.min(z0, z1), Math.max(z0, z1), m, false, g);   // Grenzen in beliebiger Reihenfolge (sonst Innenseiten sichtbar, Review 2026-12-24)
+// Fensterglas (dunkel, deckend) mit Kennzeichen: in der Fahrersicht (V) blendet scheibenAus die eigenen Scheiben aus (vorher sah man bei 18 Fahrzeugen nur Schwarz, Review 2026-12-24)
+const Glas = (color, o = {}) => { const m = M(color, o); m.userData.glas = 1; return m; };
+function scheibenAus(C, aus) { if (!!C.scheibenWeg === aus) return; C.scheibenWeg = aus; C.g.traverse(o => { if (o.isMesh && o.material && o.material.userData && o.material.userData.glas) o.visible = !aus; }); }
 const meshIn = (g, geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; g.add(o); return o; };
-// Feste Teile eines Fahrzeugs je Material zu einem Netz zusammenfassen (Fahrzeuge sind "dynamisch" und werden sonst nicht zusammengefasst)
+// Feste Teile eines Fahrzeugs je Material zu einem Netz zusammenfassen (Fahrzeuge sind "dynamisch" und werden sonst nicht zusammengefasst). Gleich aussehende Materialien
+// (nicht leuchtend, nicht durchsichtig) zaehlen als eines, weil viele Teile ihr Material selbst anlegen (Review 2026-12-24: 19 Fahrzeuge brauchten 1893 Zeichenaufrufe)
+const matArt = m => !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent || m.emissive.getHex() ? m.uuid : [m.color.getHex(), m.roughness, m.metalness, m.flatShading, m.side, m.map ? m.map.uuid : 0, m.normalMap ? m.normalMap.uuid : 0, m.userData.glas || 0, m.polygonOffset ? m.polygonOffsetFactor : 0, m.vertexColors, m.alphaTest].join();
+// Netze einer drehenden Gruppe (Rad mit Kappe, Muttern, Speichen) je Material zusammenfassen: 2 bis 5 statt bis zu 13 Netze je Rad
+function radBuendeln(spin) { spin.updateMatrixWorld(true); const inv = spin.matrixWorld.clone().invert(), by = new Map(), P = []; spin.traverse(o => { if (o.isMesh) P.push(o); });
+  for (const o of P) { const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(inv.clone().multiply(o.matrixWorld)); for (const k of Object.keys(q.attributes)) if (!["position", "normal", "uv"].includes(k)) q.deleteAttribute(k);
+    if (!q.attributes.uv) q.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2)); q.clearGroups(); const a = matArt(o.material), e = by.get(a) || by.set(a, { m: o.material, L: [], s: false }).get(a); e.L.push(q); e.s = e.s || o.castShadow; }
+  spin.clear(); for (const { m, L, s } of by.values()) { const o = new THREE.Mesh(mergeGeometries(L, false), m); o.castShadow = s; spin.add(o); } }
 function mergeStatic(g) {
   const byMat = new Map(), keep = [];
   for (const o of [...g.children]) {
@@ -34,10 +44,10 @@ function mergeStatic(g) {
     for (const k of Object.keys(gg.attributes)) if (!["position", "normal", "uv"].includes(k)) gg.deleteAttribute(k);
     if (!gg.attributes.uv) gg.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(gg.attributes.position.count * 2), 2));
     gg.clearGroups();
-    if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(gg);
+    const art = matArt(o.material); if (!byMat.has(art)) byMat.set(art, { m: o.material, L: [] }); byMat.get(art).L.push(gg);
   }
   g.clear(); for (const o of keep) g.add(o);
-  for (const [m, list] of byMat) { const mm = new THREE.Mesh(mergeGeometries(list, false), m); mm.castShadow = true; mm.receiveShadow = true; g.add(mm); }
+  for (const { m, L } of byMat.values()) { const mm = new THREE.Mesh(mergeGeometries(L, false), m); mm.castShadow = true; mm.receiveShadow = true; g.add(mm); }
 }
 // Reifen mit runden Schultern (Nicolas 2026-11-08: "von vorne runder", gilt fuer alle und kuenftige Fahrzeuge): Profil (Radius, Achse)
 // von der Flanke (0,6 r) ueber eine Viertelkreis-Schulter zur Laufflaeche und zurueck, um die Achse gedreht. Achse entlang x.
@@ -52,7 +62,7 @@ function roundTireGeo(r, w, seg = 24) {
 function addWheel(g, x, z, r, w, front, tireM, rimM, lugs = 0, seg = 16) {
   const piv = new THREE.Group(); piv.position.set(x, r, z); g.add(piv);
   const spin = new THREE.Group(); piv.add(spin);
-  const parts = [roundTireGeo(r, w, seg).toNonIndexed()];
+  const parts = [(q => q.index ? q.toNonIndexed() : q)(roundTireGeo(r, w, seg))];
   for (let k = 0; k < lugs; k++) { const a = k / lugs * Math.PI * 2, b = new THREE.BoxGeometry(w * 0.82, 0.07, r * 0.25).rotateX(-a).translate(0, Math.cos(a) * r * 0.97, Math.sin(a) * r * 0.97).toNonIndexed(); parts.push(b); }   // Stollen nur auf der Laufflaeche
   for (const p of parts) { for (const k of Object.keys(p.attributes)) if (!["position", "normal", "uv"].includes(k)) p.deleteAttribute(k); p.clearGroups(); }
   const t = new THREE.Mesh(mergeGeometries(parts, false), tireM); t.castShadow = true; spin.add(t);
@@ -64,9 +74,10 @@ function buildTumbler(bodyCol, armorCol) {
   const g = new THREE.Group();
   const body = M(bodyCol, { roughness: 0.62, metalness: 0.3, flatShading: true }), armor = M(armorCol, { roughness: 0.85, metalness: 0.2, flatShading: true });
   const tireM = M(0x101010, { roughness: 0.95, flatShading: true }), rimM = M(0x2b2e33, { metalness: 0.6, roughness: 0.45, flatShading: true });
-  const glassM = M(0x07090c, { roughness: 0.08, metalness: 0.7 }), jetM = M(0x3a1a08, { emissive: 0xff6a10, emissiveIntensity: 0 }), nozM = M(0x2a2c30, { metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide });
+  const glassM = Glas(0x07090c, { roughness: 0.08, metalness: 0.7 }), jetM = M(0x3a1a08, { emissive: 0xff6a10, emissiveIntensity: 0 }), nozM = M(0x2a2c30, { metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide });
   prismIn(g, [[2.35, 0.42], [2.45, 0.72], [2.15, 0.98], [1.0, 1.16], [0.35, 1.56], [-0.95, 1.62], [-1.95, 1.38], [-2.4, 1.12], [-2.45, 0.55], [-2.05, 0.32], [1.95, 0.32]], 1.3, body);   // Rumpf
-  prismIn(g, [[1.1, 1.18], [0.35, 1.6], [-0.95, 1.66], [-1.2, 1.5], [0.2, 1.42]], 0.9, armor);                                  // Dachpanzer
+  prismIn(g, [[0.4, 1.575], [0.35, 1.6], [-0.95, 1.66], [-1.2, 1.5], [0.2, 1.42]], 0.9, armor);                                  // Dachpanzer, endet an der Frontscheibe (lag vorher zu 80 % darueber; Review 2026-12-24)
+  for (const [x, w] of [[0, 0.05], [-0.54, 0.08], [0.54, 0.08]]) prismIn(g, [[1.1, 1.18], [0.38, 1.59], [0.34, 1.54], [1.02, 1.13]], w, armor, x);   // Mittelsteg und Rahmen der Frontscheibe
   for (const sd of [-1, 1]) {
     prismIn(g, [[2.4, 0.5], [2.42, 0.86], [2.0, 1.04], [1.25, 1.02], [1.08, 0.62]], 0.5, body, sd * 1.0);                    // Kotfluegel vorne
     prismIn(g, [[2.3, 0.86], [1.95, 1.0], [1.3, 0.99], [1.6, 0.88]], 0.52, armor, sd * 1.0);
@@ -91,7 +102,7 @@ function buildTumbler(bodyCol, armorCol) {
 // ---- Rolls-Royce (Stil Phantom): lange Haube, hoher Chromgrill, aufrechte Front, kurzer Hecküberhang, grosse Raeder ----
 function buildRolls(col) {
   const g = new THREE.Group();
-  const paint = M(col, { metalness: 0.55, roughness: 0.3 }), chrome = M(0xe8eaec, { metalness: 0.95, roughness: 0.12 }), glass = M(0x0b0e13, { roughness: 0.06, metalness: 0.8 });
+  const paint = M(col, { metalness: 0.55, roughness: 0.3 }), chrome = M(0xe8eaec, { metalness: 0.95, roughness: 0.12 }), glass = Glas(0x0b0e13, { roughness: 0.06, metalness: 0.8 });
   const tireM = M(0x141414, { roughness: 0.92 }), dark = M(0x1b1c1f, { roughness: 0.6, metalness: 0.3 }), rimM = M(0xdfe2e5, { metalness: 0.9, roughness: 0.2 });
   const grilleT = canvasTex(64, 64, (c, w, h) => { c.fillStyle = "#dfe2e5"; c.fillRect(0, 0, w, h); c.fillStyle = "#24262a"; for (let x = 2; x < w; x += 5) c.fillRect(x, 0, 3, h); }); grilleT.repeat.set(1, 1);
   const grille = M(0xffffff, { map: grilleT, metalness: 0.85, roughness: 0.25 });
@@ -133,9 +144,11 @@ function buildBike(col) {
   meshIn(g, new THREE.CylinderGeometry(0.055, 0.065, 0.85, 10).rotateX(Math.PI / 2), chrome, 0.2, 0.36, 0.42);               // Auspuff
   for (const sd of [-1, 1]) meshIn(g, new THREE.CylinderGeometry(0.03, 0.03, 0.8, 8), chrome, sd * 0.1, 0.66, -0.6, 0.38);   // Gabel
   boxIn(g, -0.38, 0.38, 1.02, 1.05, -0.5, -0.46, black);                                                                     // Lenker
-  meshIn(g, new THREE.CylinderGeometry(0.1, 0.1, 0.08, 14).rotateX(Math.PI / 2), mat.glow, 0, 0.93, -0.62);                // Scheinwerfer
+  meshIn(g, new THREE.CylinderGeometry(0.1, 0.1, 0.08, 14).rotateX(Math.PI / 2), mat.glow, 0, 0.93, -0.62); meshIn(g, new THREE.CylinderGeometry(0.075, 0.106, 0.13, 14).rotateX(Math.PI / 2), black, 0, 0.93, -0.545);   // Scheinwerfer mit Gehaeuse an der Gabel
   boxIn(g, -0.07, 0.07, 0.98, 1.02, 1.1, 1.13, mat.glowRed);                                                                // Ruecklicht
-  prismIn(g, [[0.66, 0.42], [0.72, 0.5], [0.45, 0.52], [0.42, 0.46]], 0.14, paint);                                          // Kotfluegel vorne
+  { const bogen = (r, a) => [0.72 + Math.cos(a) * r, 0.31 + Math.sin(a) * r], W = Array.from({ length: 9 }, (_, k) => 0.75 + k * 0.23); prismIn(g, [...W.map(a => bogen(0.355, a)), ...W.slice().reverse().map(a => bogen(0.33, a))], 0.16, paint); }   // Kotfluegel vorne: Bogen ueber dem Rad (steckte vorher darin; Review 2026-12-24)
+  for (const sd of [-1, 1]) { boxAt(g, 0.035, 0.06, 0.5, metal, sd * 0.125, 0.375, 0.485, 0.21); meshIn(g, new THREE.CylinderGeometry(0.02, 0.02, 0.46, 8), chrome, sd * 0.13, 0.6, 0.46, 0.2); }   // Schwinge vom Motor zur Hinterradnabe, Federbeine
+  meshIn(g, new THREE.CylinderGeometry(0.018, 0.018, 0.3, 8).rotateZ(Math.PI / 2), chrome, 0, 0.32, 0.72); meshIn(g, new THREE.CylinderGeometry(0.018, 0.018, 0.24, 8).rotateZ(Math.PI / 2), chrome, 0, 0.31, -0.72);   // Achsen
   mergeStatic(g);
   const wheels = [addWheel(g, 0, -0.72, 0.31, 0.12, true, tireM, rimM, 0, 20), addWheel(g, 0, 0.72, 0.32, 0.18, false, tireM, rimM, 0, 20)];
   return { g, wheels };
@@ -198,7 +211,7 @@ function buildBatpod() {
   const tread = canvasTex(64, 64, (c, w, h) => { c.fillStyle = "#1a1a1a"; c.fillRect(0, 0, w, h); c.fillStyle = "#0a0a0a"; for (let k = 0; k < 4; k++) { c.fillRect(k * 16, 0, 2, h); c.fillRect(0, k * 16, w, 2); } });
   tread.repeat.set(44, 6);
   const balloonM = M(0x8a8a8a, { map: tread, roughness: 0.9 });
-  for (const wh of wheels) { const [tire, rim] = wh.spin.children; tire.material = balloonM; rim.scale.set(0.85, 0.75, 0.75); }
+  for (const wh of wheels) { const [tire, rim] = wh.spin.children; tire.material = balloonM; rim.scale.set(0.85, 0.95, 0.95); }   // Felge schmaler als der Reifen, aber bis an den Reifen (vorher 5 cm Ring offen; Review 2026-12-24)
   return { g, wheels };
 }
 
@@ -263,7 +276,7 @@ function buildStreetfighter() {
     F.add(new THREE.Mesh(new THREE.TorusGeometry(r * 0.6, 0.02, 6, 32).rotateY(Math.PI / 2), rimC));
     for (let k = 0; k < 5; k++) { const sp = new THREE.Group(); sp.rotation.x = k / 5 * Math.PI * 2; sp.add(new THREE.Mesh(new THREE.BoxGeometry(0.02, r * 0.52, 0.045).translate(sx * 0.01, r * 0.33, 0), rimC)); F.add(sp); }
     F.add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 16).rotateZ(Math.PI / 2), rimC)); } }
-  for (const w of wheels) w.spin.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 10).rotateZ(Math.PI / 2), black));   // Achse
+  for (const w of wheels) { w.spin.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 10).rotateZ(Math.PI / 2), black)); radBuendeln(w.spin); w.r *= SF_K; }   // Achse; r wie das vergroesserte Rad (drehte sonst 15 % zu schnell)
   g.scale.setScalar(SF_K);                                                                                                   // alles 15 % groesser (Nicolas: neben dem Spectre zu klein)
   return { g, wheels };
 }
@@ -271,13 +284,17 @@ function buildStreetfighter() {
 const sideBox = (g, xa, xb, y0, y1, z0, z1, m) => boxIn(g, Math.min(xa, xb), Math.max(xa, xb), y0, y1, z0, z1, m);
 // Quader aus Mittelpunkt und Groesse (x quer, y hoch, z hinten), optional um die Querachse geneigt
 const boxAt = (g, sx, sy, sz, m, x, y, z, rx = 0) => meshIn(g, new THREE.BoxGeometry(sx, sy, sz), m, x, y, z, rx);
+// Rundstab von p nach q
+const stabIn = (g, p, q, r, m, seg = 8) => { const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), seg), m); o.position.set((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(o); return o; };
+// Quader (Mitte x, Breite w) mit runden Radausschnitten von unten: W = [[z der Achse, Radius] ...] (Review 2026-12-24: bei Loeschfahrzeug, Ruestwagen und Abschleppwagen steckten die Raeder oben in der Seitenwand)
+const kastenRad = (g, x, w, y0, y1, z0, z1, m, W, luft = 0.09) => { const a = polArch(W.map(([z, r]) => [-z, r]), y0, luft), P = [[-z0, y1], [-z1, y1]], n = Math.ceil((z1 - z0) / 0.05); for (let k = 0; k <= n; k++) { const f = -z1 + (z1 - z0) * k / n; P.push([f, Math.min(y1 - 0.015, a(f))]); } return prismIn(g, P, w, m, x); };
 // ---- Mercedes-Benz G-Klasse (Nicolas 2026-11-09, nach Seiten- und Frontfoto; stilisiert, ohne Stern): Kastenaufbau, hohe gerade Haube (Gurtlinie
 // 1,22 m), drei Seitenfenster mit Saeulen, Tuerfugen, Zierleiste, aufgesetzte schwarze Kotfluegelverbreiterungen, runde Scheinwerfer mit Chromring,
 // Blinker oben auf den Kotfluegeln, Grill mit senkrechten Streben, Trittbretter, Reserverad mit Chromdeckel. 4,66 x 1,86 x 2,0 m, Raeder r 0,43
 function buildGClass(col = 0x17191c) {
   const g = new THREE.Group();
   const paint = M(col, { metalness: 0.55, roughness: 0.3, flatShading: true }), dark = M(0x0e0f11, { roughness: 0.75, flatShading: true }), trim = M(0x1b1d20, { roughness: 0.7, flatShading: true });
-  const chrome = M(0xd5d8dc, { metalness: 0.9, roughness: 0.2 }), glass = M(0x0b1018, { metalness: 0.6, roughness: 0.1 }), amber = M(0xf0b060, { roughness: 0.4, emissive: 0x3a2000 });
+  const chrome = M(0xd5d8dc, { metalness: 0.9, roughness: 0.2 }), glass = Glas(0x0b1018, { metalness: 0.6, roughness: 0.1 }), amber = M(0xf0b060, { roughness: 0.4, emissive: 0x3a2000 });
   const tireM = M(0x111111, { roughness: 0.95 }), rimM = M(0xb6bac0, { metalness: 0.85, roughness: 0.22 }), R = 0.43;
   const arch = c => [[c - R - 0.13, 0.47], [c - R - 0.1, R + 0.2], [c - R * 0.6, 2 * R + 0.07], [c + R * 0.6, 2 * R + 0.07], [c + R + 0.1, R + 0.2], [c + R + 0.13, 0.47]];   // Radlauf (Profil nach vorne)
   boxIn(g, -0.78, 0.78, 0.45, 1.22, -2.3, 2.3, paint);                                                                    // Rumpf (innen)
@@ -286,7 +303,7 @@ function buildGClass(col = 0x17191c) {
   for (const sd of [-1, 1]) {
     prismIn(g, [[2.3, 0.47], [2.3, 1.22], [-2.3, 1.22], [-2.3, 0.47], ...arch(-1.45), ...arch(1.45)], 0.15, paint, sd * 0.855);   // Seitenwand mit Radlaeufen
     for (const c of [-1.45, 1.45]) prismIn(g, [[c + R + 0.24, 0.52], [c + R + 0.2, R + 0.24], [c + R * 0.62, 2 * R + 0.16], [c - R * 0.62, 2 * R + 0.16], [c - R - 0.2, R + 0.24], [c - R - 0.24, 0.52],
-      [c - R - 0.14, 0.52], [c - R - 0.1, R + 0.2], [c - R * 0.6, 2 * R + 0.07], [c + R * 0.6, 2 * R + 0.07], [c + R + 0.1, R + 0.2], [c + R + 0.14, 0.52]], 0.16, trim, sd * 0.99);   // Kotfluegelverbreiterung
+      [c - R - 0.155, 0.52], [c - R - 0.115, R + 0.21], [c - R * 0.6 - 0.005, 2 * R + 0.085], [c + R * 0.6 + 0.005, 2 * R + 0.085], [c + R + 0.115, R + 0.21], [c + R + 0.155, 0.52]], 0.16, trim, sd * 0.99);   // Kotfluegelverbreiterung (innen 1,5 cm hinter dem Radlauf, sonst deckungsgleich)
     sideBox(g, sd * 0.76, sd * 0.93, 1.12, 1.23, -2.3, -0.9, paint);                                                     // Kotfluegel vorne (Kante)
     for (const [z0, z1] of [[-0.78, 0.12], [0.3, 1.18], [1.36, 2.16]]) prismIn(g, z0 < 0 ? [[0.62, 1.9], [0.84, 1.34], [-0.12, 1.34], [-0.12, 1.9]] : [[-z0, 1.9], [-z0, 1.34], [-z1, 1.34], [-z1 + (z1 > 2 ? 0.1 : 0), 1.9]], 0.02, glass, sd * 0.935);   // drei Seitenfenster (vorne schraeg)
     for (const z of [0.2, 1.26]) sideBox(g, sd * 0.93, sd * 0.935, 0.52, 1.96, z, z + 0.02, dark); sideBox(g, sd * 0.93, sd * 0.935, 0.52, 1.3, -0.88, -0.86, dark);               // Tuerfugen
@@ -316,15 +333,16 @@ function buildGClass(col = 0x17191c) {
 function buildGemini() {
   const g = new THREE.Group();
   const bodyM = M(0x161a22, { metalness: 0.7, roughness: 0.25 }), accentM = M(0x1a2332, { metalness: 0.5, roughness: 0.4 });
-  const glassM = M(0x05080e, { roughness: 0.05, metalness: 0.9 }), chromeM = M(0xe8eaec, { metalness: 0.95, roughness: 0.1 });
+  const glassM = Glas(0x05080e, { roughness: 0.05, metalness: 0.9 }), chromeM = M(0xe8eaec, { metalness: 0.95, roughness: 0.1 });
   const tireM = M(0x121212, { roughness: 0.9 }), rimM = M(0x1a8cff, { metalness: 0.8, roughness: 0.2 });
   prismIn(g, [[2.5, 0.35], [2.2, 0.75], [1.1, 1.05], [-0.8, 1.12], [-2.0, 0.85], [-2.5, 0.55], [-2.5, 0.3], [2.5, 0.3]], 1.85, bodyM);   // Seitenprofil
   prismIn(g, [[1.0, 1.06], [0.6, 1.35], [-0.8, 1.38], [-1.2, 1.1]], 1.5, glassM);                                         // Kanzel
   for (const sd of [-1, 1]) {
     boxIn(g, sd * 0.94 - 0.02, sd * 0.94 + 0.02, 0.6, 0.95, -1.8, 1.6, accentM);                                           // Seitenakzent
-    boxIn(g, sd * 0.95 - 0.01, sd * 0.95 + 0.01, 0.82, 0.86, -2.4, -2.38, mat.glow);                                       // LED-Streifen
-    boxIn(g, sd * 0.8 - 0.15, sd * 0.8 + 0.15, 0.65, 0.75, -2.52, -2.48, mat.glow);                                        // Scheinwerfer
-    boxIn(g, sd * 0.75 - 0.15, sd * 0.75 + 0.15, 0.7, 0.78, 2.48, 2.52, mat.glowRed);                                      // Ruecklicht
+    boxAt(g, 0.34, 0.02, 0.05, mat.glow, sd * 0.74, 0.735, -2.215, 0.6435);                                                // LED-Streifen; Lichter liegen auf der schraegen Front (schwebten 14-37 cm davor; Review 2026-12-24)
+    boxAt(g, 0.3, 0.1, 0.05, mat.glow, sd * 0.76, 0.64, -2.288, 0.6435);                                                   // Scheinwerfer
+    boxIn(g, sd * 0.72 - 0.17, sd * 0.72 + 0.17, 0.43, 0.51, 2.47, 2.52, mat.glowRed);                                     // Ruecklicht
+    boxIn(g, sd * 0.7 - 0.03, sd * 0.7 + 0.03, 0.7, 1.24, 2.1, 2.28, accentM);                                             // Spoilerstuetzen
   }
   boxIn(g, -1.1, 1.1, 0.28, 0.42, -2.55, -2.4, accentM); boxIn(g, -1.0, 1.0, 1.25, 1.32, 2.1, 2.4, accentM);             // Splitter, Spoiler
   meshIn(g, new THREE.BoxGeometry(2.1, 0.04, 0.45), chromeM, 0, 1.25, 2.25);
@@ -335,7 +353,7 @@ function buildGemini() {
 // ---- ChatGPT GPT-6 Concept GT (Nicolas 2026-11-09, Entwurf von ChatGPT): silbernes Hypercar, cyan Lichtlinien, Sechseck-Emblem, Heckfluegel ----
 function buildChatGPT() {
   const g = new THREE.Group();
-  const bodyM = M(0xd7e0e8, { metalness: 0.82, roughness: 0.22 }), accentM = M(0x152431, { metalness: 0.65, roughness: 0.32 }), glassM = M(0x050a12, { roughness: 0.045, metalness: 0.92 });
+  const bodyM = M(0xd7e0e8, { metalness: 0.82, roughness: 0.22 }), accentM = M(0x152431, { metalness: 0.65, roughness: 0.32 }), glassM = Glas(0x050a12, { roughness: 0.045, metalness: 0.92 });
   const glowM = M(0x27d9e8, { metalness: 0.35, roughness: 0.18, emissive: 0x087d91, emissiveIntensity: 1.2 }), rearLightM = M(0xff263d, { metalness: 0.35, roughness: 0.2, emissive: 0x8c0015, emissiveIntensity: 1.0 });
   const chromeM = M(0xeaf4f7, { metalness: 0.95, roughness: 0.12 }), tireM = M(0x101317, { roughness: 0.92 }), rimM = M(0x8ecbd8, { metalness: 0.9, roughness: 0.18 });
   prismIn(g, [[2.55, 0.34], [2.28, 0.76], [1.08, 1.02], [-0.9, 1.1], [-2.05, 0.84], [-2.58, 0.52], [-2.58, 0.29], [2.55, 0.29]], 1.92, bodyM);   // Hauptkarosserie
@@ -343,13 +361,14 @@ function buildChatGPT() {
   for (const sd of [-1, 1]) {
     boxIn(g, sd * 0.965 - 0.035, sd * 0.965 + 0.035, 0.42, 0.58, -1.95, 1.7, accentM);                                     // Schweller
     boxIn(g, sd * 0.977 - 0.014, sd * 0.977 + 0.014, 0.69, 0.75, -1.75, 1.65, glowM);                                      // Seitenlicht
-    boxIn(g, sd * 0.78 - 0.16, sd * 0.78 + 0.16, 0.64, 0.76, -2.55, -2.5, glowM);                                          // Scheinwerfer
-    boxIn(g, sd * 0.92 - 0.012, sd * 0.92 + 0.012, 0.84, 0.89, -2.42, -2.39, glowM);                                       // LED-Linie
-    boxIn(g, sd * 0.74 - 0.16, sd * 0.74 + 0.16, 0.68, 0.8, 2.49, 2.54, rearLightM);                                       // Rueckleuchten
+    boxAt(g, 0.32, 0.11, 0.05, glowM, sd * 0.78, 0.68, -2.331, 0.5714);                                                    // Scheinwerfer auf der schraegen Front (schwebten davor; Review 2026-12-24)
+    boxAt(g, 0.36, 0.018, 0.045, glowM, sd * 0.76, 0.59, -2.389, 0.5714);                                                  // LED-Linie
+    boxIn(g, sd * 0.74 - 0.18, sd * 0.74 + 0.18, 0.44, 0.52, 2.55, 2.6, rearLightM);                                       // Rueckleuchten
+    boxIn(g, sd * 0.72 - 0.03, sd * 0.72 + 0.03, 0.7, 1.2, 2.12, 2.3, accentM);                                            // Spoilerstuetzen
     boxIn(g, sd * 0.82 - 0.045, sd * 0.82 + 0.045, 0.38, 0.62, 1.72, 2.38, accentM);                                       // Heckfinnen
   }
-  boxIn(g, -0.055, 0.055, 0.91, 1.025, -2.05, -1.0, chromeM); boxIn(g, -0.022, 0.022, 1.025, 1.045, -1.95, -1.08, glowM);   // Mittelrippe
-  for (const [r, h, m, y] of [[0.19, 0.035, chromeM, 0.995], [0.115, 0.04, glowM, 1.03], [0.055, 0.045, accentM, 1.055]]) meshIn(g, new THREE.CylinderGeometry(r, r, h, 6), m, 0, y, -1.45);   // Sechseck-Emblem
+  boxAt(g, 0.11, 0.05, 1.05, chromeM, 0, 0.935, -1.525, -0.2134); boxAt(g, 0.044, 0.02, 0.87, glowM, 0, 0.97, -1.515, -0.2134);   // Mittelrippe, liegt auf der Haube
+  for (const [r, h, m, y] of [[0.19, 0.035, chromeM, 0.965], [0.115, 0.04, glowM, 0.985], [0.055, 0.045, accentM, 1.0]]) meshIn(g, new THREE.CylinderGeometry(r, r, h, 6), m, 0, y, -1.45, -0.2134);   // Sechseck-Emblem
   boxIn(g, -1.18, 1.18, 0.27, 0.39, -2.64, -2.42, accentM); boxIn(g, -1.08, 1.08, 0.3, 0.43, 2.25, 2.55, accentM);       // Splitter, Diffusor
   boxIn(g, -0.82, -0.62, 0.31, 0.48, 2.27, 2.53, chromeM); boxIn(g, 0.62, 0.82, 0.31, 0.48, 2.27, 2.53, chromeM);         // Endrohre
   boxIn(g, -1.08, 1.08, 1.19, 1.26, 2.12, 2.42, accentM); boxIn(g, -1.02, 1.02, 1.255, 1.285, 2.16, 2.38, glowM);         // Heckspoiler
@@ -362,25 +381,25 @@ function buildChatGPT() {
 function buildDeepSeek() {
   const g = new THREE.Group();
   const bodyM = M(0x0a1628, { metalness: 0.9, roughness: 0.18 }), darkM = M(0x050b14, { metalness: 0.8, roughness: 0.4 }), accentM = M(0x1a3a5c, { metalness: 0.65, roughness: 0.3 });
-  const glassM = M(0x02101c, { roughness: 0.02, metalness: 0.99 }), chromeM = M(0xdce6f0, { metalness: 0.98, roughness: 0.05 }), tireM = M(0x0d0d0d, { roughness: 0.93 }), rimM = M(0x00b4ff, { metalness: 0.9, roughness: 0.12 });
+  const glassM = Glas(0x02101c, { roughness: 0.02, metalness: 0.99 }), chromeM = M(0xdce6f0, { metalness: 0.98, roughness: 0.05 }), tireM = M(0x0d0d0d, { roughness: 0.93 }), rimM = M(0x00b4ff, { metalness: 0.9, roughness: 0.12 });
   const glowM = M(0x00c8ff, { emissive: 0x00aaff, emissiveIntensity: 3.5, metalness: 0.4, roughness: 0.3 }), headM = M(0x00e5ff, { emissive: 0x00ccff, emissiveIntensity: 5.0, metalness: 0.5, roughness: 0.1 }), tailM = M(0xff2255, { emissive: 0xff0044, emissiveIntensity: 5.0, metalness: 0.5, roughness: 0.1 });
   prismIn(g, [[2.8, 0.18], [2.72, 0.38], [2.5, 0.55], [2.1, 0.72], [1.55, 0.86], [1.05, 0.98], [0.25, 1.22], [-0.6, 1.25], [-1.3, 1.1], [-1.95, 0.98], [-2.5, 0.85], [-2.75, 0.7], [-2.85, 0.45], [-2.85, 0.18]], 1.85, bodyM);   // Silhouette
   prismIn(g, [[2.65, 0.2], [2.55, 0.4], [1.6, 0.55], [0.5, 0.62], [-1.0, 0.6], [-2.0, 0.55], [-2.55, 0.45], [-2.75, 0.25]], 1.88, darkM);   // dunkler Unterteil
   prismIn(g, [[1.05, 0.96], [0.25, 1.26], [-0.6, 1.29], [-1.3, 1.12], [-1.3, 0.88], [1.05, 0.88]], 1.6, glassM);          // Glaskanzel
-  boxAt(g, 1.92, 0.05, 0.55, darkM, 0, 0.14, -2.72); boxAt(g, 1.92, 0.035, 0.04, glowM, 0, 0.14, -2.98);                 // Frontsplitter mit Lichtkante
+  boxAt(g, 1.92, 0.05, 0.55, darkM, 0, 0.17, -2.72); boxAt(g, 1.94, 0.035, 0.04, glowM, 0, 0.17, -2.98);                 // Frontsplitter mit Lichtkante
   boxAt(g, 1.7, 0.09, 0.06, tailM, 0, 0.42, 2.87); boxAt(g, 1.45, 0.02, 0.03, glowM, 0, 0.34, 2.88); boxAt(g, 1.1, 0.2, 0.03, darkM, 0, 0.27, 2.87);   // Rueckleuchten, Gitter
   boxAt(g, 1.8, 0.05, 0.55, accentM, 0, 1.22, 2.6, -0.06); boxAt(g, 1.8, 0.02, 0.03, glowM, 0, 1.2, 2.85);              // Heckfluegel
   boxAt(g, 1.8, 0.12, 0.45, darkM, 0, 0.2, 2.62); for (const x of [-0.65, -0.35, 0, 0.35, 0.65]) boxAt(g, 0.03, 0.16, 0.4, accentM, x, 0.22, 2.62);   // Diffusor
   for (const sd of [-1, 1]) {
     boxAt(g, 0.14, 0.025, 0.28, accentM, sd * 0.82, 0.28, -2.55, 0.15);                                                    // Canards
-    boxAt(g, 0.38, 0.08, 0.06, headM, sd * 0.55, 0.38, -2.62, -0.1); boxAt(g, 0.42, 0.02, 0.04, glowM, sd * 0.55, 0.47, -2.63);   // Scheinwerfer, Tagfahrlicht
+    boxAt(g, 0.38, 0.07, 0.05, headM, sd * 0.55, 0.425, -2.672, 0.913); boxAt(g, 0.42, 0.02, 0.045, glowM, sd * 0.55, 0.49, -2.588, 0.913);   // Scheinwerfer, Tagfahrlicht auf der schraegen Front (steckten in der Karosserie bzw. schwebten; Review 2026-12-24)
     boxAt(g, 0.08, 0.42, 0.08, darkM, sd * 0.65, 1.0, 2.6); boxAt(g, 0.03, 0.18, 0.5, darkM, sd * 0.88, 1.2, 2.6);         // Fluegelstuetzen, Endplatten
     boxAt(g, 0.05, 0.07, 2.8, darkM, sd * 0.925, 0.2, 0.1); boxAt(g, 0.025, 0.015, 1.8, glowM, sd * 0.935, 0.32, -0.1);    // Schweller mit Lichtlinie
     boxAt(g, 0.03, 0.2, 0.55, darkM, sd * 0.935, 0.55, 1.1, 0.12); boxAt(g, 0.18, 0.02, 0.6, darkM, sd * 0.35, 0.86, -1.7, 0.1);   // Lufteinlass, Haubenschlitz
     for (const z of [-1.6, 1.7]) { const ring = meshIn(g, new THREE.TorusGeometry(0.33, 0.02, 8, 32), glowM, sd * 1.19, 0.4, z); ring.rotation.y = Math.PI / 2; }   // Leuchtring an der Felge
   }
-  meshIn(g, new THREE.CylinderGeometry(0.1, 0.1, 0.02, 24), chromeM, 0, 0.36, -2.6, Math.PI / 2); meshIn(g, new THREE.TorusGeometry(0.09, 0.01, 8, 24), glowM, 0, 0.36, -2.62);   // Emblem
-  boxAt(g, 1.15, 0.03, 0.9, darkM, 0, 1.01, 1.6, -0.15); for (let i = 0; i < 4; i++) boxAt(g, 1.05, 0.02, 0.04, accentM, 0, 1.02 - i * 0.025, 1.3 + i * 0.18, -0.15);   // Motorabdeckung
+  meshIn(g, new THREE.CylinderGeometry(0.09, 0.09, 0.02, 24), chromeM, 0, 0.29, -2.76, -1.19); meshIn(g, new THREE.TorusGeometry(0.08, 0.01, 8, 24), glowM, 0, 0.292, -2.772, 0.38);   // Emblem
+  boxAt(g, 1.15, 0.03, 0.9, darkM, 0, 1.047, 1.6, 0.183); for (let i = 0; i < 4; i++) boxAt(g, 1.05, 0.02, 0.04, accentM, 0, 1.12 - i * 0.0333, 1.3 + i * 0.18, 0.183);   // Motorabdeckung faellt mit dem Heck ab
   mergeStatic(g);
   const wheels = [[-1.02, -1.6, true], [1.02, -1.6, true], [-1.02, 1.7, false], [1.02, 1.7, false]].map(([x, z, f]) => addWheel(g, x, z, 0.4, 0.32, f, tireM, rimM, 0, 32));
   return { g, wheels };
@@ -390,7 +409,7 @@ function buildDeepSeek() {
 // steiler Heckscheibe dazwischen, Entenbuerzel, Leuchtband hinten, Seitenauspuffe, Nitro-Duese unter dem Heck (Leertaste: Flamme und Schub)
 function buildNachtfalke(col = 0x0f1012) {
   const g = new THREE.Group();
-  const paint = M(col, { metalness: 0.55, roughness: 0.32, flatShading: true }), dark = M(0x070809, { roughness: 0.7, flatShading: true }), glass = M(0x06090d, { metalness: 0.7, roughness: 0.08 });
+  const paint = M(col, { metalness: 0.55, roughness: 0.32, flatShading: true }), dark = M(0x070809, { roughness: 0.7, flatShading: true }), glass = Glas(0x06090d, { metalness: 0.7, roughness: 0.08 });
   const chrome = M(0x9aa0a6, { metalness: 0.9, roughness: 0.25 }), tireM = M(0x101010, { roughness: 0.92 }), rimM = M(0x2a2c30, { metalness: 0.8, roughness: 0.3 });
   const jetM = M(0x3a1a08, { emissive: 0xff6a10, emissiveIntensity: 0 }), nozM = M(0x2a2c30, { metalness: 0.8, roughness: 0.3, side: THREE.DoubleSide });
   prismIn(g, [[2.58, 0.3], [2.64, 0.56], [2.6, 0.8], [2.4, 0.88], [0.7, 0.95], [-1.4, 0.98], [-2.5, 1.0], [-2.64, 1.06], [-2.68, 0.96], [-2.64, 0.42], [-2.45, 0.28], [2.3, 0.28]], 1.28, paint);   // Rumpf
@@ -415,7 +434,7 @@ function buildNachtfalke(col = 0x0f1012) {
   prismIn(g, [[-2.4, 1.0], [-2.66, 1.1], [-2.7, 1.06], [-2.5, 0.99]], 1.74, paint);                                     // Entenbuerzel
   boxIn(g, -0.9, 0.9, 0.7, 0.9, 2.6, 2.69, dark); boxIn(g, -0.86, 0.86, 0.74, 0.86, 2.68, 2.7, mat.glowRed);           // Leuchtband hinten
   meshIn(g, new THREE.CylinderGeometry(0.15, 0.18, 0.45, 18, 1, true), nozM, 0, 0.56, 2.75, Math.PI / 2);              // Nitro-Duese
-  meshIn(g, new THREE.TorusGeometry(0.165, 0.025, 8, 24), chrome, 0, 0.56, 2.97); meshIn(g, new THREE.CircleGeometry(0.15, 18), jetM, 0, 0.56, 2.62);
+  meshIn(g, new THREE.TorusGeometry(0.165, 0.025, 8, 24), chrome, 0, 0.56, 2.97); meshIn(g, new THREE.CircleGeometry(0.152, 18), jetM, 0, 0.56, 2.672);   // Glut vor dem Heckblech (lag 3 cm dahinter)
   mergeStatic(g);
   // Flamme (nicht zusammengefasst): zwei Kegel nach hinten, Laenge folgt dem Nitro (carPose)
   const flame = new THREE.Group(); flame.position.set(0, 0.56, 2.95); flame.visible = false; g.add(flame);
@@ -434,7 +453,7 @@ const SPEC_NACHTFALKE = { name: "Nachtfalke", wheels: [[-0.8, -1.6], [0.8, -1.6]
 // 4,78 x 2,03 x 1,14 m, Radstand 2,70 m. f = vorne (Profil), z = -f
 function buildAventador(col = 0xe07012) {
   const g = new THREE.Group();
-  const paint = M(col, { metalness: 0.5, roughness: 0.28, flatShading: true }), dark = M(0x0b0c0e, { roughness: 0.6, flatShading: true }), glass = M(0x070a0f, { metalness: 0.7, roughness: 0.06, flatShading: true });
+  const paint = M(col, { metalness: 0.5, roughness: 0.28, flatShading: true }), dark = M(0x0b0c0e, { roughness: 0.6, flatShading: true }), glass = Glas(0x070a0f, { metalness: 0.7, roughness: 0.06, flatShading: true });
   const chrome = M(0x9ea3a8, { metalness: 0.9, roughness: 0.25 }), tireM = M(0x101010, { roughness: 0.92 }), rimM = M(0x1d1e21, { metalness: 0.8, roughness: 0.3 });
   const tab = T => f => { if (f >= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (f >= T[i][0]) { const [f0, a] = T[i - 1], [f1, b] = T[i]; return a + (b - a) * (f0 - f) / (f0 - f1); } return T[T.length - 1][1]; };
   // Loft: Stationen [f, Halbschnitt von unten-Mitte ueber die Seite bis oben-Mitte], gespiegelt; Enden geschlossen
@@ -457,7 +476,7 @@ function buildAventador(col = 0xe07012) {
   for (const sd of [-1, 1]) {
     prismIn(g, [[-0.32, 0.34], [-0.86, 0.6], [-1.0, 0.6], [-1.0, 0.3]], 0.05, dark, sd * (hwS(-0.7) - 0.005));             // Seitenhutze vor dem Hinterrad
     sideBox(g, sd * 0.68, sd * 0.86, 0.86, 0.92, 0.62, 1.05, dark);                                                       // Schulterhutze
-    sideBox(g, sd * 0.78, sd * 1.0, 0.9, 0.98, -0.82, -0.68, paint);                                                      // Spiegel
+    sideBox(g, sd * 0.78, sd * 1.0, 0.9, 0.98, -0.82, -0.68, paint); sideBox(g, sd * 0.79, sd * 0.84, 0.78, 0.92, -0.78, -0.72, dark);   // Spiegel mit Arm
     boxAt(g, 0.36, 0.03, 0.3, dark, sd * 0.6, 0.535, -2.02, -0.245);                                                      // Scheinwerfergehaeuse (flach in der Haube)
     const y1 = boxAt(g, 0.34, 0.012, 0.035, mat.glow, sd * 0.6, 0.553, -2.06, -0.245); y1.rotation.y = -sd * 0.25;       // Y-Scheinwerfer
     const y2 = boxAt(g, 0.035, 0.012, 0.18, mat.glow, sd * 0.52, 0.56, -1.98, -0.245); y2.rotation.y = sd * 0.5;
@@ -467,6 +486,7 @@ function buildAventador(col = 0xe07012) {
     for (let k = 0; k < 3; k++) boxAt(g, 0.03, 0.14, 0.4, dark, sd * (0.22 + k * 0.17), 0.26, 2.22);                    // Diffusor-Rippen
   }
   boxIn(g, -0.26, 0.26, 0.17, 0.26, -2.38, -2.25, dark);                                                                 // Frontsplitter Mitte
+  { const wellM = M(0x0c0d0f, { roughness: 0.9 }); boxIn(g, -0.69, 0.69, 0.14, 0.79, 1.35 - 0.53, 1.35 + 0.53, wellM); prismIn(g, [[1.86, 0.14], [1.86, 0.54], [1.55, 0.63], [1.2, 0.72], [0.84, 0.75], [0.84, 0.14]], 1.4, wellM); }   // Radhaeuser geschlossen (Regel Radhaus; fehlten, Review 2026-12-24), vorne unter der flachen Haube
   boxIn(g, -0.86, 0.86, 0.3, 0.7, 2.37, 2.41, dark);                                                                     // Gitter hinten
   meshIn(g, new THREE.CylinderGeometry(0.14, 0.14, 0.12, 6), chrome, 0, 0.44, 2.44, Math.PI / 2); meshIn(g, new THREE.CylinderGeometry(0.1, 0.1, 0.13, 6), dark, 0, 0.44, 2.445, Math.PI / 2);   // Endrohr (sechseckig)
   boxAt(g, 1.0, 0.03, 0.22, dark, 0, 0.9, 2.16);                                                                         // Heckspoiler (flach)
@@ -524,12 +544,12 @@ function sedanKit(o, paint, glass, dark) {
   return { g, hw, yT, roof, arch, sec, bodyX, glassX, endF, face, skin, wellM };
 }
 // Rad mit Radkappe/Felgenblende aussen (dreht mit): Scheibe, Loecher bzw. Rippen, Nabe
-function sedanCap(w, tw, rimC, capC, holes) {
-  const F = new THREE.Group(), sx = Math.sign(w.piv.position.x), r = w.r; F.position.x = sx * (tw / 2 + 0.012); w.spin.add(F);
+function sedanCap(w, tw, rimC, capC, holes, seite = 0) {   // seite: -1 links, 1 rechts, wenn das Rad in einer Klapp-Gruppe steckt (DeLorean: x 0, die Kappe sass mitten im Rad; Review 2026-12-24)
+  const F = new THREE.Group(), sx = seite || Math.sign(w.piv.position.x), r = w.r; F.position.x = sx * (tw / 2 + 0.012); w.spin.add(F);
   const rim = M(rimC, { metalness: 0.8, roughness: 0.3 }), cap = M(capC, { metalness: 0.9, roughness: 0.2 }), dk = M(0x16171a, { roughness: 0.7 });
   F.add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.66, r * 0.66, 0.012, 28).rotateZ(Math.PI / 2), rim));
   for (let k = 0; k < holes; k++) { const a = k / holes * Math.PI * 2, h = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.09, r * 0.09, 0.014, 10).rotateZ(Math.PI / 2), dk); h.position.set(sx * 0.002, Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.42); F.add(h); }
-  const c = new THREE.Mesh(new THREE.SphereGeometry(r * 0.24, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(-sx * Math.PI / 2), cap); c.position.x = sx * 0.004; F.add(c);
+  const c = new THREE.Mesh(new THREE.SphereGeometry(r * 0.24, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(-sx * Math.PI / 2), cap); c.position.x = sx * 0.004; F.add(c); radBuendeln(w.spin);
 }
 const SEDAN = { fF: 2.52, fR: -2.5, r: 0.34, wf: [1.45, -1.5], ys: 0.6, track: 1.64, tw: 0.24, fw: 1.05, fr: -1.75, ws: 0.36, rs: -1.18,
   hw: [[2.52, 0.66], [2.48, 0.8], [2.4, 0.87], [2.2, 0.9], [1.4, 0.91], [0, 0.915], [-1.5, 0.915], [-2.25, 0.9], [-2.42, 0.86], [-2.5, 0.74]],
@@ -541,7 +561,7 @@ const SEDAN = { fF: 2.52, fR: -2.5, r: 0.34, wf: [1.45, -1.5], ys: 0.6, track: 1
 // auf beiden Seiten und hinten (Canvas, auf der Flaeche), Lichtbalken rot/blau (blinkt beim Fahren), Rammschutz aus Rohr, Suchscheinwerfer, Antenne
 function buildPolice() {
   const paint = M(0x16233f, { metalness: 0.45, roughness: 0.3 }), blue = M(0xeef0f2, { metalness: 0.3, roughness: 0.4 })   /* 2026-11-19 Nicolas: "Gotham Police soll auch dunkelblau werden" – Lack dunkelblau, Band weiss */, dark = M(0x0a0b0c, { roughness: 0.7 });
-  const glass = M(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), chrome = M(0xa8adb3, { metalness: 0.9, roughness: 0.25 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0x2a2c30, { metalness: 0.6, roughness: 0.4 });
+  const glass = Glas(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), chrome = M(0xa8adb3, { metalness: 0.9, roughness: 0.25 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0x2a2c30, { metalness: 0.6, roughness: 0.4 });
   const red = new THREE.MeshStandardMaterial({ color: 0x5a0a0a, emissive: 0xff2020, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 }), blu = new THREE.MeshStandardMaterial({ color: 0x0a1a5a, emissive: 0x2a5cff, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 });
   const amber = M(0xffa020, { emissive: 0x6a3a00 });
   const text = (big, small) => { const t = canvasTex(512, 160, (c, W, H) => { c.clearRect(0, 0, W, H); c.textAlign = "center"; c.textBaseline = "middle"; const fit = (str, px, max) => { let p = px; c.font = "bold " + p + "px Arial, sans-serif"; while (c.measureText(str).width > max) { p -= 2; c.font = "bold " + p + "px Arial, sans-serif"; } };
@@ -559,7 +579,7 @@ function buildPolice() {
     k.face(-1, sd * 0.5, sd * 0.84, 0.72, 0.86, 0.012, mat.glowRed);                                                      // Rueckleuchten
   }
   k.face(1, -0.4, 0.4, 0.5, 0.66, 0.008, dark); for (let x = -0.36; x <= 0.37; x += 0.06) k.face(1, x - 0.008, x + 0.008, 0.51, 0.65, 0.016, chrome);   // Grill
-  k.face(1, -0.86, 0.86, 0.27, 0.45, 0.04, dark); k.face(-1, -0.88, 0.88, 0.27, 0.47, 0.04, dark);                          // Stossfaenger
+  k.face(1, -0.86, 0.86, 0.27, 0.45, 0.055, dark); k.face(-1, -0.88, 0.88, 0.27, 0.47, 0.04, dark);                          // Stossfaenger (vorne 1,5 cm vor dem Bugabschluss, sonst deckungsgleich)
   k.face(-1, -0.22, 0.22, 0.5, 0.62, 0.008, M(0xe6e8ea, { roughness: 0.5 }));                                               // Kennzeichenfeld
   meshIn(g, new THREE.CylinderGeometry(0.06, 0.07, 0.12, 12).rotateX(Math.PI / 2), chrome, -0.88, 1.06, -0.98); meshIn(g, new THREE.CircleGeometry(0.055, 12), mat.glow, -0.88, 1.06, -1.045, Math.PI); boxIn(g, -0.86, -0.8, 0.94, 1.03, -0.99, -0.95, dark);   // Suchscheinwerfer (Fahrerseite)
   { const t = meshIn(g, new THREE.PlaneGeometry(0.9, 0.28), text("POLICE", "GOTHAM CITY"), 0, 0.76, -k.endF(0, 0.76, -1) + 0.012); }   // Schriftzug hinten
@@ -568,7 +588,7 @@ function buildPolice() {
   // weissen Frontblitzern und seitlichen Strahlern auf Fuessen; Rammschutz wie beim Van (polKit); Blitzer im Grill; Suchscheinwerfer beidseits; Wagennummer 17 auf Dach
   // und hinterem Kotfluegel; zwei weitere Antennen
   { const yb = 1.45, z = -0.38, alu = M(0x3a3d42, { metalness: 0.6, roughness: 0.35 });
-    for (const sd of [-1, 1]) boxIn(g, sd * 0.52 - 0.04, sd * 0.52 + 0.04, 1.4, yb, z - 0.06, z + 0.06, dark);
+    for (const sd of [-1, 1]) boxIn(g, sd * 0.52 - 0.04, sd * 0.52 + 0.04, 1.365, yb, z - 0.06, z + 0.06, dark);
     boxIn(g, -0.74, 0.74, yb, yb + 0.05, z - 0.15, z + 0.15, dark); boxIn(g, -0.72, 0.72, yb + 0.05, yb + 0.065, z - 0.14, z + 0.14, alu);
     for (let q = 0; q < 8; q++) { const x0 = -0.7 + q * 0.175; boxIn(g, x0, x0 + 0.16, yb + 0.065, yb + 0.15, z - 0.13, z + 0.13, q < 4 ? red : blu); }
     boxIn(g, -0.72, 0.72, yb + 0.15, yb + 0.165, z - 0.14, z + 0.14, alu);
@@ -578,7 +598,7 @@ function buildPolice() {
   meshIn(g, new THREE.CylinderGeometry(0.06, 0.07, 0.12, 12).rotateX(Math.PI / 2), chrome, 0.88, 1.06, -0.98); meshIn(g, new THREE.CircleGeometry(0.055, 12), mat.glow, 0.88, 1.06, -1.045, Math.PI); boxIn(g, 0.8, 0.86, 0.94, 1.03, -0.99, -0.95, dark);   // zweiter Suchscheinwerfer
   { const num = new THREE.MeshStandardMaterial({ map: canvasTex(256, 160, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = "#eef0f2"; c.font = "bold 130px Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("17", W / 2, H / 2 + 6); }), transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2 });
     const r = meshIn(g, new THREE.PlaneGeometry(0.75, 0.47), num, 0, 1.418, 0.45); r.rotation.set(-Math.PI / 2, 0, 0);   // von hinten lesbar
-    for (const sd of [-1, 1]) k.skin(sd, -1.32, -1.72, 0.66, 0.86, k.bodyX, num, 0.008, 8, 3); }
+    for (const sd of [-1, 1]) k.skin(sd, -2.0, -2.31, 0.62, 0.815, k.bodyX, num, 0.008, 8, 3); }   // hinter dem Radlauf (darueber schnitt ihn der Radausschnitt weg)
   for (const x of [-0.35, 0.35]) meshIn(g, new THREE.CylinderGeometry(0.004, 0.006, 0.36, 4), dark, x, 1.59, 0.75);
   mergeStatic(g);
   const wheels = [[-0.82, -1.45, true], [0.82, -1.45, true], [-0.82, 1.5, false], [0.82, 1.5, false]].map(([x, z, f]) => addWheel(g, x, z, 0.34, 0.24, f, tireM, rimM, 0, 24));
@@ -593,7 +613,7 @@ const SPEC_POLICE = { name: "Gotham Police", wheels: [[-0.82, -1.45], [0.82, -1.
 // Radlaeufen, "GOTHAM CAB" auf den Tueren und hinten, beleuchtetes TAXI-Schild auf dem Dach, Chromstossstangen und Grill, Radkappen
 function buildTaxi() {
   const paint = M(0xf2c218, { metalness: 0.35, roughness: 0.32 }), dark = M(0x0a0b0c, { roughness: 0.7 });
-  const glass = M(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), chrome = M(0xc4c8cc, { metalness: 0.9, roughness: 0.22 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0xc0c4c8, { metalness: 0.85, roughness: 0.25 });
+  const glass = Glas(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), chrome = M(0xc4c8cc, { metalness: 0.9, roughness: 0.22 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0xc0c4c8, { metalness: 0.85, roughness: 0.25 });
   const amber = M(0xffa020, { emissive: 0x6a3a00 });
   const checker = (() => { const t = canvasTex(512, 16, (c, W, H) => { for (let i = 0; i < 64; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? "#f4f4f0" : "#111"; c.fillRect(i * 8, j * 8, 8, 8); } }); t.repeat.set(1, 1); return M(0xffffff, { map: t, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }); })();
   const text = (str, col) => { const t = canvasTex(512, 96, (c, W, H) => { c.clearRect(0, 0, W, H); c.textAlign = "center"; c.textBaseline = "middle"; let p = 76; c.font = "bold " + p + "px Arial, sans-serif"; while (c.measureText(str).width > W - 30) { p -= 2; c.font = "bold " + p + "px Arial, sans-serif"; } c.fillStyle = col; c.fillText(str, W / 2, H / 2 + 3); });
@@ -609,7 +629,7 @@ function buildTaxi() {
     k.skin(sd, -1.13, -1.142, f => k.arch(f) + 0.03, f => k.yT(f) - 0.02, k.bodyX, dark, 0.009, 1, 6);
     for (const f of [-0.12, -0.98]) k.skin(sd, f, f - 0.16, 0.74, 0.77, k.bodyX, chrome, 0.014, 2, 1);                   // Tuergriffe (Chrom)
     k.skin(sd, -2.2, 2.3, 0.33, 0.36, k.bodyX, chrome, 0.008, 50, 1);                                                    // Zierleiste unten
-    sideBox(g, sd * (k.hw(0.85) - 0.06), sd * (k.hw(0.85) + 0.1), 0.95, 0.98, -0.88, -0.8, chrome); sideBox(g, sd * (k.hw(0.85) + 0.06), sd * (k.hw(0.85) + 0.2), 0.94, 1.08, -0.92, -0.78, paint);   // Spiegel
+    sideBox(g, sd * 0.79, sd * (k.hw(0.85) + 0.1), 0.925, 0.965, -0.88, -0.8, chrome); sideBox(g, sd * (k.hw(0.85) + 0.06), sd * (k.hw(0.85) + 0.2), 0.94, 1.08, -0.92, -0.78, paint);   // Spiegel, Arm bis auf die Gurtlinie
     k.face(1, sd * 0.48, sd * 0.78, 0.6, 0.74, 0.012, mat.glow); k.face(1, sd * 0.24, sd * 0.4, 0.62, 0.72, 0.012, mat.glow); k.face(1, sd * 0.78, sd * 0.86, 0.6, 0.68, 0.012, amber);   // Scheinwerfer, Zusatz, Blinker
     k.face(-1, sd * 0.5, sd * 0.84, 0.62, 0.8, 0.012, mat.glowRed);                                                       // Rueckleuchten
   }
@@ -647,7 +667,7 @@ const fireSign = (g, m, w, h, x, y, z, sd, fz = 0) => { const o = new THREE.Mesh
 function buildFireLadder() {
   const g = new THREE.Group(), zF = -3.9, zR = 6.5, HW = 1.25, zA = -2.4, zB = 3.3, r = 0.52;
   const red = M(0xb3121a, { metalness: 0.35, roughness: 0.35, flatShading: true }), white = M(0xf2f2ee, { roughness: 0.45 }), dark = M(0x111214, { roughness: 0.75 }), chrome = M(0xc8ccd0, { metalness: 0.9, roughness: 0.22 });
-  const alu = M(0xb8bcc2, { metalness: 0.7, roughness: 0.35 }), glass = M(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0xd8dce0, { metalness: 0.85, roughness: 0.25 });
+  const alu = M(0xb8bcc2, { metalness: 0.7, roughness: 0.35 }), glass = Glas(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0xd8dce0, { metalness: 0.85, roughness: 0.25 });
   const shutter = (() => { const t = canvasTex(64, 256, (c, W, H) => { c.fillStyle = "#c3c7cc"; c.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 8) { c.fillStyle = "#8d9196"; c.fillRect(0, y, W, 2); } }); return M(0xffffff, { map: t, metalness: 0.6, roughness: 0.35 }); })();
   const chev = (() => { const t = canvasTex(128, 128, (c, W, H) => { c.fillStyle = "#f4f4f2"; c.fillRect(0, 0, W, H); c.fillStyle = "#c8231b"; for (let k = -4; k < 6; k++) { c.beginPath(); c.moveTo(k * 32, H); c.lineTo(k * 32 + 16, H); c.lineTo(k * 32 + 16 + H, 0); c.lineTo(k * 32 + H, 0); c.fill(); } }); return M(0xffffff, { map: t, roughness: 0.5 }); })();
   const bR = new THREE.MeshStandardMaterial({ color: 0x5a0a0a, emissive: 0xff2020, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 }), bW = new THREE.MeshStandardMaterial({ color: 0xbfc4cc, emissive: 0xffffff, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 });
@@ -661,7 +681,7 @@ function buildFireLadder() {
   // Front: Scheibe mit Rahmen und Wischern, weisse Front unten, Grill, Lichter, Stossfaenger, Rammschutz, Warnstreifen
   boxIn(g, -1.1, 1.1, 1.78, 2.72, zF - 0.02, zF + 0.01, glass); boxIn(g, -0.015, 0.015, 1.78, 2.72, zF - 0.035, zF, dark); for (const sd of [-1, 1]) { const w = boxAt(g, 0.8, 0.025, 0.025, dark, sd * 0.5, 1.84, zF - 0.04); w.rotation.z = sd * 0.3; }
   boxIn(g, -1.15, 1.15, 0.78, 1.2, zF - 0.04, zF + 0.01, white); for (let x = -0.75; x <= 0.76; x += 0.1) boxIn(g, x - 0.025, x + 0.025, 1.25, 1.68, zF - 0.035, zF, chrome);
-  boxIn(g, -0.8, 0.8, 1.66, 1.7, zF - 0.04, zF, chrome); for (const sd of [-1, 1]) { K.lampe(sd * 0.85, 1.0, zF + 0.03, 0.26, 0.14); boxAt(g, 0.12, 0.12, 0.03, bR, sd * 1.05, 1.5, zF - 0.02); }
+  boxIn(g, -0.8, 0.8, 1.66, 1.7, zF - 0.04, zF, chrome); for (const sd of [-1, 1]) { K.lampe(sd * 0.85, 1.0, zF - 0.05, 0.26, 0.14); boxAt(g, 0.12, 0.12, 0.03, bR, sd * 1.05, 1.5, zF - 0.02); }
   boxIn(g, -1.25, 1.25, 0.5, 0.78, zF - 0.16, zF + 0.1, chrome); for (const sd of [-1, 1]) boxIn(g, sd * 1.05 - 0.2, sd * 1.05 + 0.2, 0.52, 0.76, zF - 0.17, zF - 0.16, chev);
   boxAt(g, 0.5, 0.12, 0.02, white, 0, 0.64, zF - 0.17); fireSign(g, fireText("GOTHAM", ""), 1.6, 0.26, 0, 2.86, zF - 0.02, 0, -1);
   // Seiten: Kabinenfenster, Tuerfugen, Griffe, Trittstufen, Spiegel, Band, Schrift, Rolllaeden, Verbreiterungen, Spritzlappen
@@ -673,14 +693,14 @@ function buildFireLadder() {
     const n = 4, len = (zR - 0.3 - (cab1 + 0.2)) / n; for (let i = 0; i < n; i++) { const z0 = cab1 + 0.3 + i * len, z1 = z0 + len - 0.15; sideBox(g, X, X + sd * 0.014, 1.48, top - 0.12, z0, z1, shutter); sideBox(g, X, X + sd * 0.02, 1.44, 1.48, z0 - 0.02, z1 + 0.02, alu); }
     fireSign(g, fireText("GOTHAM FIRE DEPT.", "AERIAL LADDER"), 4.6, 0.8, X + sd * 0.022, 1.95, (cab1 + zR) / 2 + 0.3, sd);
     for (const z of [zA + 0.65, zB + 0.75]) sideBox(g, sd * 0.85, sd * 1.24, 0.15, 0.6, z, z + 0.02, M(0x161616, { roughness: 0.95 }));
-    for (const z of [zA + 1.0, zR - 0.6]) { boxIn(g, Math.min(sd * HW, sd * (HW + 0.25)), Math.max(sd * HW, sd * (HW + 0.25)), 0.55, 0.85, z - 0.2, z + 0.2, dark); boxAt(g, 0.3, 0.06, 0.3, alu, sd * (HW + 0.15), 0.45, z); }   // Abstuetzungen
+    for (const z of [zA + 1.0, zR - 0.6]) { boxIn(g, Math.min(sd * HW, sd * (HW + 0.25)), Math.max(sd * HW, sd * (HW + 0.25)), 0.55, 0.85, z - 0.2, z + 0.2, dark); boxAt(g, 0.3, 0.06, 0.3, alu, sd * (HW + 0.15), 0.525, z); }   // Abstuetzungen
     boxIn(g, sd * 0.95 - 0.16, sd * 0.95 + 0.16, 0.95, 1.3, zR, zR + 0.03, dark); boxIn(g, sd * 0.95 - 0.13, sd * 0.95 + 0.13, 1.1, 1.27, zR + 0.03, zR + 0.04, mat.glowRed); boxIn(g, sd * 0.95 - 0.13, sd * 0.95 + 0.13, 0.98, 1.08, zR + 0.03, zR + 0.04, M(0xffa020, { emissive: 0x804000 }));
     boxIn(g, sd * (HW - 0.12) - 0.07, sd * (HW - 0.12) + 0.07, top - 0.14, top + 0.02, zR - 0.1, zR + 0.03, sd < 0 ? bR : bW); }
   // geschlossene Radhaeuser (Regel)
   boxIn(g, -0.84, 0.84, 0.55, 1.18, zA - 0.62, zA + 0.62, dark); boxIn(g, -0.68, 0.68, 0.55, 1.18, zB - 0.62, zB + 0.62, dark);
   // Heck: Rollladen, Warnstreifen, Trittbrett, Schild
   boxIn(g, -HW + 0.15, HW - 0.15, 1.45, top - 0.15, zR, zR + 0.015, shutter); for (const sd of [-1, 1]) boxIn(g, sd * 0.75 - 0.35, sd * 0.75 + 0.35, 0.6, 0.92, zR, zR + 0.02, chev);
-  boxIn(g, -HW, HW, 0.5, 0.62, zR - 0.1, zR + 0.25, alu); fireSign(g, fireText("GFD", ""), 0.9, 0.28, 0, 1.3, zR + 0.03, 0, 1);
+  boxIn(g, -HW, HW, 0.5, 0.62, zR - 0.1, zR + 0.25, alu); fireSign(g, fireText("GFD", ""), 0.9, 0.28, 0, 1.3, zR + 0.012, 0, 1);
   // Lichtbalken auf der Kabine (vor der Leiterauflage)
   boxIn(g, -1.0, 1.0, 3.0, 3.05, zF + 0.2, zF + 0.5, dark); for (let q = 0; q < 8; q++) { const x0 = -0.96 + q * 0.24; boxIn(g, x0, x0 + 0.22, 3.05, 3.14, zF + 0.22, zF + 0.48, q < 4 ? bR : bW); }
   // Drehkranz mit Steuerstand, Leiterauflage ueber der Kabine, liegende Leiter aus drei Teilen, Korb
@@ -690,7 +710,8 @@ function buildFireLadder() {
   for (let k = 0; k < 3; k++) { const w = 0.6 - k * 0.09, y = k * 0.11, z0 = -(zR - 1.6 - zF) - 0.3 + k * 0.4, z1 = 0.6 - k * 0.2;
     for (const sd of [-1, 1]) boxIn(lg, sd * w - 0.04, sd * w + 0.04, y, y + 0.12, z0, z1, k ? alu : white);
     for (let z = z0 + 0.15; z < z1; z += 0.35) boxIn(lg, -w, w, y + 0.03, y + 0.06, z - 0.02, z + 0.02, alu); }
-  { const zk = -(zR - 1.6 - zF) - 0.75; boxIn(lg, -0.55, 0.55, -0.05, 0.05, zk - 0.4, zk + 0.4, alu); for (const sd of [-1, 1]) boxIn(lg, sd * 0.55 - 0.03, sd * 0.55 + 0.03, 0.05, 0.6, zk - 0.4, zk + 0.4, alu); boxIn(lg, -0.55, 0.55, 0.57, 0.62, zk - 0.4, zk + 0.4, alu); }
+  { const zk = -(zR - 1.6 - zF) - 0.75; boxIn(lg, -0.55, 0.55, -0.05, 0.05, zk - 0.4, zk + 0.4, alu); for (const sd of [-1, 1]) boxIn(lg, sd * 0.55 - 0.03, sd * 0.55 + 0.03, 0.05, 0.6, zk - 0.4, zk + 0.4, alu); boxIn(lg, -0.55, 0.55, 0.57, 0.62, zk - 0.4, zk + 0.4, alu); for (const sd of [-1, 1]) boxIn(lg, sd * 0.49, sd * 0.55, 0.0, 0.1, zk + 0.36, zk + 0.62, alu); }   // Korb an der Leiterspitze befestigt
+  mergeStatic(lg);
   mergeStatic(g);
   const tw = 0.34, wheels = [];
   for (const sd of [-1, 1]) wheels.push(addWheel(g, sd * 1.02, zA, r, tw, true, tireM, rimM, 0, 24));
@@ -703,7 +724,7 @@ function buildFireTruck(kind) {
   if (kind === "ladder") return buildFireLadder();                       // neu 2026-11-19 (Loft, Radausschnitte, 3,5 m hoch)                       // Nicolas 2026-11-12: Loeschfahrzeug neu nach Foto (Flughafen-Loeschfahrzeug)
   const ladder = kind === "ladder", g = new THREE.Group(), L = ladder ? 10.4 : 8.6, zF = -2.4 - 1.5, zR = zF + L, HW = 1.25;
   const red = M(0xb3121a, { metalness: 0.35, roughness: 0.35 }), white = M(0xf2f2ee, { roughness: 0.45 }), dark = M(0x111214, { roughness: 0.75 }), chrome = M(0xc8ccd0, { metalness: 0.9, roughness: 0.22 });
-  const alu = M(0xb8bcc2, { metalness: 0.7, roughness: 0.35 }), glass = M(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0xd8dce0, { metalness: 0.85, roughness: 0.25 });
+  const alu = M(0xb8bcc2, { metalness: 0.7, roughness: 0.35 }), glass = Glas(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0xd8dce0, { metalness: 0.85, roughness: 0.25 });
   const shutter = (() => { const t = canvasTex(64, 256, (c, W, H) => { c.fillStyle = "#c3c7cc"; c.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 8) { c.fillStyle = "#8d9196"; c.fillRect(0, y, W, 2); } }); t.repeat.set(1, 1); return M(0xffffff, { map: t, metalness: 0.6, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -1 }); })();
   const bR = new THREE.MeshStandardMaterial({ color: 0x5a0a0a, emissive: 0xff2020, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 }), bW = new THREE.MeshStandardMaterial({ color: 0xbfc4cc, emissive: 0xffffff, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 });
   const cab0 = zF, cab1 = zF + 2.6, body0 = cab1 + 0.08;
@@ -778,7 +799,7 @@ const SPEC_FIRE_LADDER = { ...SPEC_FIRE_ENGINE, name: "Gotham Fire Ladder", whee
 // Kommandowagen: Limousine wie das Polizeiauto (sedanKit), rot, weisses Band mit Schrift, Lichtbalken rot/weiss
 function buildFireChief() {
   const paint = M(0xb3121a, { metalness: 0.4, roughness: 0.32 }), white = M(0xf2f2ee, { roughness: 0.45 }), dark = M(0x0a0b0c, { roughness: 0.7 });
-  const glass = M(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), chrome = M(0xa8adb3, { metalness: 0.9, roughness: 0.25 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0x2a2c30, { metalness: 0.6, roughness: 0.4 });
+  const glass = Glas(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), chrome = M(0xa8adb3, { metalness: 0.9, roughness: 0.25 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0x2a2c30, { metalness: 0.6, roughness: 0.4 });
   const bR = new THREE.MeshStandardMaterial({ color: 0x5a0a0a, emissive: 0xff2020, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 }), bW = new THREE.MeshStandardMaterial({ color: 0xbfc4cc, emissive: 0xffffff, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 });
   const k = sedanKit(SEDAN, paint, glass, dark), g = k.g, word = fireText("FIRE CHIEF", "GOTHAM FIRE DEPT.");
   for (const sd of [-1, 1]) {
@@ -789,13 +810,13 @@ function buildFireChief() {
     k.face(1, sd * 0.42, sd * 0.78, 0.63, 0.74, 0.012, mat.glow); k.face(-1, sd * 0.5, sd * 0.84, 0.72, 0.86, 0.012, mat.glowRed);
   }
   k.face(1, -0.4, 0.4, 0.5, 0.66, 0.008, dark); for (let x = -0.36; x <= 0.37; x += 0.06) k.face(1, x - 0.008, x + 0.008, 0.51, 0.65, 0.016, chrome);   // Grill
-  k.face(1, -0.86, 0.86, 0.27, 0.45, 0.04, dark); k.face(-1, -0.88, 0.88, 0.27, 0.47, 0.04, dark);
+  k.face(1, -0.86, 0.86, 0.27, 0.45, 0.055, dark); k.face(-1, -0.88, 0.88, 0.27, 0.47, 0.04, dark);
   meshIn(g, new THREE.PlaneGeometry(0.9, 0.18), fireText("GOTHAM FIRE DEPT.", ""), 0, 0.76, -k.endF(0, 0.76, -1) + 0.012);   // hinten
   { const yb = 1.45, z = -0.38, alu = M(0x3a3d42, { metalness: 0.6, roughness: 0.35 });   // 2026-11-19 wie das Polizeiauto
-    for (const sd of [-1, 1]) boxIn(g, sd * 0.52 - 0.04, sd * 0.52 + 0.04, 1.4, yb, z - 0.06, z + 0.06, dark); boxIn(g, -0.74, 0.74, yb, yb + 0.05, z - 0.15, z + 0.15, dark); boxIn(g, -0.72, 0.72, yb + 0.05, yb + 0.065, z - 0.14, z + 0.14, alu);
+    for (const sd of [-1, 1]) boxIn(g, sd * 0.52 - 0.04, sd * 0.52 + 0.04, 1.365, yb, z - 0.06, z + 0.06, dark); boxIn(g, -0.74, 0.74, yb, yb + 0.05, z - 0.15, z + 0.15, dark); boxIn(g, -0.72, 0.72, yb + 0.05, yb + 0.065, z - 0.14, z + 0.14, alu);
     for (let q = 0; q < 8; q++) { const x0 = -0.7 + q * 0.175; boxIn(g, x0, x0 + 0.16, yb + 0.065, yb + 0.15, z - 0.13, z + 0.13, q < 4 ? bR : bW); } boxIn(g, -0.72, 0.72, yb + 0.15, yb + 0.165, z - 0.14, z + 0.14, alu);
     polKit(g, { black: dark, chrome, paint }).rammschutz(-2.52, 0.3, 0.84, 0.95); for (const sd of [-1, 1]) k.face(1, sd * 0.14, sd * 0.26, 0.545, 0.6, 0.02, sd < 0 ? bR : bW);
-    for (const sd of [-1, 1]) { meshIn(g, new THREE.CylinderGeometry(0.06, 0.07, 0.12, 12).rotateX(Math.PI / 2), chrome, sd * 0.88, 1.06, -0.98); meshIn(g, new THREE.CircleGeometry(0.055, 12), mat.glow, sd * 0.88, 1.06, -1.045, Math.PI); }
+    for (const sd of [-1, 1]) { meshIn(g, new THREE.CylinderGeometry(0.06, 0.07, 0.12, 12).rotateX(Math.PI / 2), chrome, sd * 0.88, 1.06, -0.98); meshIn(g, new THREE.CircleGeometry(0.055, 12), mat.glow, sd * 0.88, 1.06, -1.045, Math.PI); sideBox(g, sd * 0.8, sd * 0.86, 0.94, 1.03, -0.99, -0.95, dark); }
     const num = new THREE.MeshStandardMaterial({ map: canvasTex(256, 160, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = "#f2f2ee"; c.font = "bold 120px Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("C1", W / 2, H / 2 + 6); }), transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2 });
     const rn = meshIn(g, new THREE.PlaneGeometry(0.75, 0.47), num, 0, 1.418, 0.45); rn.rotation.set(-Math.PI / 2, 0, 0); for (const x of [-0.35, 0.35]) meshIn(g, new THREE.CylinderGeometry(0.004, 0.006, 0.36, 4), dark, x, 1.59, 0.75); }
   mergeStatic(g);
@@ -818,7 +839,7 @@ const fireShield = () => { const t = canvasTex(160, 192, (c, W, H) => { c.clearR
 function buildFireEngine() {
   const g = new THREE.Group(), zF = -4.75, zC = -2.0, zR = 5.0;
   const red = M(0xd0281f, { metalness: 0.35, roughness: 0.32 }), dark = M(0x3a3e44, { metalness: 0.35, roughness: 0.45 }), black = M(0x0d0e10, { roughness: 0.7 }), alu = M(0xb8bcc2, { metalness: 0.75, roughness: 0.3 });
-  const glass = M(0x1a1f26, { metalness: 0.7, roughness: 0.08 }), tireM = M(0x121212, { roughness: 0.92 }), rimM = M(0x1c1d20, { metalness: 0.5, roughness: 0.45 });
+  const glass = Glas(0x1a1f26, { metalness: 0.7, roughness: 0.08 }), tireM = M(0x121212, { roughness: 0.92 }), rimM = M(0x1c1d20, { metalness: 0.5, roughness: 0.45 });
   const bR = new THREE.MeshStandardMaterial({ color: 0x5a0a0a, emissive: 0xff2020, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 }), bW = new THREE.MeshStandardMaterial({ color: 0xbfc4cc, emissive: 0xffffff, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 });
   const shutter = (() => { const t = canvasTex(64, 256, (c, W, H) => { c.fillStyle = "#4a4e54"; c.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 8) { c.fillStyle = "#33363b"; c.fillRect(0, y, W, 2); } }); t.repeat.set(1, 1); return M(0xffffff, { map: t, metalness: 0.5, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -1 }); })();
   // Runder Querschnitt (von unten Mitte ueber die Seite nach oben Mitte): Breite hw, Unterkante yb, Oberkante yt, Radius oben r, unten rb
@@ -829,33 +850,37 @@ function buildFireEngine() {
   const loftS = (st, m) => { const o = loftIn(g, st.map(([z, h]) => [-z, h]), m); const geo = mergeVertices(o.geometry); geo.computeVertexNormals(); o.geometry = geo; return o; };   // weich schattiert, Stationen in z
   // Kabine: gewoelbtes dunkles Glas, schraege Nase; darunter rote Front mit Stossfaenger
   loftS([[zF + 0.05, sec(1.18, 1.35, 1.75, 0.3)], [zF + 0.3, sec(1.38, 1.35, 2.45, 0.42)], [zF + 0.65, sec(1.47, 1.35, 2.95, 0.5)], [zF + 1.1, sec(1.5, 1.35, 3.18, 0.5)], [zC, sec(1.5, 1.35, 3.22, 0.5)]], glass);
-  loftS([[zF - 0.15, sec(1.2, 0.78, 1.4, 0.18)], [zF + 0.15, sec(1.42, 0.75, 1.48, 0.2)], [zF + 0.6, sec(1.5, 0.75, 1.5, 0.2)], [zC, sec(1.5, 0.75, 1.5, 0.2)]], red);
+  // Stationen [z, Breite, unten, oben, Radius] alle 7 cm mit Radausschnitten (vorher steckten die Raeder oben in der Seitenwand; Review 2026-12-24)
+  const bogen = polArch([[3.0, 0.66], [-1.6, 0.66], [-3.2, 0.66]], 0, 0.08), mitRad = S => { const Z = new Set(S.map(q => q[0])); for (let z = S[0][0] + 0.07; z < S[S.length - 1][0]; z += 0.07) Z.add(+z.toFixed(3));
+    return [...Z].sort((a, b) => a - b).map(z => { let i = 1; while (i < S.length - 1 && S[i][0] < z) i++; const [a, b] = [S[i - 1], S[i]], t = (z - a[0]) / (b[0] - a[0]), [hw, yb, yt, r] = [1, 2, 3, 4].map(k => a[k] + (b[k] - a[k]) * t), p = sec(hw, Math.max(yb, bogen(-z)), yt, r); for (let k = 1; k < p.length; k++) p[k][1] = Math.max(p[k][1], p[k - 1][1]); return [z, p]; }); };
+  loftS(mitRad([[zF - 0.15, 1.2, 0.78, 1.4, 0.18], [zF + 0.15, 1.42, 0.75, 1.48, 0.2], [zF + 0.6, 1.5, 0.75, 1.5, 0.2], [zC, 1.5, 0.75, 1.5, 0.2]]), red);
   // Aufbau: rot, oben runde Kanten, faellt nach hinten ab, hinten abgerundet
-  loftS([[zC + 0.02, sec(1.5, 0.75, 3.3, 0.55)], [zC + 1.0, sec(1.52, 0.75, 3.34, 0.55)], [zR - 1.2, sec(1.52, 0.75, 3.05, 0.55)], [zR - 0.35, sec(1.5, 0.75, 2.98, 0.55)], [zR - 0.05, sec(1.38, 0.82, 2.85, 0.5)], [zR + 0.08, sec(1.15, 0.95, 2.6, 0.4)]], red);
+  const AB = [[zC + 0.02, 1.5, 0.75, 3.3, 0.55], [zC + 1.0, 1.52, 0.75, 3.34, 0.55], [zR - 1.2, 1.52, 0.75, 3.05, 0.55], [zR - 0.35, 1.5, 0.75, 2.98, 0.55], [zR - 0.05, 1.38, 0.82, 2.85, 0.5], [zR + 0.08, 1.15, 0.95, 2.6, 0.4]], dach = tabF(AB.map(q => [-q[0], q[3]]));   // dach(-z): Dachhoehe
+  loftS(mitRad(AB), red);
   for (const sd of [-1, 1]) {
     // dunkle Rolllaeden unten und Geraeteraum vorne bis oben (wie im Foto), grosse Nummer, dezente Schrift
     sideBox(g, sd * 1.52, sd * 1.535, 0.9, 2.95, zC + 0.25, zC + 1.75, shutter);
-    sideBox(g, sd * 1.52, sd * 1.535, 0.9, 1.75, zC + 1.95, zR - 1.6, shutter);
-    sideBox(g, sd * 1.52, sd * 1.535, 0.82, 0.9, zC + 0.1, zR - 0.4, dark);                                                 // Schweller
-    fireSign(g, fireLabel("12", 150), 0.9, 0.62, sd * 1.537, 2.25, zC + 1.0, sd);                                             // Nummer auf dem Rollladen
-    fireSign(g, fireLabel("Gotham Fire Dept.", 80), 2.2, 0.34, sd * 1.537, 2.45, zC + 3.4, sd);                               // dezente Schrift
-    fireSign(g, fireShield(), 0.42, 0.5, sd * 1.537, 2.4, zR - 1.0, sd);
-    for (const z of [zC + 0.4, zC + 2.6, zR - 0.8]) sideBox(g, sd * 1.1, sd * 1.25, 3.2, 3.32, z - 0.12, z + 0.12, black);  // Umfeldleuchten oben
+    sideBox(g, sd * 1.515, sd * 1.535, 0.9, 1.44, zC + 1.95, 0.8, shutter); sideBox(g, sd * 1.515, sd * 1.535, 1.5, 1.95, zC + 1.95, zR - 1.2, shutter);   // vor bzw. ueber den Radausschnitten
+    for (const [za, zb] of [[zC + 0.1, 0.8], [3.98, zR - 0.4]]) sideBox(g, sd * 1.49, sd * 1.535, 0.82, 0.9, za, zb, dark);   // Schweller
+    fireSign(g, fireLabel("12", 150), 0.9, 0.62, sd * 1.545, 2.25, zC + 1.0, sd);                                             // Nummer auf dem Rollladen
+    fireSign(g, fireLabel("Gotham Fire Dept.", 80), 2.2, 0.34, sd * 1.53, 2.45, zC + 3.4, sd);                               // dezente Schrift
+    fireSign(g, fireShield(), 0.42, 0.5, sd * 1.53, 2.4, zR - 1.0, sd);
+    for (const z of [zC + 0.4, zC + 2.6, zR - 0.8]) sideBox(g, sd * 1.1, sd * 1.25, dach(-z) - 0.1, dach(-z) + 0.05, z - 0.12, z + 0.12, black);  // Umfeldleuchten oben
     boxIn(g, sd * 1.3 - 0.04, sd * 1.3 + 0.04, 2.6, 2.75, zC - 0.04, zC + 0.04, mat.glow);
     // Spiegel an Buegeln vorne
-    boxIn(g, sd * 1.5, sd * 1.5 + sd * 0.45, 2.55, 2.6, zF + 0.55, zF + 0.6, black); boxIn(g, sd * 1.92 - 0.06, sd * 1.92 + 0.06, 2.1, 2.7, zF + 0.5, zF + 0.62, black);
+    boxIn(g, sd * 1.4, sd * 1.95, 2.55, 2.6, zF + 0.55, zF + 0.6, black); boxIn(g, sd * 1.92 - 0.06, sd * 1.92 + 0.06, 2.1, 2.7, zF + 0.5, zF + 0.62, black);
     boxIn(g, sd * 0.95 - 0.22, sd * 0.95 + 0.22, 0.95, 1.08, zF - 0.17, zF - 0.12, mat.glow);                               // Scheinwerfer
     boxIn(g, sd * 1.05 - 0.2, sd * 1.05 + 0.2, 1.62, 1.68, zF - 0.02, zF + 0.04, bR);
-    boxIn(g, sd * 1.15 - 0.15, sd * 1.15 + 0.15, 1.05, 1.3, zR + 0.06, zR + 0.09, mat.glowRed);                             // Rueckleuchten
+    boxIn(g, sd * 1.15 - 0.15, sd * 1.15 + 0.15, 1.05, 1.3, zR + 0.06, zR + 0.115, mat.glowRed);                             // Rueckleuchten
     sideBox(g, sd * 1.5, sd * 1.56, 0.9, 1.05, zF + 1.0, zF + 1.6, alu);                                                   // Trittstufe
   }
   // Frontstossfaenger mit rot-weissen Warnstreifen an den Ecken
   const chev = (() => { const t = canvasTex(128, 128, (c, W, H) => { c.fillStyle = "#f4f4f2"; c.fillRect(0, 0, W, H); c.fillStyle = "#c8231b"; for (let k = -4; k < 6; k++) { c.beginPath(); c.moveTo(k * 32, H); c.lineTo(k * 32 + 16, H); c.lineTo(k * 32 + 16 + H, 0); c.lineTo(k * 32 + H, 0); c.fill(); } }); t.repeat.set(1, 1); return M(0xffffff, { map: t, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }); })();
-  for (const sd of [-1, 1]) boxIn(g, sd * 1.05 - 0.2, sd * 1.05 + 0.2, 0.8, 0.98, zF - 0.27, zF - 0.24, chev);
+  for (const sd of [-1, 1]) boxIn(g, sd * 1.05 - 0.2, sd * 1.05 + 0.2, 0.8, 0.98, zF - 0.27, zF - 0.12, chev);
   boxIn(g, -1.1, 1.1, 0.65, 0.8, zF - 0.25, zF + 0.3, black);
-  boxIn(g, -0.8, 0.8, 3.22, 3.28, zF + 1.2, zF + 1.45, black);                                                                  // Lichtbalken
-  for (const sd of [-1, 1]) { const b = meshIn(g, new THREE.CapsuleGeometry(0.06, 0.45, 4, 10).rotateZ(Math.PI / 2), sd < 0 ? bR : bW, sd * 0.45, 3.36, zF + 1.32); b.scale.z = 1.1; }
-  boxIn(g, -1.15, 1.15, 3.3, 3.36, zR - 0.6, zR - 0.4, black); for (const sd of [-1, 1]) boxIn(g, sd * 0.8 - 0.2, sd * 0.8 + 0.2, 3.36, 3.44, zR - 0.56, zR - 0.44, sd < 0 ? bR : bW);
+  boxIn(g, -0.8, 0.8, 3.15, 3.24, zF + 1.2, zF + 1.45, black);                                                                  // Lichtbalken
+  for (const sd of [-1, 1]) { const b = meshIn(g, new THREE.CapsuleGeometry(0.06, 0.45, 4, 10).rotateZ(Math.PI / 2), sd < 0 ? bR : bW, sd * 0.45, 3.295, zF + 1.32); b.scale.z = 1.1; }
+  boxIn(g, -1.0, 1.0, 2.94, 3.04, zR - 0.6, zR - 0.4, black); for (const sd of [-1, 1]) boxIn(g, sd * 0.8 - 0.2, sd * 0.8 + 0.2, 3.04, 3.12, zR - 0.56, zR - 0.44, sd < 0 ? bR : bW);   // auf dem Heckdach (schwebte 25 cm darueber)
   // Radhaeuser geschlossen (Regel), drei Achsen, dunkle Kotfluegel-Kanten
   const axles = [-3.0, 1.6, 3.2];
   for (const z of axles) boxIn(g, -1.0, 1.0, 0.6, 1.4, z - 0.72, z + 0.72, black);
@@ -869,7 +894,7 @@ function buildFireEngine() {
   const low = new THREE.Group(); low.position.y = 0.25; yaw.add(low);
   for (const sd of [-1, 1]) boxIn(low, sd * 0.13 - 0.07, sd * 0.13 + 0.07, 0, 3.2, -0.12, 0.12, armM);
   for (let y = 0.4; y < 3.1; y += 0.45) boxIn(low, -0.13, 0.13, y, y + 0.06, -0.05, 0.05, armM);
-  boxIn(low, -0.06, 0.06, 0.5, 2.8, 0.14, 0.24, alu);
+  boxIn(low, -0.06, 0.06, 0.5, 2.8, 0.1, 0.22, alu); for (const sd of [-1, 1]) boxIn(low, sd * 0.175, sd * 0.205, 2.95, 3.38, -0.48, 0.12, armM);   // Laschen zum Gelenk des Oberarms
   const up = new THREE.Group(); up.position.set(0, 3.2, -0.32); low.add(up);
   meshIn(up, new THREE.CylinderGeometry(0.16, 0.16, 0.42, 14).rotateZ(Math.PI / 2), alu, 0, 0, 0);
   boxIn(up, -0.17, 0.17, -0.15, 0.15, -2.8, 0.25, armM);
@@ -879,14 +904,14 @@ function buildFireEngine() {
   meshIn(head, new THREE.CylinderGeometry(0.09, 0.12, 0.5, 14).rotateX(Math.PI / 2), alu, 0, -0.08, -0.8);
   meshIn(head, new THREE.TorusGeometry(0.1, 0.025, 6, 16), black, 0, -0.08, -1.04);
   meshIn(head, new THREE.BoxGeometry(0.18, 0.14, 0.2), black, 0.26, 0.05, -0.55);
-  meshIn(head, new THREE.TorusGeometry(0.35, 0.05, 6, 14, Math.PI), black, 0, 0.2, 0.2, Math.PI / 2);                         // Schlauchbogen
+  meshIn(head, new THREE.TorusGeometry(0.2, 0.045, 6, 14, Math.PI), black, 0, 0.175, 0.03, Math.PI / 2);                         // Schlauchbogen
   { const K = polKit(g, { black, chrome: alu, paint: red });   // 2026-11-19: Ergaenzungen
-    for (const sd of [-1, 1]) { for (const z of [-3.0, 1.6, 3.2]) K.flare(sd, sd * 1.25, z, 0.66); for (const z of [-3.0 + 0.8, 3.2 + 0.85]) sideBox(g, sd * 1.0, sd * 1.5, 0.15, 0.75, z, z + 0.02, M(0x161616, { roughness: 0.95 }));
-      for (const z of [zC + 0.3, zR - 1.2]) meshIn(g, new THREE.CylinderGeometry(0.02, 0.02, 0.2, 6), alu, sd * 1.1, 3.42, z); meshIn(g, new THREE.CylinderGeometry(0.02, 0.02, zR - 1.2 - zC - 0.3, 6).rotateX(Math.PI / 2), alu, sd * 1.1, 3.52, (zC + 0.3 + zR - 1.2) / 2); }
-    for (const sd of [-1, 1]) boxIn(g, sd * 0.5 - 0.03, sd * 0.5 + 0.03, 1.0, 3.3, zR + 0.12, zR + 0.16, alu); for (let y = 1.15; y < 3.25; y += 0.3) boxIn(g, -0.5, 0.5, y - 0.02, y + 0.02, zR + 0.12, zR + 0.16, alu);   // Heckleiter
-    for (const sd of [-1, 1]) boxIn(g, sd * 0.95 - 0.3, sd * 0.95 + 0.3, 0.95, 1.2, zR + 0.06, zR + 0.08, chev);
-    meshIn(g, new THREE.CylinderGeometry(0.3, 0.3, 0.3, 18).rotateZ(Math.PI / 2), black, 0.95, 2.2, zR - 0.3); meshIn(g, new THREE.CylinderGeometry(0.34, 0.34, 0.04, 18).rotateZ(Math.PI / 2), alu, 1.12, 2.2, zR - 0.3); }
-  g.remove(mon); mergeStatic(g); g.add(mon);
+    for (const sd of [-1, 1]) { for (const z of [-3.0, 1.6, 3.2]) K.flare(sd, sd * 1.47, z, 0.63); for (const z of [-3.0 + 0.8, 3.2 + 0.85]) sideBox(g, sd * 1.0, sd * 1.5, 0.15, 0.75, z, z + 0.02, M(0x161616, { roughness: 0.95 }));
+      for (const z of [zC + 0.3, zR - 1.2]) stabIn(g, [sd * 1.1, dach(-z) - 0.08, z], [sd * 1.1, 3.52, z], 0.02, alu, 6); meshIn(g, new THREE.CylinderGeometry(0.02, 0.02, zR - 1.2 - zC - 0.3, 6).rotateX(Math.PI / 2), alu, sd * 1.1, 3.52, (zC + 0.3 + zR - 1.2) / 2); }
+    for (const sd of [-1, 1]) boxIn(g, sd * 0.5 - 0.03, sd * 0.5 + 0.03, 1.0, 3.3, zR + 0.12, zR + 0.16, alu); for (let y = 1.15; y < 3.25; y += 0.3) boxIn(g, -0.5, 0.5, y - 0.02, y + 0.02, zR + 0.12, zR + 0.16, alu); for (const sd of [-1, 1]) for (const y of [1.15, 2.4]) boxIn(g, sd * 0.48, sd * 0.52, y - 0.02, y + 0.02, zR + 0.04, zR + 0.13, alu);   // Heckleiter mit Haltern
+    for (const sd of [-1, 1]) boxIn(g, sd * 0.95 - 0.3, sd * 0.95 + 0.3, 0.95, 1.2, zR + 0.06, zR + 0.095, chev);
+    meshIn(g, new THREE.CylinderGeometry(0.27, 0.27, 0.3, 18).rotateZ(Math.PI / 2), black, 0.82, 1.9, zR + 0.26); for (const x of [0.65, 0.99]) meshIn(g, new THREE.CylinderGeometry(0.32, 0.32, 0.03, 18).rotateZ(Math.PI / 2), alu, x, 1.9, zR + 0.26); }   // Schlauchhaspel aussen am Heck (lag unsichtbar im Aufbau)
+  g.remove(mon); mergeStatic(g); g.add(mon); for (const q of [mon, yaw, low, up, tel, head]) mergeStatic(q);
   low.rotation.x = Math.PI / 2; up.rotation.x = -Math.PI / 2;                                                                // eingeklappt (Start)
   const wheels = [];
   for (const [i, z] of axles.entries()) for (const sd of [-1, 1]) wheels.push(addWheel(g, sd * 1.22, z, 0.66, 0.55, i === 0, tireM, rimM, 14, 28));   // grosse Gelaendereifen mit Stollen
@@ -898,12 +923,13 @@ function buildFireEngine() {
 function buildFireCrane() {
   const g = new THREE.Group(), HW = 1.27, zF = -4.75, zC = -2.75, zR = 4.55;
   const red = M(0xc8231b, { metalness: 0.3, roughness: 0.38 }), dark = M(0x26292d, { metalness: 0.35, roughness: 0.5 }), black = M(0x0d0e10, { roughness: 0.7 }), alu = M(0xb8bcc2, { metalness: 0.75, roughness: 0.3 });
-  const glass = M(0x0b1016, { metalness: 0.7, roughness: 0.06 }), tireM = M(0x121212, { roughness: 0.92 }), rimM = M(0xc8ccd0, { metalness: 0.8, roughness: 0.3 }), white = M(0xf2f2ee, { roughness: 0.45 });
+  const glass = Glas(0x0b1016, { metalness: 0.7, roughness: 0.06 }), tireM = M(0x121212, { roughness: 0.92 }), rimM = M(0xc8ccd0, { metalness: 0.8, roughness: 0.3 }), white = M(0xf2f2ee, { roughness: 0.45 });
   const bR = new THREE.MeshStandardMaterial({ color: 0x5a0a0a, emissive: 0xff2020, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 }), bW = new THREE.MeshStandardMaterial({ color: 0xbfc4cc, emissive: 0xffffff, emissiveIntensity: 0.2, transparent: true, opacity: 0.92 });
   const shutter = (() => { const t = canvasTex(64, 256, (c, W, H) => { c.fillStyle = "#b9bdc2"; c.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 8) { c.fillStyle = "#8a8e93"; c.fillRect(0, y, W, 2); } }); t.repeat.set(1, 1); return M(0xffffff, { map: t, metalness: 0.6, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -1 }); })();
   boxIn(g, -0.55, 0.55, 0.55, 0.85, zF + 0.4, zR - 0.3, black);                                                                // Rahmen
   // Kabine: senkrechte Front, unten weiss, Grill, grosse Frontscheibe
-  boxIn(g, -HW, HW, 1.0, 3.3, zF, zC, red); boxIn(g, -HW + 0.05, HW - 0.05, 3.3, 3.45, zF + 0.15, zC - 0.05, red);
+  const RAD = [[-3.75, 0.56], [1.75, 0.56], [3.25, 0.56]];   // Achsen, Radius: Radausschnitte unten in Kabine und Aufbau (Review 2026-12-24)
+  kastenRad(g, 0, 2 * HW, 1.0, 1.35, zF, zC, red, RAD, 0.08); boxIn(g, -HW, HW, 1.35, 3.3, zF, zC, red); boxIn(g, -HW + 0.05, HW - 0.05, 3.3, 3.45, zF + 0.15, zC - 0.05, red);
   boxIn(g, -HW + 0.05, HW - 0.05, 0.75, 1.45, zF - 0.06, zF + 0.4, white);                                                    // weisse Front unten
   for (let y = 1.55; y < 2.15; y += 0.12) boxIn(g, -0.6, 0.6, y, y + 0.05, zF - 0.03, zF, black);                              // Grill
   boxIn(g, -HW + 0.1, HW - 0.1, 2.25, 3.1, zF - 0.02, zF + 0.02, glass);
@@ -930,29 +956,29 @@ function buildFireCrane() {
   meshIn(g, new THREE.CylinderGeometry(0.012, 0.012, 0.35, 4), black, 0, 3.55, cz + 0.12);                                      // Seil
   meshIn(g, new THREE.TorusGeometry(0.12, 0.035, 6, 14, Math.PI * 1.4), alu, 0, 3.32, cz + 0.12);                              // Haken (eingehaengt)
   // Aufbau: Rolllaeden, zwei Raeume offen mit Ausruestung, Stuetzen
-  boxIn(g, -HW, HW, 0.95, 3.15, zC + 1.15, zR, red); boxIn(g, -HW, HW, 3.15, 3.2, zC + 1.15, zR, white);
+  const HI = HW - 0.45, zB = zC + 1.15;   // Kern, Boden mit Radausschnitten und Dachstreifen; die Seiten stehen als Felder davor, offene Felder bleiben frei (vorher steckten die Geraeteraeume im geschlossenen Aufbau)
+  boxIn(g, -HI, HI, 1.3, 3.0, zB, zR, red); kastenRad(g, 0, 2 * HW, 0.95, 1.3, zB, zR, red, RAD, 0.08); boxIn(g, -HW, HW, 3.0, 3.15, zB, zR, red); boxIn(g, -HW, HW, 3.15, 3.2, zB, zR, white);
   const col = [0xffd43b, 0x2f6fd8, 0xe07012, 0x3aa35a, 0xd23a3a].map(c => M(c, { roughness: 0.6 }));
   for (const sd of [-1, 1]) {
-    const n = 3, len = (zR - 0.2 - (zC + 1.3)) / n;
+    const n = 3, len = (zR - 0.2 - (zC + 1.3)) / n; let zVoll = zB; const feld = z => { if (z - zVoll > 0.01) sideBox(g, sd * HI, sd * HW, 1.3, 3.0, zVoll, z, red); };
     for (let i = 0; i < n; i++) { const z0 = zC + 1.3 + i * len, z1 = z0 + len - 0.12, open = sd > 0 ? i !== 1 : i === 0;
-      if (open) { sideBox(g, sd * (HW - 0.45), sd * (HW - 0.4), 1.05, 3.0, z0, z1, dark);                                    // offener Raum: Rueckwand, Regale, Geraete
-        for (const y of [1.6, 2.3]) sideBox(g, sd * (HW - 0.45), sd * HW, y, y + 0.04, z0, z1, alu);
-        for (let k = 0; k < 4; k++) sideBox(g, sd * (HW - 0.4), sd * (HW - 0.12), 1.64 + (k % 2) * 0.7, 1.64 + (k % 2) * 0.7 + 0.35 + (k % 3) * 0.1, z0 + 0.1 + k * (len - 0.3) / 4, z0 + 0.1 + k * (len - 0.3) / 4 + 0.22, col[(k + i) % 5]);
-        for (const z of [z0, z1]) sideBox(g, sd * (HW - 0.45), sd * HW, 1.05, 3.0, z - 0.03, z + 0.03, red); }
-      else sideBox(g, sd * HW, sd * (HW + 0.012), 1.05, 3.0, z0, z1, shutter); }
-    sideBox(g, sd * HW, sd * (HW + 0.01), 0.95, 1.05, zC + 1.15, zR, alu);
-    boxIn(g, sd * (HW - 0.35) - 0.18, sd * (HW - 0.35) + 0.18, 1.05, 1.3, zR, zR + 0.02, mat.glowRed);
-    boxIn(g, sd * (HW + 0.05), sd * (HW + 0.3), 0.6, 0.9, zC + 1.2, zC + 1.45, alu);                                         // Abstuetzung
+      if (open) { feld(z0); zVoll = z1; sideBox(g, sd * HI, sd * (HI + 0.02), 1.3, 3.0, z0, z1, dark);                                    // offener Raum: Rueckwand, Regale, Geraete
+        for (const y of [1.6, 2.3]) sideBox(g, sd * HI, sd * (HW - 0.02), y, y + 0.04, z0, z1, alu);
+        for (let k = 0; k < 4; k++) sideBox(g, sd * (HW - 0.4), sd * (HW - 0.12), 1.64 + (k % 2) * 0.7, 1.64 + (k % 2) * 0.7 + 0.35 + (k % 3) * 0.1, z0 + 0.1 + k * (len - 0.3) / 4, z0 + 0.1 + k * (len - 0.3) / 4 + 0.22, col[(k + i) % 5]); }
+      else sideBox(g, sd * (HW - 0.01), sd * (HW + 0.012), 1.36, 2.96, z0, z1, shutter); }
+    feld(zR); sideBox(g, sd * (HW - 0.01), sd * (HW + 0.012), 1.24, 1.29, zB, zR, alu);
+    boxIn(g, sd * (HW - 0.35) - 0.18, sd * (HW - 0.35) + 0.18, 1.05, 1.3, zR, zR + 0.035, mat.glowRed);
+    boxIn(g, sd * (HW - 0.15), sd * (HW + 0.3), 0.72, 1.0, zC + 1.2, zC + 1.45, alu); boxAt(g, 0.26, 0.05, 0.3, alu, sd * (HW + 0.16), 0.7, zC + 1.325);   // Abstuetzung mit Fuss
   }
-  for (const sd of [-1, 1]) fireSign(g, fireLabel("Rescue 5", 90), 0.9, 0.3, sd * (HW + 0.013), 1.3, zC + 1.75, sd);
+  for (const sd of [-1, 1]) fireSign(g, fireLabel("Rescue 5", 90), 0.9, 0.26, sd * (HW + 0.01), 1.1, zC + 1.75, sd);
   boxIn(g, -HW + 0.2, HW - 0.2, 1.3, 3.0, zR, zR + 0.012, shutter);
   const axles = [-3.75, 1.75, 3.25]; for (const z of axles) boxIn(g, -0.95, 0.95, 0.55, 1.35, z - 0.66, z + 0.66, black);
   { const K = polKit(g, { black, chrome: alu, paint: red });   // 2026-11-19: Verbreiterungen, Spritzlappen, Tuerfugen, Griffe, Lichtbalken mit Segmenten, Warnstreifen hinten, geschlossene Radhaeuser bleiben
-    for (const sd of [-1, 1]) { for (const z of [-3.75, 1.75, 3.25]) K.flare(sd, sd * 1.05, z, 0.56); for (const z of [-3.75 + 0.7, 3.25 + 0.75]) sideBox(g, sd * 0.85, sd * 1.25, 0.15, 0.62, z, z + 0.02, M(0x161616, { roughness: 0.95 }));
+    for (const sd of [-1, 1]) { for (const z of [-3.75, 1.75, 3.25]) K.flare(sd, sd * (HW - 0.03), z, 0.54); for (const z of [-3.75 + 0.7, 3.25 + 0.75]) sideBox(g, sd * 0.85, sd * 1.25, 0.15, z < 0 ? 1.02 : 0.97, z, z + 0.02, M(0x161616, { roughness: 0.95 }));
       for (const z of [zF + 1.0]) sideBox(g, sd * HW, sd * (HW + 0.015), 1.0, 3.25, z - 0.012, z + 0.012, black); boxAt(g, 0.04, 0.05, 0.16, alu, sd * (HW + 0.02), 1.9, zF + 0.85);
-      for (const y of [0.75, 1.05]) sideBox(g, sd * (HW - 0.2), sd * (HW + 0.08), y - 0.02, y + 0.02, zF + 0.2, zF + 0.9, alu); }
+      for (const y of [0.75, 1.05]) sideBox(g, sd * (HW - 0.2), sd * (HW + 0.08), y - 0.02, y + 0.02, zF + 0.05, zF + 0.32, alu); }
     const chv = canvasTex(128, 128, (c, W, H) => { c.fillStyle = "#f4f4f2"; c.fillRect(0, 0, W, H); c.fillStyle = "#c8231b"; for (let k = -4; k < 6; k++) { c.beginPath(); c.moveTo(k * 32, H); c.lineTo(k * 32 + 16, H); c.lineTo(k * 32 + 16 + H, 0); c.lineTo(k * 32 + H, 0); c.fill(); } });
-    for (const sd of [-1, 1]) boxIn(g, sd * 0.7 - 0.4, sd * 0.7 + 0.4, 0.95, 1.25, zR, zR + 0.02, M(0xffffff, { map: chv, roughness: 0.5 }));
+    for (const sd of [-1, 1]) boxIn(g, sd * 0.7 - 0.4, sd * 0.7 + 0.4, 0.95, 1.25, zR, zR + 0.02, M(0xffffff, { map: chv, roughness: 0.5 }));   
     for (let q = 0; q < 8; q++) { const x0 = -0.78 + q * 0.195; boxIn(g, x0, x0 + 0.18, 3.52, 3.6, zF + 0.32, zF + 0.53, q < 4 ? bR : bW); } }
   mergeStatic(g);
   const wheels = [];
@@ -988,20 +1014,21 @@ const lightBar = (g, y, z, w, cA, cB) => { boxIn(g, -w / 2, w / 2, y, y + 0.06, 
 function buildTowTruck() {
   const g = new THREE.Group(), HW = 1.2, zF = -3.7, zR = 3.9;
   const paint = M(0xf2b705, { metalness: 0.3, roughness: 0.35 }), black = M(0x141516, { roughness: 0.7 }), chrome = M(0xc8ccd0, { metalness: 0.9, roughness: 0.22 }), steel = M(0x4a4e54, { metalness: 0.6, roughness: 0.4 });
-  const glass = M(0x0b1016, { metalness: 0.7, roughness: 0.06 }), tireM = M(0x121212, { roughness: 0.92 }), rimM = M(0xc8ccd0, { metalness: 0.8, roughness: 0.3 });
+  const glass = Glas(0x0b1016, { metalness: 0.7, roughness: 0.06 }), tireM = M(0x121212, { roughness: 0.92 }), rimM = M(0xc8ccd0, { metalness: 0.8, roughness: 0.3 });
   boxIn(g, -0.5, 0.5, 0.5, 0.78, zF + 0.3, zR - 0.2, black);                                                                   // Rahmen
-  boxIn(g, -HW + 0.1, HW - 0.1, 0.78, 1.55, zF, zF + 1.6, paint); boxIn(g, -HW + 0.12, HW - 0.12, 1.55, 1.62, zF + 0.1, zF + 1.6, paint);   // Haube
+  const RAD = [[-2.2, 0.48], [2.0, 0.48]];   // Radausschnitte (Review 2026-12-24)
+  kastenRad(g, 0, 2 * HW - 0.2, 0.78, 1.25, zF, zF + 1.6, paint, RAD); boxIn(g, -HW + 0.1, HW - 0.1, 1.25, 1.55, zF, zF + 1.6, paint); boxIn(g, -HW + 0.12, HW - 0.12, 1.55, 1.62, zF + 0.1, zF + 1.6, paint);   // Haube
   for (let y = 0.95; y < 1.45; y += 0.1) boxIn(g, -0.62, 0.62, y, y + 0.05, zF - 0.03, zF, chrome);                            // Grill
   boxIn(g, -HW, HW, 0.55, 0.82, zF - 0.18, zF + 0.1, chrome);                                                                   // Stossstange
-  boxIn(g, -HW, HW, 0.78, 2.75, zF + 1.6, zF + 3.4, paint); boxIn(g, -HW + 0.08, HW - 0.08, 1.75, 2.6, zF + 1.58, zF + 1.62, glass);   // Kabine, Frontscheibe
+  kastenRad(g, 0, 2 * HW, 0.78, 1.25, zF + 1.6, zF + 3.4, paint, RAD); boxIn(g, -HW, HW, 1.25, 2.75, zF + 1.6, zF + 3.4, paint); boxIn(g, -HW + 0.08, HW - 0.08, 1.75, 2.6, zF + 1.58, zF + 1.62, glass);   // Kabine, Frontscheibe
   for (const sd of [-1, 1]) { sideBox(g, sd * (HW - 0.02), sd * (HW + 0.02), 1.75, 2.55, zF + 1.75, zF + 3.2, glass);
     boxIn(g, sd * 0.8 - 0.18, sd * 0.8 + 0.18, 1.2, 1.38, zF - 0.03, zF, mat.glow); sideBox(g, sd * (HW + 0.02), sd * (HW + 0.3), 2.0, 2.45, zF + 1.7, zF + 1.78, black);
-    sideBox(g, sd * HW, sd * (HW + 0.01), 0.78, 1.05, zF + 0.1, zR, black);                                                   // schwarze Schuerze
+    kastenRad(g, sd * (HW + 0.004), 0.016, 0.78, 1.08, zF + 1.6, zR, black, RAD); kastenRad(g, sd * (HW - 0.096), 0.016, 0.78, 1.08, zF + 0.1, zF + 1.6, black, RAD);   // schwarze Schuerze, an der schmaleren Haube entsprechend weiter innen
     fireSign(g, fireLabel("Gotham Towing · 24h", 70), 1.55, 0.26, sd * (HW + 0.012), 1.5, zF + 2.5, sd);
     boxIn(g, sd * (HW - 0.3) - 0.15, sd * (HW - 0.3) + 0.15, 1.0, 1.2, zR, zR + 0.02, mat.glowRed); }
   const tow = lightBar(g, 2.75, zF + 2.5, 1.7, 0xff9a10, 0xff9a10);
   // Heck: Pritsche mit Kasten, A-Ausleger mit Seil und Haken, Unterfahrlift
-  boxIn(g, -HW, HW, 0.78, 1.15, zF + 3.45, zR, steel);
+  kastenRad(g, 0, 2 * HW, 0.78, 1.15, zF + 3.45, zR, steel, RAD);
   for (const sd of [-1, 1]) boxIn(g, sd * (HW - 0.05) - 0.05, sd * (HW - 0.05) + 0.05, 1.15, 1.6, zF + 3.45, zR - 1.2, steel);
   const arm = (x0, y0, z0, x1, y1, z1, w, m) => { const d = new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0), o = new THREE.Mesh(new THREE.BoxGeometry(w, w, d.length()), m); o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); o.lookAt(x1, y1, z1); g.add(o); };
   for (const sd of [-1, 1]) arm(sd * 0.7, 1.15, zR - 2.2, sd * 0.15, 3.2, zR - 0.3, 0.16, paint);                                // A-Rahmen
@@ -1011,7 +1038,7 @@ function buildTowTruck() {
   mergeStatic(g);
   // Unterfahrlift (beweglich, hebt beim Abschleppen an): Ausleger, Querholm, zwei Radgabeln (Abstand Spur eines Autos)
   const lift = new THREE.Group(); g.add(lift);
-  boxIn(lift, -0.12, 0.12, 0.45, 0.6, zR - 0.4, zR + 1.0, steel); boxIn(lift, -0.9, 0.9, 0.42, 0.56, zR + 0.85, zR + 1.05, steel);
+  boxIn(lift, -0.12, 0.12, 0.45, 0.6, zR - 0.4, zR + 1.0, steel); boxIn(lift, -1.1, 1.1, 0.42, 0.56, zR + 0.85, zR + 1.06, steel);
   for (const sd of [-1, 1]) { boxIn(lift, sd * 0.8 - 0.04, sd * 0.8 + 0.04, 0.42, 0.52, zR + 1.05, zR + 1.95, steel); boxIn(lift, sd * 1.05 - 0.04, sd * 1.05 + 0.04, 0.42, 0.52, zR + 1.05, zR + 1.95, steel); }
   boxIn(lift, -0.12, 0.12, 0.45, 0.6, zR + 1.0, zR + 1.5, steel);                                                            // Ausleger ausgefahren
   const wheels = [];
@@ -1055,7 +1082,7 @@ function towFollow(T, t) {
 function buildBus() {
   const g = new THREE.Group(), HW = 1.27, zF = -6.0, zR = 6.0, H = 3.05;
   const paint = M(0x1f4f8f, { metalness: 0.3, roughness: 0.35, flatShading: true }), cream = M(0xf0ece0, { roughness: 0.45 }), black = M(0x101113, { roughness: 0.7 }), grey = M(0x8a8e94, { metalness: 0.4, roughness: 0.45 });
-  const glass = M(0x0b1016, { metalness: 0.7, roughness: 0.06 }), tireM = M(0x121212, { roughness: 0.92 }), rimM = M(0xb8bcc2, { metalness: 0.7, roughness: 0.35 }), gummi = M(0x1a1a1a, { roughness: 0.95 }), chrome = M(0xc8ccd0, { metalness: 0.9, roughness: 0.22 });
+  const glass = Glas(0x0b1016, { metalness: 0.7, roughness: 0.06 }), tireM = M(0x121212, { roughness: 0.92 }), rimM = M(0xb8bcc2, { metalness: 0.7, roughness: 0.35 }), gummi = M(0x1a1a1a, { roughness: 0.95 }), chrome = M(0xc8ccd0, { metalness: 0.9, roughness: 0.22 });
   const yb = polArch([[3.6, 0.5], [-2.4, 0.5]], 0.32, 0.1), hw = tabF([[6.0, 1.16], [5.92, 1.25], [5.8, 1.27], [-5.85, 1.27], [-6.0, 1.2]]), yt = tabF([[6.0, 2.85], [5.85, 3.0], [5.6, 3.05], [-5.8, 3.05], [-6.0, 2.95]]);
   const FS = []; for (let f = 6.0; f > -6.0; f -= 0.06) FS.push(+f.toFixed(3)); FS.push(-6.0);
   loftIn(g, FS.map(f => { const b = yb(f), w = hw(f), t = yt(f); return [f, [[0, b], [w - 0.05, b], [w, b + 0.05], [w, t - 0.18], [w - 0.06, t - 0.06], [w - 0.18, t], [0, t]]]; }), paint);
@@ -1067,17 +1094,17 @@ function buildBus() {
     sideBox(g, X, X + sd * 0.012, 1.12, 2.5, sd > 0 ? -4.3 : -5.4, sd > 0 ? -0.75 : 5.6, glass); if (sd > 0) { sideBox(g, X, X + sd * 0.012, 1.12, 2.5, 0.8, 5.6, glass); }
     for (let z = -5.2; z < 5.7; z += 1.45) sideBox(g, X, X + sd * 0.02, 1.1, 2.52, z - 0.05, z + 0.05, black);
     sideBox(g, X, X + sd * 0.016, 2.52, 2.98, -5.75, 5.85, cream); sideBox(g, X, X + sd * 0.02, 1.08, 1.12, -5.75, 5.85, black); sideBox(g, X, X + sd * 0.016, 0.82, 0.95, -5.7, 5.8, cream);
-    sideBox(g, X, X + sd * 0.02, 0.6, 0.7, -5.8, -5.55, M(0xffa020, { emissive: 0x804000 })); }
+    sideBox(g, X, X + sd * 0.03, 0.6, 0.7, -5.84, -5.62, M(0xffa020, { emissive: 0x804000 })); }
   // Tueren rechts: je zwei Fluegel mit Rahmen, Gummi in der Mitte, Griffstangen, Trittlicht
   for (const [z0, z1] of [[-5.55, -4.35], [-0.65, 0.65]]) { const X = HW, zm = (z0 + z1) / 2;
     sideBox(g, X - 0.01, X + 0.02, 0.32, 2.6, z0 - 0.04, z1 + 0.04, black); sideBox(g, X + 0.005, X + 0.022, 0.4, 2.5, z0, z1, glass); sideBox(g, X + 0.02, X + 0.03, 0.4, 2.5, zm - 0.03, zm + 0.03, gummi);
     for (const z of [z0 + 0.12, z1 - 0.12]) sideBox(g, X + 0.02, X + 0.06, 1.0, 1.9, z - 0.015, z + 0.015, chrome); sideBox(g, X + 0.005, X + 0.03, 0.34, 0.37, z0, z1, M(0xfff2c0, { emissive: 0x806020 })); }
   // Liniennummer seitlich, Schrift, Werbeflaeche links
   { const lin = canvasTex(256, 64, (c, W, Hh) => { c.fillStyle = "#111"; c.fillRect(0, 0, W, Hh); c.fillStyle = "#ffb020"; c.font = "bold 46px Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("12", W / 2, Hh / 2 + 2); });
-    fireSign(g, new THREE.MeshBasicMaterial({ map: lin }), 0.5, 0.18, HW + 0.025, 2.38, -3.9, 1); fireSign(g, new THREE.MeshBasicMaterial({ map: lin }), 0.6, 0.2, 0, 2.7, zR + 0.03, 0, 1); }
+    fireSign(g, new THREE.MeshBasicMaterial({ map: lin }), 0.5, 0.18, HW + 0.025, 2.38, -3.9, 1); fireSign(g, new THREE.MeshBasicMaterial({ map: lin }), 0.6, 0.2, 0, 2.7, zR + 0.012, 0, 1); }
   for (const sd of [-1, 1]) fireSign(g, fireLabel("Gotham Transit", 80), 2.0, 0.3, sd * (HW + 0.02), 0.66, sd > 0 ? 3.2 : -1.5, sd);
   { const ad = canvasTex(512, 128, (c, W, Hh) => { const gr = c.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, "#151515"); gr.addColorStop(1, "#3a2a0a"); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.fillStyle = "#e8c547"; c.font = "bold 40px Georgia, serif"; c.textAlign = "center"; c.fillText("GOTHAM ROYAL CASINO", W / 2, 60); c.fillStyle = "#ddd"; c.font = "26px Arial"; c.fillText("Uptown · 24 h geöffnet", W / 2, 104); });
-    fireSign(g, new THREE.MeshBasicMaterial({ map: ad }), 3.6, 0.9, -(HW + 0.02), 1.65, 2.6, -1); }
+    fireSign(g, new THREE.MeshBasicMaterial({ map: ad }), 3.6, 0.9, -(HW + 0.032), 1.65, 2.6, -1); }   // vor den Fensterstreben
   // Front: Scheibe mit Rahmen und Wischern, Zielanzeige, Scheinwerfer im Gehaeuse, Blinker, Stossfaenger, Kennzeichen, Logo
   boxIn(g, -1.12, 1.12, 1.0, 2.5, zF - 0.015, zF + 0.02, glass); boxIn(g, -1.16, 1.16, 2.5, 2.55, zF - 0.02, zF + 0.02, black); boxIn(g, -0.015, 0.015, 1.0, 2.5, zF - 0.03, zF, black);
   for (const sd of [-1, 1]) { const w = boxAt(g, 0.9, 0.03, 0.03, black, sd * 0.5, 1.15, zF - 0.04); w.rotation.z = sd * 0.35; }
@@ -1087,10 +1114,10 @@ function buildBus() {
     boxAt(g, 0.1, 0.1, 0.03, M(0xffa020, { emissive: 0x804000 }), sd * 1.12, 0.66, zF - 0.01); }
   boxIn(g, -1.24, 1.24, 0.25, 0.48, zF - 0.1, zF + 0.1, black); boxAt(g, 0.5, 0.12, 0.02, M(0xeeeeea, { roughness: 0.5 }), 0, 0.37, zF - 0.105); boxAt(g, 0.5, 0.12, 0.02, chrome, 0, 0.88, zF - 0.01);
   // Spiegel an gebogenen Armen (Bus-Spiegel nach vorne)
-  for (const sd of [-1, 1]) { const arm = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.02, 6, 12, Math.PI / 2), black); arm.position.set(sd * (HW + 0.02), 2.25, zF + 0.32); arm.rotation.set(0, sd > 0 ? Math.PI : -Math.PI / 2, 0); g.add(arm);
+  for (const sd of [-1, 1]) { const P = [[HW - 0.05, 2.4, 0.3], [HW + 0.14, 2.5, 0.14], [HW + 0.3, 2.42, 0.0], [HW + 0.32, 2.2, -0.02]].map(([x, y, z]) => [sd * x, y, zF + z]); for (let k = 0; k < 3; k++) stabIn(g, P[k], P[k + 1], 0.02, black);   // Arm von der Dachkante zum Spiegel (hing vorher 28 cm daneben)
     boxAt(g, 0.12, 0.42, 0.18, black, sd * (HW + 0.32), 2.05, zF - 0.02); boxAt(g, 0.1, 0.36, 0.02, M(0x9ab0c0, { metalness: 0.9, roughness: 0.05 }), sd * (HW + 0.32), 2.05, zF + 0.075); }
   // Heck: Motorgitter, Heckscheibe, Leuchten, Stossfaenger, Kennzeichen
-  boxIn(g, -1.05, 1.05, 1.6, 2.5, zR - 0.02, zR + 0.015, glass); boxIn(g, -1.05, 1.05, 0.55, 1.45, zR - 0.01, zR + 0.02, black); for (let y = 0.6; y < 1.42; y += 0.08) boxIn(g, -1.0, 1.0, y, y + 0.03, zR + 0.02, zR + 0.04, grey);
+  boxIn(g, -1.05, 1.05, 1.6, 2.5, zR - 0.02, zR + 0.015, glass); boxIn(g, -1.05, 1.05, 0.55, 1.45, zR - 0.01, zR + 0.02, black); for (let y = 0.6; y < 1.42; y += 0.08) boxIn(g, -0.98, 0.98, y, y + 0.03, zR + 0.02, zR + 0.035, grey);
   for (const sd of [-1, 1]) { boxIn(g, sd * (HW - 0.18) - 0.1, sd * (HW - 0.18) + 0.1, 0.6, 1.4, zR, zR + 0.04, black); boxIn(g, sd * (HW - 0.18) - 0.08, sd * (HW - 0.18) + 0.08, 1.0, 1.35, zR + 0.04, zR + 0.05, mat.glowRed); boxIn(g, sd * (HW - 0.18) - 0.08, sd * (HW - 0.18) + 0.08, 0.68, 0.95, zR + 0.04, zR + 0.05, M(0xffa020, { emissive: 0x804000 })); }
   boxIn(g, -1.24, 1.24, 0.25, 0.48, zR - 0.1, zR + 0.1, black); boxAt(g, 0.5, 0.12, 0.02, M(0xeeeeea, { roughness: 0.5 }), 0, 0.37, zR + 0.105);
   // Dach: Klimaanlage mit Gittern, Akkukasten, Dachluken, Dachband creme
@@ -1098,7 +1125,7 @@ function buildBus() {
   boxIn(g, -0.85, 0.85, H, H + 0.32, 1.5, 4.0, grey); for (const sd of [-1, 1]) for (let z = 1.7; z < 3.9; z += 0.12) boxIn(g, sd * 0.85 - 0.01, sd * 0.85 + 0.01, H + 0.06, H + 0.26, z, z + 0.05, black);
   boxIn(g, -0.75, 0.75, H, H + 0.22, -3.5, -1.8, grey); for (const z of [-3.4, -1.9]) boxIn(g, -0.76, 0.76, H + 0.2, H + 0.23, z, z + 0.04, black);
   for (const z of [-0.6, 0.8]) { boxIn(g, -0.4, 0.4, H, H + 0.06, z - 0.35, z + 0.35, M(0xdcdcd4, { roughness: 0.5 })); boxIn(g, -0.32, 0.32, H + 0.06, H + 0.08, z - 0.27, z + 0.27, glass); }
-  boxIn(g, -0.89, 0.89, 0.42, 1.08, -3.6 - 0.58, -3.6 + 0.58, M(0x0c0d0f, { roughness: 0.9 })); boxIn(g, -0.7, 0.7, 0.42, 1.08, 2.4 - 0.58, 2.4 + 0.58, M(0x0c0d0f, { roughness: 0.9 }));   // geschlossene Radhaeuser
+  boxIn(g, -0.89, 0.89, 0.32, 1.08, -3.6 - 0.6, -3.6 + 0.6, M(0x0c0d0f, { roughness: 0.9 })); boxIn(g, -0.7, 0.7, 0.32, 1.08, 2.4 - 0.6, 2.4 + 0.6, M(0x0c0d0f, { roughness: 0.9 }));   // geschlossene Radhaeuser
   mergeStatic(g);
   const wheels = [];
   for (const sd of [-1, 1]) wheels.push(addWheel(g, sd * 1.05, -3.6, 0.5, 0.3, true, tireM, rimM, 0, 24));
@@ -1118,7 +1145,7 @@ function buildHaulTruck() {
   const g = new THREE.Group(), zF = -6.9, zR = 8.3;   // Mulde ragt hinten ueber das Tandem (Foto)
   const yel = M(0xe8a80c, { metalness: 0.25, roughness: 0.5 }), black = M(0x141516, { roughness: 0.75 }), steel = M(0x55595f, { metalness: 0.5, roughness: 0.5 }), dirt = M(0x7d6a52, { roughness: 0.95 });
   const bodyM = M(0xe8b20e, { metalness: 0.25, roughness: 0.55 }),   // Mulde gelb wie im Foto (Nicolas 2026-11-12)
-    bodyM0 = M(0x8f8a80, { metalness: 0.35, roughness: 0.7 }), glass = M(0x0b1016, { metalness: 0.7, roughness: 0.06 }), tireM = M(0x151515, { roughness: 0.96 }), rimM = M(0xe8a80c, { metalness: 0.3, roughness: 0.5 });
+    bodyM0 = M(0x8f8a80, { metalness: 0.35, roughness: 0.7 }), glass = Glas(0x0b1016, { metalness: 0.7, roughness: 0.06 }), tireM = M(0x151515, { roughness: 0.96 }), rimM = M(0xe8a80c, { metalness: 0.3, roughness: 0.5 });
   const rail = M(0xf2c12e, { roughness: 0.5 });
   // Rahmen und Achsen
   boxIn(g, -1.4, 1.4, 1.9, 3.1, zF + 1.0, zR - 1.6, yel);
@@ -1132,23 +1159,26 @@ function buildHaulTruck() {
   boxIn(g, -4.85, 4.85, 5.55, 5.62, zF + 0.27, zF + 0.35, rail);                                                                // Gelaender vorne
   for (let x = -4.8; x <= 4.81; x += 1.2) boxIn(g, x - 0.04, x + 0.04, 4.55, 5.6, zF + 0.27, zF + 0.35, rail);
   for (let k = 0; k < 11; k++) { const x = 4.4 - k * 0.42, y = 1.2 + k * 0.3; boxIn(g, x - 0.22, x + 0.22, y, y + 0.05, zF - 0.15, zF + 0.45, steel); }   // schraege Treppe vorne
+  for (const z of [zF - 0.15, zF + 0.45]) boxAt(g, 5.7, 0.2, 0.05, steel, 2.24, 2.74, z).rotation.z = -Math.atan2(3.0, 4.2);   // Treppenwangen bis ans Deck (Stufen schwebten; Review 2026-12-24)
   boxIn(g, -1.2, 1.2, 4.55, 5.6, -4.2, -2.4, yel);                                                                             // Motorabdeckung auf dem Deck
   // Fahrerhaus links oben
   boxIn(g, -4.6, -2.3, 4.55, 7.0, zF + 0.9, -3.0, yel);
   boxIn(g, -4.5, -2.4, 5.6, 6.8, zF + 0.88, zF + 0.92, glass); for (const x of [-4.62, -2.28]) sideBox(g, x, x + (x < -3 ? -0.02 : 0.02), 5.6, 6.8, zF + 1.1, -3.3, glass);
   boxIn(g, -4.6, -2.3, 7.0, 7.12, zF + 0.85, -2.95, black);
-  for (const sd of [-1, 1]) { boxIn(g, sd * 3.2 - 0.3, sd * 3.2 + 0.3, 3.7, 4.05, zF - 0.02, zF + 0.02, mat.glow); boxIn(g, sd * 1.4 - 0.3, sd * 1.4 + 0.3, 3.7, 4.05, zF + 0.55, zF + 0.6, mat.glow); }   // Scheinwerfer
-  for (const sd of [-1, 1]) { fireSign(g, fireLabel("Gotham Construction", 70), 3.2, 0.5, sd * 4.87, 4.0, -4.2, sd); }
+  for (const sd of [-1, 1]) { boxIn(g, sd * 3.2 - 0.36, sd * 3.2 + 0.36, 3.64, 4.36, zF + 0.34, zF + 0.6, black); boxIn(g, sd * 3.2 - 0.3, sd * 3.2 + 0.3, 3.7, 4.05, zF + 0.3, zF + 0.34, mat.glow); boxIn(g, sd * 1.4 - 0.3, sd * 1.4 + 0.3, 3.7, 4.05, zF + 0.5, zF + 0.6, mat.glow); }   // Scheinwerfer, die aeusseren im Gehaeuse unter dem Deck
+  for (const sd of [-1, 1]) { boxIn(g, sd * 4.79, sd * 4.85, 3.7, 4.36, -5.95, -2.45, yel); fireSign(g, fireLabel("Gotham Construction", 70), 3.2, 0.5, sd * 4.865, 4.02, -4.2, sd); }   // Schrift auf der Deckschuerze
   const lb = lightBar(g, 7.12, -4.3, 1.6, 0xff9a10, 0xff9a10);
   for (const sd of [-1, 1]) boxIn(g, sd * 4.0 - 0.4, sd * 4.0 + 0.4, 2.3, 2.7, zR - 0.3, zR - 0.25, mat.glowRed);              // Rueckleuchten
+  boxIn(g, -4.4, 4.4, 2.32, 2.68, zR - 0.55, zR - 0.3, steel); for (const sd of [-1, 1]) { boxIn(g, sd * 1.2 - 0.16, sd * 1.2 + 0.16, 2.3, 2.7, zR - 1.7, zR - 0.5, steel);   // Hecktraeger fuer die Leuchten
+    boxIn(g, sd * 1.15 - 0.2, sd * 1.15 + 0.2, 3.1, 4.4, zR - 1.75, zR - 1.05, yel); boxIn(g, sd * 1.15 - 0.2, sd * 1.15 + 0.2, 3.1, 4.14, -2.3, -1.8, yel); }   // Kipplager und Auflage der Mulde
   // Radhaeuser (Regel): dunkle Waende hinter den Raedern
   for (const z of [-4.1, 1.7, 5.4]) for (const sd of [-1, 1]) sideBox(g, sd * 1.5, sd * 1.85, 1.6, 4.3, z - 2.0, z + 2.0, black);
   mergeStatic(g);
   // Mulde (dreht hinten um den Kipppunkt): Boden steigt nach vorne an, hohe Seitenwaende, Schutzdach ueber Fahrerhaus und Deck
-  const dump = new THREE.Group(); dump.position.set(0, 3.7, zR - 1.4); g.add(dump);
+  const dump = new THREE.Group(); dump.position.set(0, 3.7 + 0.75, zR - 1.4); g.add(dump);   // 0,75 m hoeher: die Raeder (Oberkante 4,0 m) ragten 30-60 cm in die Mulde (Review 2026-12-24)
   const D = (x0, x1, y0, y1, z0, z1, m) => boxIn(dump, x0, x1, y0 - 3.7, y1 - 3.7, z0 - (zR - 1.4), z1 - (zR - 1.4), m);
   D(-4.0, 4.0, 3.4, 3.7, -2.6, zR - 0.4, bodyM);                                                                               // Boden
-  for (const sd of [-1, 1]) { D(sd * 4.0 - 0.15, sd * 4.0 + 0.15, 3.4, 6.5, -2.6, zR - 0.2, bodyM); D(sd * 4.6 - 0.45, sd * 4.6 + 0.15, 6.2, 6.55, -2.6, zR - 0.2, bodyM);   // Seitenwaende, Oberkante breit
+  for (const sd of [-1, 1]) { D(sd * 4.0 - 0.15, sd * 4.0 + 0.15, 3.4, 6.5, -2.6, zR - 0.2, bodyM); D(sd * 4.15, sd * 4.75, 6.2, 6.55, -2.6, zR - 0.2, bodyM);   // Seitenwaende, Oberkante breit
     for (let z = -1.6; z < zR - 0.6; z += 1.6) D(sd * 4.15, sd * 4.35, 3.6, 6.4, z - 0.1, z + 0.1, steel); }                  // Rippen aussen
   D(-4.0, 4.0, 3.4, 7.2, -2.8, -2.5, bodyM);                                                                                    // Stirnwand
   D(-4.8, 4.8, 7.0, 7.3, zF + 0.1, -2.5, bodyM);                                                                                // Schutzdach
@@ -1158,7 +1188,7 @@ function buildHaulTruck() {
       const z = -2.0 + rr() * (zR - 2.6), hz = 1 - Math.abs(z - (zR - 4.2)) / 6; geo.translate((rr() - 0.5) * 6.6, 3.8 + rr() * (1.6 + 1.6 * hz) + s * 0.4 - 3.7, z - (zR - 1.4)); parts.push(geo); }
     for (const p of parts) for (const k of Object.keys(p.attributes)) if (!["position", "normal"].includes(k)) p.deleteAttribute(k);
     dump.add(new THREE.Mesh(mergeGeometries(parts, false), rock)); }
-  dump.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  mergeStatic(dump);
   // Raeder: vorne einzeln, hinten Zwillinge, 4 m Durchmesser
   const wheels = [];
   // sechs grosse Einzelreifen (Foto): vorne eine Achse, hinten Tandem
@@ -1167,7 +1197,7 @@ function buildHaulTruck() {
   return { g, wheels, beacon: lb, dump };
 }
 const SPEC_HAUL = { name: "Gotham Construction", wheels: [[-3.3, -4.1], [3.3, -4.1], [-3.3, 3.55], [3.3, 3.55]], wb: 7.65, track: 6.6, pts: [-3.6, -1.0, 2.0, 4.8], R: 3.4, circR: 3.4, enter: 9,   // vorderer Kreis endet hinter dem Stossfaenger (sonst blockiert er vor dem Schieben)
-  maxN: 15, maxF: 17.8, acc: 2.2, steer: 0.55, jump: false, grade: 25, camD: 28, camH: 5, seat: [-3.45, 6.0, -4.6], bodyH: 7.3, bike: false, brake: 10,
+  maxN: 15, maxF: 17.8, acc: 2.2, steer: 0.55, jump: false, grade: 25, camD: 28, camH: 5, seat: [-3.45, 6.0, -4.6], bodyH: 8, bike: false, brake: 10,
   push: { z: -7.25, w: 4.4 },                                                                                                      // Stossfaenger (lokal) und halbe Breite: schiebt Fahrzeuge
   dump: true,
   exits: [[-6.2, -4.5], [6.2, -4.5], [-6.2, 1.0], [6.2, 1.0], [0, -9.5], [0, 10]],
@@ -1183,7 +1213,7 @@ function buildTank(col = 0x4d5a36) {
   const g = new THREE.Group();
   const paint = M(col, { roughness: 0.8, metalness: 0.2, flatShading: true }), dark = M(0x2a2e24, { roughness: 0.85, flatShading: true }), track = M(0x232323, { roughness: 0.9, metalness: 0.4, flatShading: true });
   const steel = M(0x5a5f63, { metalness: 0.6, roughness: 0.5, flatShading: true }), rubber = M(0x161616, { roughness: 0.95 }), tireM = M(0x161616, { roughness: 0.9 }), rimM = M(0x4a5532, { roughness: 0.7, metalness: 0.2 });
-  const paint2 = M(new THREE.Color(col).multiplyScalar(0.82).getHex(), { roughness: 0.85, metalness: 0.15, flatShading: true }), canvasM = M(0x5b5a3e, { roughness: 1 }), glassM = M(0x10161c, { metalness: 0.7, roughness: 0.1 });
+  const paint2 = M(new THREE.Color(col).multiplyScalar(0.82).getHex(), { roughness: 0.85, metalness: 0.15, flatShading: true }), canvasM = M(0x5b5a3e, { roughness: 1 }), glassM = Glas(0x10161c, { metalness: 0.7, roughness: 0.1 });
   prismIn(g, [[3.4, 0.7], [3.0, 1.35], [-2.9, 1.45], [-3.3, 1.2], [-3.3, 0.6], [-2.9, 0.45], [2.9, 0.45]], 2.3, paint);     // Wanne
   prismIn(g, [[3.38, 0.72], [3.02, 1.3], [2.98, 1.3], [3.34, 0.72]], 2.32, paint2);                                       // Schweissnaht Bugplatte
   // Kette: Glieder entlang einer Schleife (unten gerade, hinten um das Leitrad, oben gerade auf den Stuetzrollen, vorne um das Treibrad)
@@ -1257,7 +1287,7 @@ function buildTank(col = 0x4d5a36) {
   for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) { const w = addWheel(g, sd * 1.4, -2.0 + k * 0.8, 0.36, 0.48, false, tireM, rimM, 0, 16), F = new THREE.Group(); F.position.x = sd * 0.25; w.spin.add(F);
     F.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.04, 12).rotateZ(Math.PI / 2), dark));
     for (let b = 0; b < 6; b++) { const a = b / 6 * Math.PI * 2, bo = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.05, 6).rotateZ(Math.PI / 2), steel); bo.position.set(0, Math.cos(a) * 0.17, Math.sin(a) * 0.17); F.add(bo); }
-    wheels.push(w); }
+    radBuendeln(w.spin); wheels.push(w); }
   // Rohr darf nie in die Wanne (Nicolas 2026-11-11): tiefster Rohrwinkel je Turmdrehung (1-Grad-Schritte), aus der Oberkante der Wanne
   // (Deck, Bug-Schraege, Motordeck, Scheinwerferkaesten, Kettenbleche) und Punkten entlang des Rohrs (Radius 0,15 + 3 cm Luft)
   const top = (x, z) => {                                                  // Oberkante der Wanne an (x, z), lokal, -1 = nichts
@@ -1324,7 +1354,7 @@ const tabF = T => f => { if (f >= T[0][0]) return T[0][1]; for (let i = 1; i < T
 // hoher Chromgrill, geteilte Scheinwerfer (schmales Tagfahrlicht oben), Kuehlerfigur stilisiert, Chromlinie unter den Fenstern. Profil nach Seitenfoto: Gurtlinie bis 1,22 m, Fastback bis ans Heck. Ca. 5,2 x 2,0 x 1,56 m
 function buildSpectre(col = 0xd2aa3c) {
   const g = new THREE.Group();
-  const paint = M(col, { metalness: 0.35, roughness: 0.3, flatShading: true }), black = M(0x0b0c0e, { metalness: 0.6, roughness: 0.18, flatShading: true }), glass = M(0x070a0f, { metalness: 0.7, roughness: 0.06, flatShading: true });
+  const paint = M(col, { metalness: 0.35, roughness: 0.3, flatShading: true }), black = M(0x0b0c0e, { metalness: 0.6, roughness: 0.18, flatShading: true }), glass = Glas(0x070a0f, { metalness: 0.7, roughness: 0.06, flatShading: true });
   const chrome = M(0xdfe2e6, { metalness: 0.95, roughness: 0.15 }), dark = M(0x111214, { roughness: 0.6, flatShading: true }), tireM = M(0x101010, { roughness: 0.92 }), rimM = M(0xb9bdc3, { metalness: 0.9, roughness: 0.2 }), silver = M(0xb4b9bf, { metalness: 0.3, roughness: 0.3 }), R = 0.45;
   const W = [[1.72, R], [-1.6, R]], arch = f => { let y = 0.16; for (const [c, r] of W) { const d = Math.abs(f - c), RR = r + 0.1; if (d < RR + 0.05) y = Math.max(y, 0.16 + (2 * r + 0.06 - 0.16) * Math.sqrt(Math.max(0, 1 - (d / (RR + 0.05)) ** 2))); } return y; };   // runde Radlaeufe
   const hwT = tabF([[2.6, 0.7], [2.44, 0.87], [2.1, 0.96], [1.7, 1.0], [0.9, 0.99], [0, 0.98], [-0.9, 1.0], [-1.6, 1.03], [-2.2, 1.0], [-2.55, 0.95], [-2.74, 0.84]]), RF0 = -2.5, RD = 0.3, W0 = hwT(RF0);
@@ -1350,7 +1380,7 @@ function buildSpectre(col = 0xd2aa3c) {
   loftIn(g, rf, black);                                                                                                        // Dach schwarz
   for (const sd of [-1, 1]) {
     const x = sd * (hw(0) - 0.01);
-    sideBox(g, x, x + sd * 0.025, 1.04, 1.07, -0.78, -0.42, chrome);                                                       // Tuergriff
+    { const hs = hw(0.6), ye = yT(0.6) - 0.03, ys = Math.max(0.25, Math.min(ye - 0.14, 0.62)), xg = hs - 0.12 * (1.055 - ys) / (ye - ys); sideBox(g, sd * (xg - 0.012), sd * (xg + 0.022), 1.04, 1.07, -0.78, -0.42, chrome); }   // Tuergriff auf der eingezogenen Flanke (schwebte 7 cm davor; Review 2026-12-24)
     sideBox(g, sd * 0.78, sd * 0.84, 1.22, 1.25, -0.72, 1.3, chrome);                                    // Chromlinie unter den Fenstern
     sideBox(g, sd * 0.8, sd * 0.98, 1.19, 1.23, -0.74, -0.68, paint); sideBox(g, sd * 0.94, sd * 1.12, 1.2, 1.33, -0.74, -0.6, paint);   // Spiegel: Arm auf der Gurtlinie, Gehaeuse aussen                                                     // Spiegel
     nose(sd * 0.48, sd * 0.8, 0.925, 0.945, 0.012, mat.glow);                                                                // Tagfahrlicht: schmaler Strich, folgt der Rundung
@@ -1389,7 +1419,7 @@ function buildSpectre(col = 0xd2aa3c) {
     F.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.63, R * 0.63, 0.012, 32).rotateZ(Math.PI / 2), faceM));
     for (let k = 0; k < 7; k++) { const sh = new THREE.Shape(); sh.moveTo(0.06, -0.02); sh.lineTo(R * 0.6, -0.05); sh.lineTo(R * 0.6, 0.06); sh.lineTo(0.06, 0.03); sh.closePath();
       const b = new THREE.Mesh(new THREE.ShapeGeometry(sh), bladeM); b.rotation.y = sx * Math.PI / 2; const piv = new THREE.Group(); piv.rotation.x = k / 7 * Math.PI * 2; piv.position.x = sx * 0.008; piv.add(b); b.rotation.z = 0.25; F.add(piv); }
-    F.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 20).rotateZ(Math.PI / 2), faceM)); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.008, 6, 24).rotateY(Math.PI / 2), bladeM); ring.position.x = sx * 0.016; F.add(ring); }
+    F.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 20).rotateZ(Math.PI / 2), faceM)); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.008, 6, 24).rotateY(Math.PI / 2), bladeM); ring.position.x = sx * 0.016; F.add(ring); radBuendeln(w.spin); }
   return { g, wheels };
 }
 const SPEC_SPECTRE = { name: "Rolls-Royce Spectre", wheels: [[-0.9, -1.72], [0.9, -1.72], [-0.9, 1.6], [0.9, 1.6]], wb: 3.32, track: 1.8, pts: [-1.85, 0, 1.85], R: 1.05, circR: 1.0, enter: 3.8,
@@ -1439,7 +1469,8 @@ function addVehicle(spec, built, x, z, y, h, label = spec.name, color = 0x16181b
   built.g.userData.dynamic = true; built.g.userData.noLift = true; scene.add(built.g);
   const C = { spec, g: built.g, wheels: built.wheels, jetM: built.jetM || null, flame: built.flame || null, beacon: built.beacon || null, monitor: built.monitor || null, dumpG: built.dump || null, towed: null, towBy: null, turret: built.turret || null, gun: built.gun || null, gunMin: built.gunMin || null, wheelGlow: built.wheelGlow || null, folds: built.folds || null, glowM: built.glowM || null, fold: 0, elev: 0, x, z, y, h, v: 0, vy: 0, air: false, wet: false, on: false, view: 0, steer: 0, jet: 0, lean: 0,
     pitch: 0, roll: 0, circ: null, safe: null, safeT: 0, msgT: 0, settled: false, spun: false, home: { x, z, y, h }, idx: VEH.length, label, color };
-  C.leave = () => { if (C.on) { C.on = false; C.v = 0; speedEl.hidden = true; engineStop(); } };
+  C.leave = () => { if (C.on) { C.on = false; C.v = 0; scheibenAus(C, false); speedEl.hidden = true; engineStop(); if (C.slip) { C.h += C.slip; C.slip = 0; }   // aus dem Drift: steht so, wie man es sieht
+    if (C.flying) Object.assign(C, { flying: false, hoverWant: false, fold: 0, lowT: 0, roll: 0, pitch: 0, settled: false }); } };   // DeLorean im Flug verlassen: Raeder unten, sinkt auf den Boden
   C.lazy = lazy; VEH.push(C); return C;
 }
 // Modell eines spaet gebauten Fahrzeugs jetzt bauen und die leere Gruppe ersetzen (Lage, Drehung, Sichtbarkeit bleiben)
@@ -1596,7 +1627,7 @@ function wasserZoomStep(dt) { WZOOM.z += (WZOOM.t - WZOOM.z) * Math.min(1, dt * 
 function buildDelorean() {
   const brushed = canvasTex(256, 64, (c, w, h) => { c.fillStyle = "#b9bdc0"; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const y = Math.random() * h, l = 20 + Math.random() * 80, k = Math.random(); c.fillStyle = k < 0.5 ? "#c9cdd0" : "#a9adb0"; c.fillRect(Math.random() * w, y, l, 1); } });
   const paint = new THREE.MeshStandardMaterial({ map: brushed, color: 0xd0d3d5, metalness: 0.75, roughness: 0.38, flatShading: true });
-  const glass = M(0x0f151b, { metalness: 0.6, roughness: 0.08 }), dark = M(0x1a1b1d, { roughness: 0.7 }), black = M(0x0c0c0d, { roughness: 0.6 });
+  const glass = Glas(0x0f151b, { metalness: 0.6, roughness: 0.08 }), dark = M(0x1a1b1d, { roughness: 0.7 }), black = M(0x0c0c0d, { roughness: 0.6 });
   const chrome = M(0xc8ccd0, { metalness: 0.9, roughness: 0.25 }), tireM = M(0x121212, { roughness: 0.92 }), rimM = M(0xc4c6c8, { metalness: 0.8, roughness: 0.3 });
   const amber = M(0xff9a20, { emissive: 0x6a3600 }), red = M(0x9a1010, { emissive: 0x5a0000 }), white = M(0xf0f0ec, { roughness: 0.5 }), grey = M(0x8a8f94, { metalness: 0.5, roughness: 0.5 });
   const D = { fF: 2.1, fR: -2.1, r: 0.32, wf: [1.17, -1.24], ys: 0.56, track: 1.6, tw: 0.24, fw: 0.72, fr: -1.62, ws: 0.2, rs: -0.78, flat: true, clip: true, archL: 0.07, archH: 0.035,   // Radlaeufe enger am Reifen (Nicolas 2026-11-12: waren zu gross)
@@ -1609,7 +1640,7 @@ function buildDelorean() {
     k.skin(sd, -2.06, 2.06, 0.26, 0.4, k.bodyX, black, 0.004, 60, 2);                                                   // schwarzes Band unten
     for (const f of [0.62, -0.7]) k.skin(sd, f, f - 0.012, f => k.arch(f) + 0.03, f => k.yT(f) - 0.02, k.bodyX, black, 0.008, 1, 6);   // Tuerfugen (Fluegeltuer)
     k.skin(sd, -0.45, -0.62, 0.74, 0.77, k.bodyX, black, 0.012, 2, 1);                                                   // Tuergriff
-    sideBox(g, sd * (k.hw(0.55) - 0.05), sd * (k.hw(0.55) + 0.12), 0.86, 0.9, -0.62, -0.52, black); sideBox(g, sd * (k.hw(0.55) + 0.06), sd * (k.hw(0.55) + 0.2), 0.84, 0.98, -0.66, -0.5, black);   // Spiegel
+    sideBox(g, sd * (k.hw(0.55) - 0.13), sd * (k.hw(0.55) + 0.12), k.yT(0.55) - 0.03, k.yT(0.55) + 0.025, -0.62, -0.52, black); sideBox(g, sd * (k.hw(0.55) + 0.06), sd * (k.hw(0.55) + 0.2), 0.84, 0.98, -0.66, -0.5, black);   // Spiegel
     for (const [xa, xb] of [[0.42, 0.62], [0.64, 0.84]]) k.face(1, sd * xa, sd * xb, 0.47, 0.57, 0.012, mat.glow);    // Doppelscheinwerfer eckig
     k.face(1, sd * 0.5, sd * 0.84, 0.3, 0.36, 0.014, amber);                                                            // Blinker im Stossfaenger
     k.face(-1, sd * 0.2, sd * 0.84, 0.5, 0.72, 0.012, black); for (let y = 0.53; y < 0.71; y += 0.045) k.face(-1, sd * 0.24, sd * 0.8, y, y + 0.02, 0.02, red);   // Lamellen-Rueckleuchten
@@ -1666,7 +1697,7 @@ function buildDelorean() {
   for (const [x, z, f, r] of [[-0.79, -1.17, true, 0.31], [0.79, -1.17, true, 0.31], [-0.8, 1.24, false, 0.33], [0.8, 1.24, false, 0.33]]) {
     const w = addWheel(g, x, z, r, 0.24, f, tireM, rimM, 0, 24), fg = new THREE.Group(); fg.position.copy(w.piv.position); g.add(fg); w.piv.position.set(0, 0, 0); fg.add(w.piv);
     const disc = new THREE.Mesh(new THREE.CircleGeometry(r * 0.92, 24).rotateY(Math.PI / 2), glowM); disc.position.set(Math.sign(x) * 0.15, 0, 0); fg.add(disc);   // Aussenseite: eingeklappt unten
-    sedanCap(w, 0.24, 0xc4c6c8, 0x2a2c30, 10); wheels.push(w); folds.push({ g: fg, sd: Math.sign(x), y0: fg.position.y }); }
+    sedanCap(w, 0.24, 0xc4c6c8, 0x2a2c30, 10, Math.sign(x)); wheels.push(w); folds.push({ g: fg, sd: Math.sign(x), y0: fg.position.y }); }
   return { g, wheels, folds, glowM };
 }
 const SPEC_DELOREAN = { name: "DeLorean (Zeitmaschine)", wheels: [[-0.79, -1.17], [0.79, -1.17], [-0.8, 1.24], [0.8, 1.24]], wb: 2.41, track: 1.6, pts: [-1.4, 0, 1.4], R: 0.98, circR: 0.93, enter: 3.6,
@@ -1682,7 +1713,7 @@ const SPEC_DELOREAN = { name: "DeLorean (Zeitmaschine)", wheels: [[-0.79, -1.17]
 function buildTerzo() {
   const g = new THREE.Group();
   const paint = M(0x5a5e63, { metalness: 0.45, roughness: 0.5, flatShading: true }), carbon = M(0x1b1d20, { metalness: 0.3, roughness: 0.5, flatShading: true }), copper = M(0xc8642a, { metalness: 0.6, roughness: 0.35 });
-  const glass = M(0x06080b, { metalness: 0.75, roughness: 0.05, flatShading: true }), red = new THREE.MeshBasicMaterial({ color: 0xff2a1a }), white = new THREE.MeshBasicMaterial({ color: 0xf2f6ff }), redM = M(0xb3121a, { metalness: 0.4, roughness: 0.35, flatShading: true });
+  const glass = Glas(0x06080b, { metalness: 0.75, roughness: 0.05, flatShading: true }), red = new THREE.MeshBasicMaterial({ color: 0xff2a1a }), white = new THREE.MeshBasicMaterial({ color: 0xf2f6ff }), redM = M(0xb3121a, { metalness: 0.4, roughness: 0.35, flatShading: true });
   const tireM = M(0x101010, { roughness: 0.92 }), rimM = M(0x17181b, { metalness: 0.8, roughness: 0.3 });
   const tab = tabF, R = [[1.45, 0.36], [-1.45, 0.38]];
   const arch = f => { let y = 0.13; for (const [c, r] of R) { const RR = r + 0.12, d = Math.abs(f - c); if (d < RR + 0.06) y = Math.max(y, 0.13 + (2 * r + 0.07 - 0.13) * Math.min(1, (RR + 0.06 - d) / 0.2)); } return y; };
@@ -1741,9 +1772,9 @@ function buildTerzo() {
   for (const w of wheels) { const tw = w.front ? 0.3 : 0.36, sx = Math.sign(w.piv.position.x), r = w.r, F = new THREE.Group(); F.position.x = sx * (tw / 2 + 0.012); w.spin.add(F);
     F.add(new THREE.Mesh(new THREE.CircleGeometry(r * 0.8, 40).rotateY(sx * Math.PI / 2), wheelGlow));                    // leuchtender Lamellen-Ring
     for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, sp = new THREE.Mesh(new THREE.BoxGeometry(0.02, r * 0.66, r * 0.12), spokeM); sp.position.set(sx * 0.006, Math.cos(a) * r * 0.33, Math.sin(a) * r * 0.33); sp.rotation.x = a + 0.12; F.add(sp); }
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.16, r * 0.16, 0.03, 16).rotateZ(Math.PI / 2), spokeM); hub.position.x = sx * 0.01; F.add(hub); }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.16, r * 0.16, 0.03, 16).rotateZ(Math.PI / 2), spokeM); hub.position.x = sx * 0.01; F.add(hub); radBuendeln(w.spin); }
   // Radhaeuser (Regel): dunkle Wand hinter jedem Rad
-  const wellM = M(0x0c0d0f, { roughness: 0.9 }); boxIn(g, -0.68, 0.68, 0.15, 2 * 0.38 + 0.06, 1.45 - 0.38 - 0.14, 1.45 + 0.38 + 0.14, wellM);
+  const wellM = M(0x0c0d0f, { roughness: 0.9 }); boxIn(g, -0.68, 0.68, 0.15, 2 * 0.38 - 0.01, 1.45 - 0.38 - 0.14, 1.45 + 0.38 + 0.14, wellM);   // Oberkante unter der Haube (0,77 m; ragte 5 cm heraus)
   for (const sd of [-1, 1]) boxIn(g, Math.min(sd * 0.56, sd * 0.68), Math.max(sd * 0.56, sd * 0.68), 0.15, 0.56, -1.45 - 0.5, -1.45 + 0.5, wellM);   // vorne nur schmale Wand innen neben dem Rad (vorher ragte ein Kasten ueber die flache Nase)
   return { g, wheels, wheelGlow };
 }
@@ -1762,7 +1793,7 @@ const SPEC_TERZO = { name: "Lamborghini Terzo Millennio", wheels: [[-0.86, -1.45
 function buildGeldtransporter() {
   const g = new THREE.Group(), zF = -3.3, zR = 3.5, HW = 1.22;
   const paint = M(0x22324a, { metalness: 0.55, roughness: 0.3, flatShading: true }), steel = M(0x3a4048, { metalness: 0.75, roughness: 0.35 }), black = M(0x111214, { roughness: 0.7 }), gold = M(0xd4a640, { metalness: 0.9, roughness: 0.3 });
-  const glass = M(0x0b1016, { metalness: 0.7, roughness: 0.06 }), chrome = M(0xc8ccd0, { metalness: 0.9, roughness: 0.22 }), tireM = M(0x121212, { roughness: 0.92 }), rimM = M(0x3a3e44, { metalness: 0.7, roughness: 0.35 }), gummi = M(0x161616, { roughness: 0.95 });
+  const glass = Glas(0x0b1016, { metalness: 0.7, roughness: 0.06 }), chrome = M(0xc8ccd0, { metalness: 0.9, roughness: 0.22 }), tireM = M(0x121212, { roughness: 0.92 }), rimM = M(0x3a3e44, { metalness: 0.7, roughness: 0.35 }), gummi = M(0x161616, { roughness: 0.95 });
   const K = polKit(g, { black, chrome, paint });
   // Haube und Kabine
   const ybV = polArch([[2.0, 0.46]], 0.45, 0.12), ytV = tabF([[3.3, 1.08], [3.22, 1.38], [3.1, 1.5], [2.05, 1.58], [2.0, 1.62], [1.55, 2.45], [1.45, 2.55], [0.4, 2.6]]), hwV = tabF([[3.3, 1.0], [3.2, 1.1], [3.0, 1.14], [0.4, 1.14]]);
@@ -1778,20 +1809,20 @@ function buildGeldtransporter() {
     const o = boxAt(g, 2.0, 0.08, 0.08, steel, 0, 2.47, -1.56); }
   // Grill mit Rahmen, Scheinwerfer, Stossfaenger, Rammschutz, Kennzeichen
   boxIn(g, -0.62, 0.62, 0.7, 1.32, zF - 0.02, zF + 0.02, black); for (let y = 0.76; y < 1.28; y += 0.08) boxIn(g, -0.58, 0.58, y, y + 0.04, zF - 0.035, zF, steel); boxIn(g, -0.65, 0.65, 1.3, 1.34, zF - 0.04, zF + 0.01, chrome); boxIn(g, -0.65, 0.65, 0.68, 0.72, zF - 0.04, zF + 0.01, chrome);
-  for (const sd of [-1, 1]) K.lampe(sd * 0.83, 1.12, zF + 0.06, 0.24, 0.15);
+  for (const sd of [-1, 1]) K.lampe(sd * 0.83, 1.12, zF + 0.025, 0.24, 0.15);
   boxIn(g, -1.14, 1.14, 0.42, 0.68, zF - 0.14, zF + 0.1, black); K.rammschutz(zF - 0.12, 0.42, 1.32, 1.7); boxAt(g, 0.5, 0.12, 0.02, M(0xeeeeea, { roughness: 0.5 }), 0, 0.82, zF - 0.37);
   // Kabine seitlich: Fenster mit Gitter, Tuerfugen, Griff, Trittstufen, Spiegel, Tank, Verbreiterungen
   for (const sd of [-1, 1]) { const X = sd * 1.14;
     sideBox(g, X - sd * 0.1, X + sd * 0.005, 1.72, 2.3, -1.45, -0.6, glass); for (let z = -1.4; z < -0.62; z += 0.11) sideBox(g, X, X + sd * 0.03, 1.72, 2.3, z, z + 0.025, steel); sideBox(g, X, X + sd * 0.035, 1.68, 1.72, -1.5, -0.55, steel); sideBox(g, X, X + sd * 0.035, 2.3, 2.34, -1.5, -0.55, steel);
     for (const z of [-1.55, -0.45]) sideBox(g, X, X + sd * 0.015, 0.8, 2.45, z - 0.012, z + 0.012, black); boxAt(g, 0.04, 0.05, 0.18, chrome, X + sd * 0.02, 1.5, -0.62);
     for (const y of [0.45, 0.75]) sideBox(g, X - sd * 0.25, X + sd * 0.1, y - 0.02, y + 0.02, -1.45, -0.6, steel);
-    K.spiegel(sd, X, 2.15, -1.6); K.flare(sd, sd * 1.06, -2.0, 0.46);
+    K.spiegel(sd, X - sd * 0.07, 2.15, -1.6); K.flare(sd, sd * 1.06, -2.0, 0.46);
     for (const sd2 of [1]) sideBox(g, sd * 0.85, sd * 1.12, 0.12, 0.5, -1.45 - 0.02, -1.45, gummi); }
-  boxIn(g, -1.05, -0.6, 0.48, 0.85, -0.35, 0.35, steel); for (const z of [-0.2, 0.2]) boxIn(g, -1.07, -0.6, 0.47, 0.5, z - 0.02, z + 0.02, black);   // Tank
+  boxIn(g, -1.16, -0.7, 0.2, 0.5, -0.3, 0.4, steel); for (const z of [-0.14, 0.24]) boxIn(g, -1.18, -0.69, 0.185, 0.5, z - 0.02, z + 0.02, black);   // Tank unter dem Kasten (steckte unsichtbar darin)
   // Kasten: goldenes Band, Schrift, Seitentuer rechts (schwer), Schiessscharten, Nietreihen, Verbreiterungen
   for (const sd of [-1, 1]) { const X = sd * HW;
-    sideBox(g, X, X + sd * 0.015, 1.6, 1.74, -0.35, zR - 0.05, gold); sideBox(g, sd * 1.14, sd * 1.155, 1.6, 1.74, -1.5, -0.42, gold);
-    fireSign(g, fireLabel("GOTHAM SECURE · Geldtransport", 72), 3.2, 0.36, X + sd * 0.02, 2.25, 1.75, sd);
+    sideBox(g, X, X + sd * 0.015, 1.6, 1.74, -0.35, zR - 0.05, gold); sideBox(g, sd * 1.14, sd * 1.162, 1.6, 1.74, -1.5, -0.42, gold);
+    fireSign(g, fireLabel("GOTHAM SECURE · Geldtransport", 72), 3.2, 0.36, X + sd * (sd > 0 ? 0.036 : 0.015), 2.25, 1.75, sd);   // rechts vor der Seitentuer (lag in deren Ebene)
     for (const z of [0.25, 2.9]) { milCylG(g, 0.09, 0.1, 0.06, steel, X + sd * 0.03, 1.32, z); milCylG(g, 0.035, 0.035, 0.07, black, X + sd * 0.05, 1.32, z); }
     for (const y of [0.78, 2.72]) for (let z = -0.3; z < zR - 0.1; z += 0.32) milCylG(g, 0.018, 0.018, 0.02, steel, X + sd * 0.012, y, z);
     K.flare(sd, sd * 1.12, 1.9, 0.46); sideBox(g, sd * 0.85, sd * 1.2, 0.12, 0.5, 2.55, 2.57, gummi); }
@@ -1810,7 +1841,7 @@ function buildGeldtransporter() {
   milCylG(g, 0.32, 0.34, 0.06, steel, 0, 3.0, 1.8, "y"); boxAt(g, 0.12, 0.05, 0.08, chrome, 0.26, 3.05, 1.8);
   for (const [x, z] of [[-1.0, -0.3], [1.0, -0.3], [-1.0, 3.35], [1.0, 3.35]]) { meshIn(g, new THREE.SphereGeometry(0.07, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), black, x, 2.99, z); }
   for (const [x, z, h] of [[0.7, 2.8, 0.7], [-0.7, 0.2, 0.45]]) meshIn(g, new THREE.CylinderGeometry(0.005, 0.009, h, 4), black, x, 2.99 + h / 2, z);
-  const warn = lightBar(g, 2.6, -1.1, 1.5, 0xff9a10, 0xff9a10);
+  const warn = lightBar(g, 2.55, -1.1, 1.5, 0xff9a10, 0xff9a10);
   boxIn(g, -0.82, 0.82, 0.45, 1.02, -2.0 - 0.56, -2.0 + 0.56, M(0x0c0d0f, { roughness: 0.9 })); boxIn(g, -0.68, 0.68, 0.45, 1.02, 1.9 - 0.56, 1.9 + 0.56, M(0x0c0d0f, { roughness: 0.9 }));   // geschlossene Radhaeuser
   mergeStatic(g);
   const wheels = [];
@@ -1850,7 +1881,7 @@ function polKit(g, o) { const { black, chrome, paint } = o;
 function buildPolizeiVan() {
   const g = new THREE.Group(), zF = -2.95, zR = 2.95;
   const paint = M(0x141c2e, { metalness: 0.45, roughness: 0.32, flatShading: true }), white = M(0xeef0f2, { roughness: 0.4 }), black = M(0x0c0d0e, { roughness: 0.7 }), chrome = M(0xc8ccd0, { metalness: 0.9, roughness: 0.22 });
-  const glass = M(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0x2a2c30, { metalness: 0.6, roughness: 0.4 }), stahl = M(0x6a6f74, { metalness: 0.6, roughness: 0.4 });
+  const glass = Glas(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), tireM = M(0x111111, { roughness: 0.92 }), rimM = M(0x2a2c30, { metalness: 0.6, roughness: 0.4 }), stahl = M(0x6a6f74, { metalness: 0.6, roughness: 0.4 });
   const K = polKit(g, { black, chrome, paint }), yb = polArch([[1.9, 0.38], [-1.9, 0.38]], 0.4);
   const yt = tabF([[2.95, 1.08], [2.9, 1.16], [2.75, 1.2], [2.1, 1.26], [2.05, 1.3], [1.5, 2.5], [1.35, 2.58], [-2.85, 2.6], [-2.95, 2.55]]), hw = tabF([[2.95, 0.9], [2.85, 1.0], [2.6, 1.03], [-2.95, 1.03]]);
   const FS = []; for (let f = 2.95; f > -2.95; f -= 0.05) FS.push(+f.toFixed(3)); FS.push(-2.95);
@@ -1859,7 +1890,7 @@ function buildPolizeiVan() {
   { const sl = Math.atan2(1.2, 0.55); const ws = boxAt(g, 1.8, 1.25, 0.03, glass, 0, 1.92, -1.78); ws.rotation.x = Math.PI / 2 - sl;
     for (const sd of [-1, 1]) { const p = boxAt(g, 0.08, 1.32, 0.06, paint, sd * 0.94, 1.92, -1.79); p.rotation.x = Math.PI / 2 - sl; const w = boxAt(g, 0.55, 0.025, 0.025, black, sd * 0.35, 1.35, -2.06); w.rotation.z = sd * 0.25; } }
   boxIn(g, -0.62, 0.62, 0.6, 1.0, zF - 0.02, zF + 0.02, black); for (let x = -0.54; x <= 0.55; x += 0.09) boxIn(g, x - 0.015, x + 0.015, 0.64, 0.96, zF - 0.035, zF, chrome); boxIn(g, -0.64, 0.64, 0.98, 1.02, zF - 0.04, zF + 0.01, chrome); boxIn(g, -0.64, 0.64, 0.58, 0.62, zF - 0.04, zF + 0.01, chrome);
-  for (const sd of [-1, 1]) K.lampe(sd * 0.8, 0.95, zF + 0.04, 0.24, 0.13);
+  for (const sd of [-1, 1]) K.lampe(sd * 0.8, 0.95, zF + 0.02, 0.24, 0.13);
   boxIn(g, -1.06, 1.06, 0.32, 0.56, zF - 0.12, zF + 0.1, black); for (const sd of [-1, 1]) boxAt(g, 0.16, 0.08, 0.04, mat.glow, sd * 0.75, 0.44, zF - 0.13);   // Stossfaenger mit Nebelscheinwerfern
   K.rammschutz(zF - 0.12, 0.35, 1.15, 1.6);
   boxAt(g, 0.5, 0.12, 0.02, white, 0, 0.44, zF - 0.135);                                                                                              // Kennzeichen vorne
@@ -1879,7 +1910,7 @@ function buildPolizeiVan() {
   for (const sd of [-1, 1]) { for (const y of [0.85, 1.6, 2.25]) meshIn(g, new THREE.CylinderGeometry(0.03, 0.03, 0.14, 8), stahl, sd * 1.0, y, zR + 0.02);
     sideBox(g, sd * 0.15, sd * 0.8, 1.75, 2.3, zR - 0.01, zR + 0.015, glass); for (let x = 0.24; x < 0.8; x += 0.11) boxIn(g, sd * x - 0.015, sd * x + 0.015, 1.75, 2.3, zR + 0.015, zR + 0.03, stahl);
     boxIn(g, sd * 0.86 - 0.09, sd * 0.86 + 0.09, 0.85, 1.55, zR, zR + 0.03, black); boxIn(g, sd * 0.86 - 0.07, sd * 0.86 + 0.07, 1.15, 1.5, zR + 0.03, zR + 0.04, mat.glowRed); boxIn(g, sd * 0.86 - 0.07, sd * 0.86 + 0.07, 0.95, 1.12, zR + 0.03, zR + 0.04, M(0xffa020, { emissive: 0x804000 })); }
-  boxAt(g, 0.16, 0.05, 0.05, chrome, 0.22, 1.35, zR + 0.04); boxIn(g, -1.04, 1.04, 0.3, 0.52, zR - 0.05, zR + 0.22, black); for (let x = -0.9; x < 0.95; x += 0.12) boxIn(g, x - 0.04, x + 0.04, 0.52, 0.525, zR + 0.02, zR + 0.21, stahl);
+  boxAt(g, 0.16, 0.05, 0.05, chrome, 0.22, 1.35, zR + 0.02); boxIn(g, -1.04, 1.04, 0.3, 0.52, zR - 0.05, zR + 0.22, black); for (let x = -0.9; x < 0.95; x += 0.12) boxIn(g, x - 0.04, x + 0.04, 0.52, 0.525, zR + 0.02, zR + 0.21, stahl);
   boxAt(g, 0.5, 0.12, 0.02, white, 0, 0.62, zR + 0.03); meshIn(g, new THREE.CylinderGeometry(0.035, 0.035, 0.25, 8).rotateX(Math.PI / 2), stahl, -0.6, 0.3, zR + 0.05);
   { const t = meshIn(g, new THREE.PlaneGeometry(1.2, 0.28), fireLabel("POLICE", 110), 0, 2.45, zR + 0.04); }
   // Dach: Reling, Lichtbalken, Arbeitsscheinwerfer, Antennen, Lueftung, Suchscheinwerfer
@@ -1939,7 +1970,9 @@ function buildPolizeiMotorrad() {
   for (const sd of [-1, 1]) { meshIn(g, new THREE.CylinderGeometry(0.014, 0.014, 0.42, 6), chrome, sd * 0.2, 1.12, 1.0); boxAt(g, 0.09, 0.07, 0.07, sd < 0 ? red : blu, sd * 0.2, 1.36, 1.0); boxAt(g, 0.1, 0.02, 0.08, black, sd * 0.2, 1.31, 1.0); }
   meshIn(g, new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6).rotateZ(Math.PI / 2), chrome, 0, 1.2, 1.0); boxAt(g, 0.26, 0.14, 0.2, black, 0, 1.02, 0.95); boxAt(g, 0.22, 0.02, 0.01, M(0x30ff60, { emissive: 0x108020 }), 0, 1.05, 0.845);
   meshIn(g, new THREE.CylinderGeometry(0.004, 0.007, 0.9, 4), black, -0.12, 1.5, 1.04);
-  for (const sd of [-1, 1]) { meshIn(g, new THREE.SphereGeometry(0.04, 10, 8), sd < 0 ? red : blu, sd * 0.36, 0.66, -0.4); }   // Blitzer am vorderen Buegel
+  for (const sd of [-1, 1]) { meshIn(g, new THREE.SphereGeometry(0.04, 10, 8), sd < 0 ? red : blu, sd * 0.325, 0.62, -0.14); }   // Blitzer am vorderen Buegel
+  boxAt(g, 0.5, 0.035, 0.05, black, 0, 0.872, 0.56); boxAt(g, 0.5, 0.03, 0.05, black, 0, 0.89, 0.98); boxAt(g, 0.16, 0.1, 0.12, black, 0, 0.94, 0.95);   // Koffertraeger unter der Sitzbank und am Buerzel (Koffer und Lichtbuegel hingen frei; Review 2026-12-24)
+  mergeStatic(g);
   return { g, wheels: b.wheels, beacon: [red, blu] };
 }
 const SPEC_POLIZEIMOTORRAD = { ...SPEC_BIKE, name: "Gotham Police Motorrad", maxN: 36, maxF: 44.4, acc: 14,
@@ -1951,13 +1984,13 @@ const SPEC_POLIZEIMOTORRAD = { ...SPEC_BIKE, name: "Gotham Police Motorrad", max
 function buildPolizeiPickup() {
   const g = new THREE.Group(), zF = -2.75, zR = 2.75;
   const paint = M(0x16233f, { metalness: 0.45, roughness: 0.32, flatShading: true }), white = M(0xeef0f2, { roughness: 0.4 }), black = M(0x0c0d0e, { roughness: 0.7 }), chrome = M(0xc8ccd0, { metalness: 0.9, roughness: 0.22 });
-  const glass = M(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), tireM = M(0x111111, { roughness: 0.95 }), rimM = M(0x2a2c30, { metalness: 0.6, roughness: 0.4 }), bed = M(0x1d1f23, { roughness: 0.85 }), stahl = M(0x6a6f74, { metalness: 0.6, roughness: 0.4 });
+  const glass = Glas(0x0a0e14, { metalness: 0.65, roughness: 0.08 }), tireM = M(0x111111, { roughness: 0.95 }), rimM = M(0x2a2c30, { metalness: 0.6, roughness: 0.4 }), bed = M(0x1d1f23, { roughness: 0.85 }), stahl = M(0x6a6f74, { metalness: 0.6, roughness: 0.4 });
   const K = polKit(g, { black, chrome, paint }), yb = polArch([[1.75, 0.44], [-1.75, 0.44]], 0.5);
   const yt = tabF([[2.75, 1.12], [2.68, 1.26], [2.5, 1.33], [1.3, 1.37], [1.25, 1.4], [0.9, 2.05], [0.8, 2.1], [-0.42, 2.1], [-0.5, 2.02]]), hw = tabF([[2.75, 0.9], [2.65, 0.98], [2.45, 1.0], [-2.75, 1.0]]);
   const FS = []; for (let f = 2.75; f > -0.5; f -= 0.05) FS.push(+f.toFixed(3)); FS.push(-0.5);
   loftIn(g, FS.map(f => { const b = yb(f), t = yt(f), w = hw(f), s = Math.min(1.4, t - 0.05); return [f, [[0, b], [w - 0.06, b], [w, b + 0.06], [w, s], [w - (t > 1.5 ? 0.12 : 0.06), t], [0, t]]]; }), paint);
   const BS = []; for (let f = -0.5; f > -2.75; f -= 0.05) BS.push(+f.toFixed(3)); BS.push(-2.75);
-  loftIn(g, BS.map(f => { const b = yb(f), w = hw(f); return [f, [[0, b], [w - 0.06, b], [w, b + 0.06], [w, 0.9], [0, 0.9]]]; }), paint);   // Ladeflaeche unten
+  loftIn(g, BS.map(f => { const b = Math.min(0.83, yb(f)), w = hw(f); return [f, [[0, b], [w - 0.06, b], [w, b + 0.06], [w, 0.9], [0, 0.9]]]; }), paint);   // Ladeflaeche unten, Radausschnitt bleibt unter dem Boden
   // Frontscheibe, Wischer, Heckscheibe der Kabine
   { const sl = Math.atan2(0.65, 0.35), ws = boxAt(g, 1.66, 0.72, 0.03, glass, 0, 1.73, -1.06); ws.rotation.x = Math.PI / 2 - sl;
     for (const sd of [-1, 1]) { const p = boxAt(g, 0.07, 0.76, 0.05, paint, sd * 0.86, 1.73, -1.07); p.rotation.x = Math.PI / 2 - sl; const w = boxAt(g, 0.5, 0.025, 0.025, black, sd * 0.32, 1.43, -1.27); w.rotation.z = sd * 0.25; } }
@@ -1965,12 +1998,12 @@ function buildPolizeiPickup() {
   // Grill mit Rahmen, Scheinwerfer, Stossfaenger mit Seilwinde, Rammschutz, Kennzeichen
   boxIn(g, -0.58, 0.58, 0.72, 1.18, zF - 0.02, zF + 0.02, black); for (let x = -0.5; x <= 0.51; x += 0.125) boxIn(g, x - 0.035, x + 0.035, 0.76, 1.14, zF - 0.04, zF, chrome);
   for (const y of [0.7, 1.2]) boxIn(g, -0.6, 0.6, y - 0.02, y + 0.02, zF - 0.045, zF + 0.01, chrome);
-  for (const sd of [-1, 1]) K.lampe(sd * 0.76, 1.02, zF + 0.05, 0.22, 0.14);
-  boxIn(g, -1.04, 1.04, 0.42, 0.68, zF - 0.15, zF + 0.1, black); meshIn(g, new THREE.CylinderGeometry(0.1, 0.1, 0.5, 12).rotateZ(Math.PI / 2), stahl, 0, 0.55, zF - 0.2); meshIn(g, new THREE.TorusGeometry(0.05, 0.015, 6, 10), chrome, 0, 0.45, zF - 0.34);
-  K.rammschutz(zF - 0.12, 0.45, 1.25, 1.5); boxAt(g, 0.5, 0.12, 0.02, white, 0, 0.75, zF - 0.37);
+  for (const sd of [-1, 1]) K.lampe(sd * 0.76, 1.02, zF + 0.02, 0.22, 0.14);
+  boxIn(g, -1.04, 1.04, 0.42, 0.68, zF - 0.15, zF + 0.1, black); meshIn(g, new THREE.CylinderGeometry(0.1, 0.1, 0.5, 12).rotateZ(Math.PI / 2), stahl, 0, 0.55, zF - 0.2); meshIn(g, new THREE.TorusGeometry(0.05, 0.015, 6, 10), chrome, 0, 0.455, zF - 0.29);
+  K.rammschutz(zF - 0.12, 0.45, 1.25, 1.5); boxAt(g, 0.5, 0.12, 0.02, white, 0, 0.75, zF - 0.385);
   // Seiten: weisse Tueren, Fenster, Fugen, Griffe, Spiegel, Trittrohre, Verbreiterungen, Spritzlappen, Schrift
   for (const sd of [-1, 1]) { const X = sd * 1.0;
-    sideBox(g, X, X + sd * 0.012, 0.68, 1.38, -1.2, 0.45, white); fireSign(g, fireLabel("POLICE · GCPD", 96), 1.6, 0.28, X + sd * 0.016, 1.0, -0.38, sd);
+    sideBox(g, X, X + sd * 0.012, 0.68, 1.38, -1.2, 0.45, white); fireSign(g, fireLabel("POLICE · GCPD", 96), 1.6, 0.28, X + sd * 0.022, 1.0, -0.38, sd);
     sideBox(g, X - sd * 0.08, X + sd * 0.005, 1.45, 1.95, -1.0, -0.25, glass); sideBox(g, X - sd * 0.08, X + sd * 0.005, 1.45, 1.95, -0.15, 0.38, glass);
     for (const z of [-1.2, -0.2, 0.45]) sideBox(g, X, X + sd * 0.016, 0.65, 2.0, z - 0.012, z + 0.012, black); for (const z of [-0.42, 0.25]) boxAt(g, 0.04, 0.04, 0.16, chrome, X + sd * 0.02, 1.32, z);
     K.spiegel(sd, X - sd * 0.06, 1.72, -1.0); K.flare(sd, sd * 0.98, -1.75, 0.44); K.flare(sd, sd * 0.98, 1.75, 0.44);
@@ -1992,7 +2025,7 @@ function buildPolizeiPickup() {
   meshIn(g, new THREE.CylinderGeometry(0.045, 0.045, 1.75, 10).rotateZ(Math.PI / 2), black, 0, 2.08, 0.75);
   meshIn(g, new THREE.CylinderGeometry(0.006, 0.01, 0.9, 4), black, 0.6, 2.55, -0.2); meshIn(g, new THREE.CylinderGeometry(0.06, 0.07, 0.11, 12).rotateX(Math.PI / 2), chrome, -1.02, 1.7, -1.15); meshIn(g, new THREE.CircleGeometry(0.05, 12), mat.glow, -1.02, 1.7, -1.21, Math.PI);
   const bar = lightBar(g, 2.11, 0.75, 1.7, 0xff2020, 0x2a5cff);
-  for (const z of [-1.75, 1.75]) boxIn(g, -0.76, 0.76, 0.48, 0.98, z - 0.54, z + 0.54, M(0x0c0d0f, { roughness: 0.9 }));   // geschlossene Radhaeuser
+  for (const [z, y] of [[-1.75, 0.98], [1.75, 0.89]]) boxIn(g, -0.76, 0.76, 0.48, y, z - 0.54, z + 0.54, M(0x0c0d0f, { roughness: 0.9 }));   // geschlossene Radhaeuser, hinten unter dem Ladeboden (ragte 6 cm heraus; Review 2026-12-24)
   mergeStatic(g);
   const wheels = [[-0.92, -1.75, true], [0.92, -1.75, true], [-0.92, 1.75, false], [0.92, 1.75, false]].map(([x, z, f]) => addWheel(g, x, z, 0.44, 0.3, f, tireM, rimM, 14, 24));
   for (const w of wheels) sedanCap(w, 0.3, 0x2a2c30, 0xc8ccd0, 5);

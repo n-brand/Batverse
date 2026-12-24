@@ -29,13 +29,19 @@ function carPush(p, feet, R) {
   }
   for (const c of nearC) {
     if (CAR.circ && CAR.circ.includes(c)) continue;
-    const [cx, cz, r, top] = c;
-    if (r <= 0 || (top !== undefined && (feet + CAR_STEP >= top || feet < top - 8))) continue;
+    const [cx, cz, r, top, unten] = c;
+    if (r <= 0 || (top !== undefined && (feet + CAR_STEP >= top || (unten !== undefined ? feet + body <= unten : feet < top - 8)))) continue;
     const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), min = r + R;
-    if (d < min && d > 1e-6 && !(top === undefined && feet < terrainH(cx, cz) - 3)) { p.x = cx + dx / d * min; p.z = cz + dz / d * min; }
+    if (d < min && d > 1e-6 && (top !== undefined || circHat(c, feet))) { p.x = cx + dx / d * min; p.z = cz + dz / d * min; }
   }
-  dkPush(p, feet + CAR_STEP, feet + CAR.spec.bodyH, R);                    // gedrehte Kollision (kern/drehkoll.js: Brueckenteile, Wayne Tower)
+  dkPush(p, feet + CAR_STEP, feet + CAR.spec.bodyH, R, true);                    // gedrehte Kollision (kern/drehkoll.js: Brueckenteile, Wayne Tower)
 }
+// Karosserie (Kreise entlang der Laengsachse) aus Hindernissen schieben; je Durchgang hoechstens die Strecke dieses Schritts + 35 cm (Review 2026-12-24: an Bauzaeunen reichte
+// ein Stueck das Fahrzeug ans naechste weiter, das Taxi sprang 3 m, der Aventador 14 m in einem Bild)
+function carSchieben(C, sp, nx, nz, weg) { const s = Math.sin(C.h), c = Math.cos(C.h), max = weg + 0.35;
+  for (let it = 0; it < 2; it++) { let sx = 0, sz = 0; for (const lz of sp.pts) { const px = nx + lz * s, pz = nz + lz * c, q = { x: px, z: pz }; carPush(q, C.y, sp.R); sx += q.x - px; sz += q.z - pz; }
+    const l = Math.hypot(sx, sz); if (l < 1e-6) break; const k = l > max ? max / l : 1; nx += sx * k; nz += sz * k; }
+  return [nx, nz]; }
 const carSlopeG = (x, z, y) => dkSlope(x, z, y, gothamBridgeAt(x, z, y) ?? gothamDeckAt(x, z, y) ?? carSlopeG0(x, z, y));   // dkGround: gedrehte Teile, Hohlraeume   // G2e: zweistoeckige Strassen   // Gotham-Bruecken: Fahrbahn statt Gelaende darunter (G2c)
 const carSlopeG0 = (x, z, y) => GRAMP.inF(x, z) ? GRAMP.y(z) : hfCap(x, z) !== null && y > (x > HF_XP ? HF_Y + 5.3 : hfCap(x, z) - 2) ? Math.max(terrainH(x, z), hfCap(x, z)) + 0.04 : (y < HILL - 0.2 && GRAMP.inP(x, z)) || inHfTun(x, z, y) || (y < HILL - 3 && inRect(CSH_OUT, x, z)) || (y < terrainH(x, z) - 1.5 && wfInTunnel(x, z)) || (y < 3 && inRect(WF_PORTAL, x, z)) || (y < -20 && waterCaveAt(x, z)) || (y < HILL - 1 && inPoly(GARAGE, x, z)) || y < -8 ? -100 : terrainH(x, z);
 // Bodenhoehe unter dem Fahrzeug: Mitte oder Mittel der Raeder (Hebebuehne: Raeder auf den Schienen), dazu Neigung
@@ -96,8 +102,8 @@ function carPose(dt) {
 }
 function carCircles(on) {
   const sp = CAR.spec;
-  if (!CAR.circ) CAR.circ = sp.pts.map(() => { const c = [0, 0, 0, 0]; c.dyn = true; circles.push(c); return c; });
-  sp.pts.forEach((lz, i) => { const [x, z] = carW(0, lz), c = CAR.circ[i]; c[0] = x; c[1] = z; c[2] = on ? sp.circR : 0; c[3] = CAR.y + sp.bodyH - 0.1; });
+  if (!CAR.circ) CAR.circ = sp.pts.map(() => circDyn());
+  sp.pts.forEach((lz, i) => { const [x, z] = carW(0, lz), c = CAR.circ[i]; c[0] = x; c[1] = z; c[2] = on ? sp.circR : 0; c[3] = CAR.y + sp.bodyH - 0.1; c[4] = CAR.y - 0.2; });
 }
 // Schaufel schiebt Fahrzeuge (Nicolas 2026-11-12): Punkte entlang der Schaufelkante (spec.push: z, halbe Breite w), jedes andere Bodenfahrzeug als
 // Kapsel (Laengsachse, circR). Beruehrt die Kante die Kapsel, wird es um die Eindringtiefe weggeschoben, in Richtung der Beruehrnormalen (von jeder
@@ -230,13 +236,15 @@ function summonVehicle(v) {
 }
 function carReset() {
   const s = CAR.safe || CAR.home;
-  Object.assign(CAR, { x: s.x, z: s.z, y: s.y, h: s.h, v: 0, vy: 0, air: false, wet: false }); player.yaw = s.h;
+  Object.assign(CAR, { x: s.x, z: s.z, y: s.y, h: s.h, v: 0, vy: 0, air: false, wet: false }); player.yaw = s.h; if (CAR.flying) Object.assign(CAR, { flying: false, hoverWant: false, fold: 0, lowT: 0, roll: 0, pitch: 0 });   // DeLorean im Flug: Raeder wieder unten (Review 2026-12-24)
   toast(CAR.spec.name + " zurückgesetzt");
 }
 // DeLorean schwebt (Nicolas 2026-11-12): Leertaste beim Fahren (oder im Stand) klappt die Raeder in einer fluessigen Animation (1 s) flach ein, ohne
 // zu bremsen; dabei hebt er im gleichen Takt sanft ab (Schwebehoehe 0,6 m waechst mit dem Einklappen). Im Flug: W/S vor/zurueck (bis 30 m/s), A/D drehen,
 // Leertaste halten hoch, C halten runter (6 m/s), sonst haelt er die Hoehe (hoechstens 400 m). Landen: Leertaste doppelt tippen (innerhalb 0,35 s), C unten halten (0,4 s am Boden) oder H; beim Sinken
 // klappen die Raeder in den letzten 1,5 m wieder aus, er setzt mit seiner Geschwindigkeit auf und faehrt weiter. Aussteigen erst nach dem Landen.
+// Unterkante der oberen Fahrbahn einer zweistoeckigen Strasse fuer alles, was darunter ist (sonst unendlich): Decke fuers Schweben
+const gothamDeckOben = (x, z, y) => { if (typeof GDECK === "undefined" || !GDECK.roads || y > GDECK.DY - 0.2 || y < GDECK.LY - 3 || !inGothamG0(x, z)) return Infinity; const n = gdeckNear(x, z, 26); return n && n.s >= n.r.sA && n.s <= n.r.sB && n.d < gdeckHW(n.r, n.s) + 1 ? GDECK.DY : Infinity; };
 function hoverStep(C, dt, th, st) {
   C.fold = C.fold || 0;
   if (!C.flying && player.jump && !C.wet) { C.hoverWant = true; C.flying = true; C.air = true; C.vy = Math.max(0, C.vy || 0); C.lowT = 0; player.jump = false; toast("Räder klappen ein – Leertaste hoch, C runter, Leertaste doppelt = landen"); }
@@ -248,17 +256,24 @@ function hoverStep(C, dt, th, st) {
   C.v += (th * 30 - C.v) * Math.min(1, dt * (th ? 0.7 : 0.25)); C.h += st * 1.3 * dt; player.yaw += st * 1.3 * dt;
   C.vy += ((C.hoverWant ? (C.fold < 1 ? 0 : (up - dn) * 6) : -4) - C.vy) * Math.min(1, dt * 3);
   let nx = C.x - Math.sin(C.h) * C.v * dt, nz = C.z - Math.cos(C.h) * C.v * dt;
-  for (let it = 0; it < 2; it++) { let sx = 0, sz = 0; for (const lz of sp.pts) { const px = nx + lz * Math.sin(C.h), pz = nz + lz * Math.cos(C.h), q = { x: px, z: pz }; carPush(q, C.y, sp.R); sx += q.x - px; sz += q.z - pz; } nx += sx; nz += sz; }
+  [nx, nz] = carSchieben(C, sp, nx, nz, Math.abs(C.v) * dt);
   const far = Math.hypot(nx, nz); if (far > LIMIT) { nx *= LIMIT / far; nz *= LIMIT / far; }
+  // Wand oder Steilhang voraus (mehr als 1 m ueber dem Fahrzeug): nicht hineinfliegen, sondern davor bremsen und steigen (Review 2026-12-24: am Manor-Hang war er bis 7 m unter dem Rasen)
+  const oben = gothamDeckOben(C.x, C.z, C.y), offen = oben === Infinity && C.y > terrainH(C.x, C.z) - 1.5;   // unter der oberen Strasse oder der Erde zaehlt der Boden darueber nicht
+  if (offen && carSupport(nx, nz, C.y + 3) > C.y + 1) { nx = C.x; nz = C.z; C.v *= Math.exp(-6 * dt); }
   C.x = nx; C.z = nz;
   let ny = Math.min(400, C.y + C.vy * dt);
-  { let cap = Infinity; for (const lz of sp.pts) cap = Math.min(cap, dkCeil(C.x + lz * Math.sin(C.h), C.z + lz * Math.cos(C.h), sp.R, C.y + sp.bodyH - 0.3) - sp.bodyH - 0.05);   // Brueckenteile als Decke (Nicolas 2026-11-14: nicht durch die Fahrbahn hochfliegen)
+  { let cap = oben - sp.bodyH - 0.05; for (const lz of sp.pts) cap = Math.min(cap, dkCeil(C.x + lz * Math.sin(C.h), C.z + lz * Math.cos(C.h), sp.R, C.y + sp.bodyH - 0.3) - sp.bodyH - 0.05);   // Brueckenteile als Decke (Nicolas 2026-11-14: nicht durch die Fahrbahn hochfliegen)
     if (ny > cap) { ny = Math.max(cap, Math.min(ny, C.y)); if (C.vy > 0) C.vy = 0; } }
-  const floor = carGround(Math.max(C.y, ny) + 0.3).y;
-  if (floor < terrainH(C.x, C.z) - 2) ny = Math.min(ny, floor + 1.5);   // unter der Erde (Garage, Tunnel, Hoehle): nur knapp ueber dem Boden schweben
+  let floor = carGround(oben < Infinity ? Math.min(Math.max(C.y, ny) + 0.3, GOT.STR - 2.6) : Math.max(C.y, ny) + 0.3).y; const grund = floor;
+  { const w = waterAt(C.x, C.z); if (w !== null && C.hoverWant && C.y > w - 0.7) floor = Math.max(floor, w); }   // ueber Wasser schweben statt eintauchen; Landen setzt weiter auf dem Grund auf
+  // Gelaende der naechsten 0,8 s: frueh genug steigen
+  let vor = floor; if (offen) for (const t of [0.25, 0.5, 0.8]) { const g = groundAt(C.x - Math.sin(C.h) * C.v * t, C.z - Math.cos(C.h) * C.v * t, C.y + 6); if (g < C.y + 25 && g > vor) vor = g; }
+  if (grund < terrainH(C.x, C.z) - 2) { vor = floor; ny = Math.min(ny, floor + 1.5); }   // unter der Erde (Garage, Tunnel, Hoehle): nur knapp ueber dem Boden schweben
   if (C.hoverWant) {
-    const min = floor + 0.6 * e;                                          // Abheben im Takt der Klapp-Animation
-    if (ny < min) { ny = Math.min(min, Math.max(ny, C.y) + 1.2 * dt + (min - Math.max(ny, C.y)) * Math.min(1, dt * 4)); if (C.vy < 0) C.vy = 0; }
+    const min = vor + 0.6 * e;                                            // Abheben im Takt der Klapp-Animation
+    if (ny < min) { ny = Math.min(min, Math.max(ny, C.y) + 1.2 * dt + (min - Math.max(ny, C.y)) * Math.min(1, dt * 6)); if (C.vy < 0) C.vy = 0; }
+    ny = Math.max(ny, floor + 0.05 * e);                                  // nie im Boden
     C.lowT = dn && ny <= floor + 0.65 ? (C.lowT || 0) + dt : 0;           // C unten halten = landen
     if (C.lowT > 0.4) { C.hoverWant = false; toast("Landen – Räder klappen aus"); }
   } else {
@@ -332,16 +347,10 @@ function carStep(dt) {
   player.jump = false;
   // Bewegen mit Kollision (Kreise entlang der Karosserie)
   const fx = -Math.sin(C.h), fz = -Math.cos(C.h), x0 = C.x, z0 = C.z;
-  let nx = C.x + fx * C.v * dt, nz = C.z + fz * C.v * dt;
-  if (vehPushStep(C, nx, nz, dt) && sp.push) C.v *= Math.max(0, 1 - dt * 1.2);           // jedes Fahrzeug schiebt nach Masse; Schaufel mit etwas Widerstand
-  for (let it = 0; it < 2; it++) {
-    let sx = 0, sz = 0;
-    for (const lz of sp.pts) {
-      const s = Math.sin(C.h), c = Math.cos(C.h), px = nx + lz * s, pz = nz + lz * c, q = { x: px, z: pz };
-      carPush(q, C.y, sp.R); sx += q.x - px; sz += q.z - pz;
-    }
-    nx += sx; nz += sz;
-  }
+  let nx = C.x, nz = C.z;
+  if (vehPushStep(C, nx + fx * C.v * dt, nz + fz * C.v * dt, dt) && sp.push) C.v *= Math.max(0, 1 - dt * 1.2);           // jedes Fahrzeug schiebt nach Masse; Schaufel mit etwas Widerstand
+  // in Teilschritten von hoechstens einem halben Kollisionsradius (Review 2026-12-24: mit 30 Bildern/s fuhr man mit 150 km/h durch das geschlossene Einfahrtstor)
+  for (let t = 0, n = Math.max(1, Math.min(12, Math.ceil(Math.abs(C.v) * dt / (sp.R * 0.5)))), d = C.v * dt / n; t < n; t++) [nx, nz] = carSchieben(C, sp, nx + fx * d, nz + fz * d, Math.abs(d));
   const moved = Math.hypot(nx - x0, nz - z0);
   if (!C.air) {
     const g0 = carSlopeG(x0, z0, C.y), g1 = carSlopeG(nx, nz, C.y);
@@ -372,8 +381,8 @@ function carStep(dt) {
       C.y = gr.y; C.vy = 0; C.pitch += (cg(gr.pitch) - C.pitch) * Math.min(1, dt * 10); C.roll += (cg(gr.roll) - C.roll) * Math.min(1, dt * 10); hullLift(C); }
     else { C.air = true; C.vy = 0; }
   } else {
-    C.vy -= CAR_G * dt; C.y += C.vy * dt;
-    const g2 = carGround(C.y), e2 = overEdge(g2), land = e2 ? g2.hc : g2.y, cl = v => e2 ? Math.max(-0.35, Math.min(0.35, v)) : v;
+    const yAlt = C.y; C.vy -= CAR_G * dt; C.y += C.vy * dt;
+    const g2 = carGround(Math.max(yAlt, C.y)), e2 = overEdge(g2), land = e2 ? g2.hc : g2.y, cl = v => e2 ? Math.max(-0.35, Math.min(0.35, v)) : v;
     if (C.y <= land) { C.y = land; C.air = false; C.vy = 0; C.pitch = cl(g2.pitch); C.roll = cl(g2.roll); if (!e2) hullLift(C); }
     if (C.y <= land + 0.01 && e2) {   // haengt nach dem Fallen noch an der Kante: zur tieferen Seite schieben (in 25-cm-Schritten, hoechstens 6 m), bis es ganz aufsetzt
       const a = -Math.sign(g2.pitch), b = Math.abs(g2.roll) > 0.1 ? -Math.sign(g2.roll) : 0, n = Math.hypot(a, b) || 1, dx = (-Math.sin(C.h) * a + Math.cos(C.h) * b) / n, dz = (-Math.cos(C.h) * a - Math.sin(C.h) * b) / n;
@@ -407,7 +416,7 @@ const camBlocked = (x, y, z) => {
   if (y < terrainH(x, z) + 0.2 && dkInRoom(x, y, z)) return false;       // Hohlraum unter der Erde (Wayne Tower: Tiefgaragen, Gang, geheimer Stock)
   { const b = gothamDeckCam(x, y, z); if (b !== undefined) return b; }   // zweistoeckige Strassen (G2e): Platte und Waende
   for (const s of nearS) if (s.on && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && y > s.y0 && y < s.y1) return true;
-  for (const [cx, cz, r, top] of nearC) if (r > 0 && (x - cx) ** 2 + (z - cz) ** 2 < r * r && (top === undefined ? y > terrainH(cx, cz) - 3 : y < top && y > top - 8)) return true;
+  for (const c of nearC) if (c[2] > 0 && (x - c[0]) ** 2 + (z - c[1]) ** 2 < c[2] * c[2] && circHat(c, y)) return true;
   if (y >= terrainH(x, z) + 0.2) return false;                           // ueber dem Gelaende frei
   // unter der Erde nur in Hohlraeumen: Garage, Hangfuss-Tunnel, Schacht, Haus, Waterfall-Exit-Roehre, Hoehlen
   // Garage: nur in Garagenhoehe und mind. 1,2 m vom Rand (der Umriss schliesst die Waende ein; Nicolas: man sah durch die Wand)
@@ -427,7 +436,7 @@ const camBlocked = (x, y, z) => {
   return true;
 };
 function carCamera(dt = 1 / 60) {
-  const C = CAR, sp = C.spec;
+  const C = CAR, sp = C.spec; scheibenAus(C, C.view === 1);
   player.pos.set(C.x, C.y + 0.6, C.z);
   // Tempo-Gefuehl (modelle.js): Sichtfeld, Kamera naeher/tiefer, Vibrieren; nicht mit Turm (Zielen/Zoom setzen den Sichtwinkel)
   // Kamera-Tempo geglaettet (Nicolas 2026-11-12: beim Abheben/Landen des DeLorean sprang die Kamera): Sichtfeld, Abstand und Hoehe gleiten in ca. 0,4 s;
@@ -453,7 +462,7 @@ let vehFrame = 0;
 function carFrame(dt) {
   const active = VEH.find(v => v.on) || null, L = CAR_LIFT && CAR_LIFT.L, tt = world.userData.turntable, ttR = 60 * CAVE_SC, w = dt * 0.05, bay = world.userData.liftBay;
   vehFrame++;
-  const prev = CAR;
+  const prev = CAR; if (DRIFT.smoke.length && (!active || active.air || active.flying)) driftRauch(dt);   // Reifenqualm verzieht sich auch, wenn niemand faehrt
   for (const v of VEH) {
     v.g.visible = v.on || (Math.hypot(camera.position.x - v.x, camera.position.z - v.z) + Math.abs(camera.position.y - v.y) * 0.5 < 160 && (ugVis || v.y > terrainH(v.x, v.z) - 1.5));   // weit weg ausblenden; unter der Erde (Garage, Batcave) nur, wenn der Untergrund sichtbar ist (start.js)
     v.spun = Math.abs(v.y - LY) < 0.5 && Math.hypot(v.x - tt.position.x, v.z - tt.position.z) < ttR;
@@ -463,6 +472,7 @@ function carFrame(dt) {
     }
     if (v.on || v.towBy || v.windeBy || v.windeFall) continue;   // am Haken (Abschleppwagen) bzw. an der Seilwinde des Cougar (militaer.js)                                         // am Haken: Lage kommt aus towStep
     if (areaPending(v.x, v.z)) { const P = walking ? player.pos : camera.position; if (Math.hypot(P.x - v.x, P.z - v.z) < 80) areaEnsure(v.x, v.z); else continue; }   // Bereich noch nicht gebaut (kern/bereiche.js): warten, nah sofort bauen
+    if (v.warten && v.warten()) continue;                                 // steht auf einem Deck, das noch gebaut wird (gekaufte Autos, ui/handy.js)
     const lifting = L && L.state === "moving" && CAR_LIFT.inCar({ x: v.x, y: v.y, z: v.z }), atBay = (bay && Math.hypot(v.x - bay.x, v.z - bay.z) < 4) || GRAMP.inF(v.x, v.z, 1.5);   // Hebebuehne, Garagenrampe: jedes Bild
     let run = lifting || atBay || !v.settled || (vehFrame + v.idx) % 15 === 0;
     if (run && !lifting && v.settled && Math.hypot(player.pos.x - v.x, player.pos.z - v.z) > 80) run = false;   // geparkt und weit weg

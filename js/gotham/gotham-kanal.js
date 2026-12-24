@@ -3,7 +3,8 @@
 // wo ein U-Bahn-Tunnel darueber liegt (Gleisbett -24,1), sinkt die Decke weich auf -24,9 (ca. 4 m licht).
 // Querschnitt 8 m: Rinne in der Mitte (2,4 m breit, 0,3 m tief: 0,4 m war fuer die Stufenregel beim Laufen zu hoch, fliessendes Wasser), beidseits Stege 2,8 m (zu Fuss und mit dem Batpod),
 // Ziegelwaende mit Gewoelbe, Lampen alle 16 m. Raeume ueber dkRoom (wie die U-Bahn: ausserhalb gilt das Gelaende = Wand), Boeden dkAdd.
-// Kreuzungen: Waende, die im Innenraum eines anderen Sammlers liegen, fallen weg. Enden zu, ausser im Innenraum eines anderen; Sammler enden 16 m vor der Kaikante
+// Kreuzungen: Waende, die im Innenraum eines anderen Sammlers liegen, fallen weg; vom Gewoelbe bleibt, was hoeher liegt als das des anderen (Kreuzgewoelbe; bis 2026-12-24
+// fehlte es auf der ganzen Kreuzung, man sah die Strasse von unten). Enden zu, ausser im Innenraum eines anderen; Sammler enden 16 m vor der Kaikante
 // (Auslaesse mit Absturzschacht kommen mit Teil B). Gullideckel alle 70 m auf der Fahrbahn mit Leiter darunter; Rechtsklick steigt hinunter/hinauf
 // (OFFENE-FRAGEN: spaeter nur mit Gullihaken aus dem Inventar S1). Netze in UNDERGROUND (nur sichtbar, wenn die Kamera unten ist).
 "use strict";
@@ -33,6 +34,14 @@ function* kanGen() {
       const dx = q2[0] - q[0], dz = q2[1] - q[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / L2)); const dd = Math.hypot(x - q[0] - dx * t, z - q[1] - dz * t); if (dd < r) return S.side ? S.F[j] + (S.F[j2] - S.F[j]) * t + 2 + Math.sqrt(Math.max(0, 1 - (dd / S.hw) ** 2)) - 0.08 : Infinity; }   // Nebensammler: Hoehe seines Gewoelbes an dieser Stelle (Sturz der Hauptwand)
     return false; };
   KAN.inOther = inOther;
+  // Decke eines anderen Hauptsammlers an (x, z): Hoehe seines (dreiteiligen) Gewoelbes, im Hub unendlich, sonst -unendlich; ein offenes Ende zaehlt nur bis zu seinem letzten Punkt (Review 2026-12-24)
+  const bogen = u => u > 0.866 ? (1 - u) / 0.268 : u > 0.5 ? 1.366 - u : 1 - u * 0.268;
+  const decke = (x, z, si, m = 0) => { const i0 = Math.floor(x / 16), k0 = Math.floor(z / 16); let h = -Infinity;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [sj, j] of G.get((i0 + a) * 100000 + k0 + b) || []) { if (sj === si) continue; const S = KAN.sewers[sj], P = S.P, n = P.length, j2 = S.ring ? (j + 1) % n : j + 1;
+      if (S.hub) { if (Math.hypot(x - P[0][0], z - P[0][1]) < S.hw - 0.15) return Infinity; continue; } if (S.side || j2 >= n) continue;
+      const q = P[j], dx = P[j2][0] - q[0], dz = P[j2][1] - q[1], t0 = ((x - q[0]) * dx + (z - q[1]) * dz) / (dx * dx + dz * dz || 1); if (!S.ring && ((j === 0 && t0 < 0) || (j2 === n - 1 && t0 > 1))) continue;
+      const t = Math.max(0, Math.min(1, t0)), dd = Math.hypot(x - q[0] - dx * t, z - q[1] - dz * t); if (dd >= HW - m) continue; const c = S.C[j] + (S.C[j2] - S.C[j]) * t, wt = c - Math.min(2.2, (c - Y) * 0.4); h = Math.max(h, wt + (c - wt) * bogen(dd / HW)); }
+    return h; };
   yield* kanSide(G, gk);
   const brick = canvasTex(256, 256, (c, w, h) => { c.fillStyle = "#4a3a30"; c.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let k = 0; k < 4; k++) { const x = (k + (r % 2) * 0.5) * 64 - 32, y = r * 32, v = 70 + Math.random() * 30;
     c.fillStyle = `rgb(${v + 30},${v * 0.75},${v * 0.6})`; c.fillRect(x + 3, y + 3, 58, 26); c.fillRect(x + 3 + 256, y + 3, 58, 26); } c.fillStyle = "rgba(40,60,30,0.35)"; c.fillRect(0, h * 0.8, w, h * 0.2); }, 1, 1);
@@ -69,18 +78,21 @@ function* kanGen() {
         gbvQuad(B("steg"), V(p0, n0, a, Y - 0.3), V(p1, n1, a, Y - 0.3), V(p1, n1, a, Y), V(p0, n0, a, Y), [-n0[0] * sd, 0, -n0[1] * sd], [[u0 / 2, 0], [u1 / 2, 0], [u1 / 2, 0.15], [u0 / 2, 0.15]]); }
       gbvQuad(B("steg"), V(p0, n0, -CW, Y - 0.3), V(p1, n1, -CW, Y - 0.3), V(p1, n1, CW, Y - 0.3), V(p0, n0, CW, Y - 0.3), [0, 1, 0], [[0, u0 / 2], [0, u1 / 2], [1, u1 / 2], [1, u0 / 2]]);
       gbvQuad(B("wasser"), V(p0, n0, -CW, Y - 0.12), V(p1, n1, -CW, Y - 0.12), V(p1, n1, CW, Y - 0.12), V(p0, n0, CW, Y - 0.12), [0, 1, 0], [[0, u0 / 6], [0, u1 / 6], [1, u1 / 6], [1, u0 / 6]]);
-      // Waende und Gewoelbe (Seite weg, wenn im Innenraum eines anderen Sammlers)
-      for (const sd of [-1, 1]) { const Wt = t => V(kanL(P[i], P[j], t), kanL(S.N[i], S.N[j], t), sd * HW, 0), NS = [0, 0.25, 0.5, 0.75, 1].some(t => { const w = Wt(t); return inOther(w[0], w[2], si); }) ? 32 : 1;   // an Einmuendungen/Kreuzungen in 12,5-cm-Stuecken
-       for (let q = 0; q < NS; q++) { const ta = q / NS, tb = (q + 1) / NS, wm = Wt((ta + tb) / 2), om = inOther(wm[0], wm[2], si); if (om === Infinity) continue;   // im anderen Hauptsammler: keine Wand; ueber einem Nebensammler: erst ab dessen Decke
-        const p0 = kanL(P[i], P[j], ta), p1 = kanL(P[i], P[j], tb), n0 = kanL(S.N[i], S.N[j], ta), n1 = kanL(S.N[i], S.N[j], tb), c0 = kanL(S.C[i], S.C[j], ta), c1 = kanL(S.C[i], S.C[j], tb), u0 = kanL(uu - L, uu, ta), u1 = kanL(uu - L, uu, tb), wb = om || Y - 0.05;
+      // Waende und Gewoelbe (Seite weg, wenn im Innenraum eines anderen Sammlers, soweit dessen Decke hoeher liegt)
+      for (const sd of [-1, 1]) { const Wt = (t, d = HW) => V(kanL(P[i], P[j], t), kanL(S.N[i], S.N[j], t), sd * d, 0), NS = [0, 0.25, 0.5, 0.75, 1].some(t => [HW, HW / 2, 0].some(d => { const w = Wt(t, d); return (d === HW && inOther(w[0], w[2], si)) || decke(w[0], w[2], si) > -Infinity; })) ? 32 : 1;   // an Einmuendungen/Kreuzungen in 12,5-cm-Stuecken
+       for (let q = 0; q < NS; q++) { const ta = q / NS, tb = (q + 1) / NS, omAt = t => { const w = Wt(t), o = inOther(w[0], w[2], si); return Math.max(NS > 1 ? decke(w[0], w[2], si, 0.15) : -Infinity, o && o !== Infinity ? o : -Infinity); }, om0 = omAt((ta + tb) / 2),
+          om = om0 > -Infinity ? Math.min(om0, ...[ta, tb].map(omAt).filter(v => v > -Infinity)) : om0;   // im anderen Sammler: Wand erst ab dessen Decke (tiefste Stelle des Stuecks, sonst Ritzen an den steilen Flanken)
+        const p0 = kanL(P[i], P[j], ta), p1 = kanL(P[i], P[j], tb), n0 = kanL(S.N[i], S.N[j], ta), n1 = kanL(S.N[i], S.N[j], tb), c0 = kanL(S.C[i], S.C[j], ta), c1 = kanL(S.C[i], S.C[j], tb), u0 = kanL(uu - L, uu, ta), u1 = kanL(uu - L, uu, tb), wb = Math.max(Y - 0.05, om);
         const wt0 = c0 - Math.min(2.2, (c0 - Y) * 0.4), wt1 = c1 - Math.min(2.2, (c1 - Y) * 0.4);
-        gbvQuad(B("ziegel"), V(p0, n0, sd * HW, wb), V(p1, n1, sd * HW, wb), V(p1, n1, sd * HW, wt1), V(p0, n0, sd * HW, wt0), [-n0[0] * sd, 0, -n0[1] * sd], [[u0 / 2, (wb - Y) / 2], [u1 / 2, (wb - Y) / 2], [u1 / 2, (wt1 - Y) / 2], [u0 / 2, (wt0 - Y) / 2]]);
+        if (wb < Math.max(wt0, wt1)) gbvQuad(B("ziegel"), V(p0, n0, sd * HW, Math.min(wb, wt0)), V(p1, n1, sd * HW, Math.min(wb, wt1)), V(p1, n1, sd * HW, wt1), V(p0, n0, sd * HW, wt0), [-n0[0] * sd, 0, -n0[1] * sd], [[u0 / 2, (wb - Y) / 2], [u1 / 2, (wb - Y) / 2], [u1 / 2, (wt1 - Y) / 2], [u0 / 2, (wt0 - Y) / 2]]);
         for (let k = 0; k < arch / 2; k++) { const aA = k * AR, aB = (k + 1) * AR, X = (a, p, nn, wt, c) => V(p, nn, sd * HW * Math.cos(a), wt + (c - wt) * Math.sin(a)), nrm = [-n0[0] * sd * Math.cos(aA + AR / 2), -Math.sin(aA + AR / 2), -n0[1] * sd * Math.cos(aA + AR / 2)];
-          gbvQuad(B("ziegel"), X(aA, p0, n0, wt0, c0), X(aA, p1, n1, wt1, c1), X(aB, p1, n1, wt1, c1), X(aB, p0, n0, wt0, c0), nrm, [[u0 / 2, (wt0 - Y) / 2 + k * 0.9], [u1 / 2, (wt1 - Y) / 2 + k * 0.9], [u1 / 2, (wt1 - Y) / 2 + (k + 1) * 0.9], [u0 / 2, (wt0 - Y) / 2 + (k + 1) * 0.9]]); } } }
+          const E = [X(aA, p0, n0, wt0, c0), X(aA, p1, n1, wt1, c1), X(aB, p1, n1, wt1, c1), X(aB, p0, n0, wt0, c0)], U = [[u0 / 2, (wt0 - Y) / 2 + k * 0.9], [u1 / 2, (wt1 - Y) / 2 + k * 0.9], [u1 / 2, (wt1 - Y) / 2 + (k + 1) * 0.9], [u0 / 2, (wt0 - Y) / 2 + (k + 1) * 0.9]];
+          if (NS === 1) { gbvQuad(B("ziegel"), ...E, nrm, U); continue; }
+          kanPoly(B("ziegel"), E, U, nrm, q => q[1] > decke(q[0], q[2], si) - 0.03); } } }   // Kreuzgewoelbe: am Grat abgeschnitten
       // Lampe alle 16 m (abwechselnd links/rechts)
       if (i % 4 === 0) { const sd = (i / 4) % 2 ? 1 : -1, [x, , z] = V(p0, n0, sd * (HW - 0.12), 0); if (!inOther(x, z, si)) gbvBox(out, "lampe", gbvFrame({ P0: [x, z], e1: [fx, fz], e2: [-fz, fx], L1: 1, L2: 1 }), 0, 0, 0.8, 0.2, Y + 3.0, Y + 3.25); }
       // Kollision: Raum, Stege, Rinne (Decke = tiefste der beiden Enden)
-      const RW = HW - 0.4, e0 = !S.ring && i === 0 ? 0.5 : 0, e1 = !S.ring && j === n - 1 ? 0.5 : 0, q0 = [p0[0] + fx * e0, p0[1] + fz * e0], q1 = [p1[0] - fx * e1, p1[1] - fz * e1];   // Barriere weiter innen als die sichtbare Wand bzw. das Ende (Nicolas-Regel)
+      const RW = HW - 0.4, e0 = !S.ring && i === 0 ? (S.spoke ? -1 : 0.5) : 0, e1 = !S.ring && j === n - 1 ? 0.5 : 0, q0 = [p0[0] + fx * e0, p0[1] + fz * e0], q1 = [p1[0] - fx * e1, p1[1] - fz * e1];   // Barriere weiter innen als die sichtbare Wand bzw. das Ende (Nicolas-Regel); Zugang zum Hub reicht 1 m in die Halle (vorher 0,6 m Luecke = unsichtbare Wand, Review 2026-12-24)
       dkRoom({ poly: [[q0[0] - n0[0] * RW, q0[1] - n0[1] * RW], [q1[0] - n1[0] * RW, q1[1] - n1[1] * RW], [q1[0] + n1[0] * RW, q1[1] + n1[1] * RW], [q0[0] + n0[0] * RW, q0[1] + n0[1] * RW]], y0: Y - 1, y1: Math.min(c0, c1) });
       for (const [d, hw, top] of [[-(HW + CW) / 2, (HW - CW) / 2, Y], [(HW + CW) / 2, (HW - CW) / 2, Y], [0, CW, Y - 0.3]]) dkAdd({ cx: mx + n0[0] * d, cy: top - 0.25, cz: mz + n0[1] * d, ux: fx, uz: fz, hl: L / 2 + 0.05, hw, hh: 0.25, m: 0, ceil: 0 });
       if (i % 12 === 0) yield; }
@@ -126,6 +138,10 @@ function* kanGen() {
 // Wandstueck an einer Einmuendung/Kreuzung: nur der Teil ausserhalb des anderen Sammlers (sonst fehlten bis zu 4 m Wand, man sah durch das Gelaende)
 function kanClip(isIn, A, B) { const a = isIn(A[0], A[1]), b = isIn(B[0], B[1]); if (a && b) return null; if (!a && !b) return [0, 1];
   let lo = 0, hi = 1; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (isIn(A[0] + (B[0] - A[0]) * m, A[1] + (B[1] - A[1]) * m) === a) lo = m; else hi = m; } const t = (lo + hi) / 2; return a ? [t, 1] : [0, t]; }
+// Viereck E (Texturpunkte U) nur dort zeichnen, wo da(Punkt) gilt: Kanten an den Uebergaengen halbiert (Sutherland-Hodgman)
+function kanPoly(o, E, U, n, da) { const res = []; for (let e = 0; e < 4; e++) { const f = (e + 1) % 4, a = E[e], b = E[f], ia = da(a); if (ia) res.push([a, U[e]]);
+    if (ia !== da(b)) { let lo = 0, hi = 1; for (let r = 0; r < 10; r++) { const m = (lo + hi) / 2; if (da(kanL(a, b, m)) === ia) lo = m; else hi = m; } res.push([kanL(a, b, (lo + hi) / 2), kanL(U[e], U[f], (lo + hi) / 2)]); } }
+  for (let e = 1; e < res.length - 1; e++) gbvTri(o, res[0][0], res[e][0], res[e + 1][0], n, res[0][1], res[e][1], res[e + 1][1]); }
 const kanL = (a, b, t) => Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * t) : a + (b - a) * t;
 // ---------- U1b Nebensammler (Teil B) ----------
 // Unter Nebenstrassen, die an einem Hauptsammler enden: jede zweite. Lauf von der Einmuendung (Sohle -29) gleichmaessig (ca. 11 %, je 5 m flach an den Enden)
@@ -177,12 +193,14 @@ function kanSideBuild(S, si, out, B, V, inOther) {
         if (ia !== ib) { let lo = 0, hi = 1; for (let q = 0; q < 12; q++) { const m = (lo + hi) / 2, X = kanL(A, Bp, m); if (inM(X[0], X[2]) === ia) lo = m; else hi = m; } res.push(kanL(A, Bp, (lo + hi) / 2)); } }
       if (res.length >= 3) { const o = B("steg"); for (let k = 1; k < res.length - 1; k++) gbvTri(o, res[0], res[k], res[k + 1], [0, 1, 0], [res[0][0] / 2, res[0][2] / 2], [res[k][0] / 2, res[k][2] / 2], [res[k + 1][0] / 2, res[k + 1][2] / 2]); } }
     gbvQuad(B("wasser"), V(p0, n0, -0.35, f0 + 0.02), V(p1, n1, -0.35, f1 + 0.02), V(p1, n1, 0.35, f1 + 0.02), V(p0, n0, 0.35, f0 + 0.02), [0, 1, 0], [[0, u0 / 6], [0, u1 / 6], [0.3, u1 / 6], [0.3, u0 / 6]]); }
-    for (const sd of [-1, 1]) { const W0 = V(P[i], S.N[i], sd * hw, 0), W1 = V(P[i + 1], S.N[i + 1], sd * hw, 0), cl = kanClip((x, z) => !!inOther(x, z, si, KAN.HW - 0.1), [W0[0], W0[2]], [W1[0], W1[2]]); if (!cl) continue;   // Wand endet 10 cm hinter der Flaeche der Hauptwand (schraege Einmuendung: kantengenau)
+    for (const sd of [-1, 1]) { const W0 = V(P[i], S.N[i], sd * hw, 0), W1 = V(P[i + 1], S.N[i + 1], sd * hw, 0), cl = kanClip((x, z) => !!inOther(x, z, si, KAN.HW - 0.1), [W0[0], W0[2]], [W1[0], W1[2]]);   // Wand endet 10 cm hinter der Flaeche der Hauptwand (schraege Einmuendung: kantengenau)
+      // Gewoelbe: jedes Stueck fuer sich an der Hauptwand abschneiden (vorher ganz nach der Wandlinie: bei schraeger Einmuendung fehlte ein Keil bis zur Mitte, Review 2026-12-24)
+      for (let k = 0; k < 3; k++) { const aA = k * AR, aB = (k + 1) * AR, X = (a, q, m, f) => V(q, m, sd * hw * Math.cos(a), f + 2 + (KAN.SH - 2) * Math.sin(a)), nrm = [-S.N[i][0] * sd * Math.cos(aA + AR / 2), -Math.sin(aA + AR / 2), -S.N[i][1] * sd * Math.cos(aA + AR / 2)], uA = uu - L;
+        kanPoly(B("ziegel"), [X(aA, P[i], S.N[i], F[i]), X(aA, P[i + 1], S.N[i + 1], F[i + 1]), X(aB, P[i + 1], S.N[i + 1], F[i + 1]), X(aB, P[i], S.N[i], F[i])], [[uA / 2, 1 + k * 0.4], [uu / 2, 1 + k * 0.4], [uu / 2, 1 + (k + 1) * 0.4], [uA / 2, 1 + (k + 1) * 0.4]], nrm, i < n - 6 ? () => true : q => inOther(q[0], q[2], si, KAN.HW - 0.1) !== Infinity); }
+      if (!cl) continue;
       const p0 = kanL(P[i], P[i + 1], cl[0]), p1 = kanL(P[i], P[i + 1], cl[1]), n0 = kanL(S.N[i], S.N[i + 1], cl[0]), n1 = kanL(S.N[i], S.N[i + 1], cl[1]), f0 = kanL(F[i], F[i + 1], cl[0]), f1 = kanL(F[i], F[i + 1], cl[1]), u0 = kanL(uu - L, uu, cl[0]), u1 = kanL(uu - L, uu, cl[1]);
-      const wt0 = f0 + 2, wt1 = f1 + 2, c0 = f0 + KAN.SH, c1 = f1 + KAN.SH;
-      gbvQuad(B("ziegel"), V(p0, n0, sd * hw, f0 - 0.05), V(p1, n1, sd * hw, f1 - 0.05), V(p1, n1, sd * hw, wt1), V(p0, n0, sd * hw, wt0), [-n0[0] * sd, 0, -n0[1] * sd], [[u0 / 2, 0], [u1 / 2, 0], [u1 / 2, 1], [u0 / 2, 1]]);
-      for (let k = 0; k < 3; k++) { const aA = k * AR, aB = (k + 1) * AR, X = (a, p, nn, wt, c) => V(p, nn, sd * hw * Math.cos(a), wt + (c - wt) * Math.sin(a)), nrm = [-n0[0] * sd * Math.cos(aA + AR / 2), -Math.sin(aA + AR / 2), -n0[1] * sd * Math.cos(aA + AR / 2)];
-        gbvQuad(B("ziegel"), X(aA, p0, n0, wt0, c0), X(aA, p1, n1, wt1, c1), X(aB, p1, n1, wt1, c1), X(aB, p0, n0, wt0, c0), nrm, [[u0 / 2, 1 + k * 0.4], [u1 / 2, 1 + k * 0.4], [u1 / 2, 1 + (k + 1) * 0.4], [u0 / 2, 1 + (k + 1) * 0.4]]); } }
+      const wt0 = f0 + 2, wt1 = f1 + 2;
+      gbvQuad(B("ziegel"), V(p0, n0, sd * hw, f0 - 0.05), V(p1, n1, sd * hw, f1 - 0.05), V(p1, n1, sd * hw, wt1), V(p0, n0, sd * hw, wt0), [-n0[0] * sd, 0, -n0[1] * sd], [[u0 / 2, 0], [u1 / 2, 0], [u1 / 2, 1], [u0 / 2, 1]]); }
     if (i % 4 === 2 && !inOther(...(([a, , b]) => [a, b])(V(p0, n0, hw - 0.1, 0)), si)) { const [x, , z] = V(p0, n0, hw - 0.1, 0); gbvBox(out, "lampe", gbvFrame({ P0: [x, z], e1: [fx, fz], e2: [-fz, fx], L1: 1, L2: 1 }), 0, 0, 0.6, 0.15, f0 + 2.2, f0 + 2.4); }
     const RW = hw - 0.35, e0 = i === 0 ? 0.5 : 0, q0 = [p0[0] + fx * e0, p0[1] + fz * e0], mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2;
     dkRoom({ poly: [[q0[0] - n0[0] * RW, q0[1] - n0[1] * RW], [p1[0] - n1[0] * RW, p1[1] - n1[1] * RW], [p1[0] + n1[0] * RW, p1[1] + n1[1] * RW], [q0[0] + n0[0] * RW, q0[1] + n0[1] * RW]], y0: Math.min(f0, f1) - 1, y1: Math.min(f0, f1) + KAN.SH });
@@ -289,7 +307,7 @@ function kanHubBuild(out, B) {
     const [mu, mv] = P(am, (RI + R) / 2), [x, , z] = W(mu, mv, 0), ta = [-Math.sin(am) * ux - Math.cos(am) * uz, 0];
     dkAdd({ cx: x, cy: YG - 0.15, cz: z, ux: Math.cos(am) * ux - Math.sin(am) * uz, uz: Math.cos(am) * uz + Math.sin(am) * ux, hl: 1.5, hw: Math.PI * R / 64 + 0.1, hh: 0.15, m: 0, ceil: 0 }); void ta;
     if (!inGap(am)) { const [gu, gv] = P(a0, RI); box("eisen", gu, gv, 0.06, 0.06, YG, YG + 1.1); gbvQuad(B("eisen"), W(i0, j0, YG + 1.05), W(i1, j1, YG + 1.05), W(i1, j1, YG + 1.1), W(i0, j0, YG + 1.1), dirW(-Math.cos(am), -Math.sin(am)), [[0, 0], [1, 0], [1, 1], [0, 1]]);
-      const [ru, rv] = P(am, RI + 0.1); dk(ru, rv, 0.3, Math.PI * RI / 64 * 2, YG, YG + 1.1, { floor: 0 }); } }
+      const [ru, rv] = P(am, RI + 0.1), [rx, , rz] = W(ru, rv, 0); dkAdd({ cx: rx, cy: YG + 0.55, cz: rz, ux: Math.cos(am) * ux - Math.sin(am) * uz, uz: Math.cos(am) * uz + Math.sin(am) * ux, hl: 0.12, hw: Math.PI * RI / 64 + 0.06, hh: 0.55, m: 0.1, floor: 0 }); } }   // quer zum Radius (vorher alle in Hallenrichtung: seitlich ging man hindurch, Review 2026-12-24)
   // Steg quer ueber die Halle (entlang v) auf Galeriehoehe, mit Gelaender
   box("gitter", 0, 0, 2.4, 2 * RI, YG - 0.02, YG); box("stahl", 0, 0, 0.3, 2 * RI, YG - 0.6, YG - 0.02);
   for (const s2 of [-1, 1]) { box("eisen", s2 * 1.2, 0, 0.06, 2 * RI, YG + 1.05, YG + 1.1); for (let v = -RI; v <= RI; v += 2.5) box("eisen", s2 * 1.2, v, 0.06, 0.06, YG, YG + 1.1); dk(s2 * 1.25, 0, 0.2, 2 * RI - 1, YG, YG + 1.1, { floor: 0 }); }
@@ -341,7 +359,8 @@ function kanU2(out, B) {
     const j = Math.min(S.P.length - 2, i0 + 3), sp = S.P[j], sn = S.N[j], dK = [sp[0] + sn[0] * (HW - 0.06), sp[1] + sn[1] * (HW - 0.06)], nK = [-sn[0], -sn[1]];
     for (const [D, N, y0, label, M] of [[dU, nU, UB.BED, "KANAL", "schildK"], [dK, nK, Y, "U-BAHN", "schildU"]]) { const fq = gbvFrame({ P0: D, e1: [N[1], -N[0]], e2: N, L1: 1, L2: 1 });
       gbvBox(out, "eisen", fq, 0, 0.05, 1.5, 0.1, y0, y0 + 2.3); gbvBox(out, "stahl", fq, 0, 0.02, 1.8, 0.06, y0 + 2.3, y0 + 2.5); for (const s of [-0.85, 0.85]) gbvBox(out, "stahl", fq, s, 0.02, 0.15, 0.06, y0, y0 + 2.5);
-      gbvBox(out, M, fq, 0, 0.11, 1.0, 0.02, y0 + 2.6, y0 + 2.95); void label; }
+      gbvBox(out, "stahl", fq, 0, 0.1, 1.04, 0.02, y0 + 2.58, y0 + 2.97, null, true, true);   // Traeger, davor die Schrift ueber die ganze Flaeche (auf dem Kasten zeigte sie nur das leere linke Drittel, Review 2026-12-24)
+      gbvQuad(gbvBucket(out, M), fq.W(-0.5, 0.122, y0 + 2.6), fq.W(0.5, 0.122, y0 + 2.6), fq.W(0.5, 0.122, y0 + 2.95), fq.W(-0.5, 0.122, y0 + 2.95), [N[0], 0, N[1]], [[0, 0], [1, 0], [1, 1], [0, 1]]); void label; }
     const hu = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 0.8), hitM); hu.position.set(dU[0], UB.BED + 1.2, dU[1]); KAN.grp.add(hu);
     const hk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 0.8), hitM); hk.position.set(dK[0], Y + 1.2, dK[1]); KAN.grp.add(hk);
     const toK = [dK[0] + nK[0] * 1.6, dK[1] + nK[1] * 1.6], toU = [dU[0] + nU[0] * 1.6, dU[1] + nU[1] * 1.6];

@@ -24,6 +24,16 @@ function ubNear(r, x, z) { let best = 1e9, bi = 0; const P = r.P; for (let i = 0
 function ubTrack(r, i) { let best = 1e9; for (const st of r.st) { const di = Math.abs(i - st.i), d = Math.min(di, r.P.length - di) * r.ds; if (d < best) best = d; }
   const e = Math.max(0, best - UB.PL); return e >= 30 ? UB.TR : UB.TS - (UB.TS - UB.TR) * (1 - Math.cos(e / 30 * Math.PI)) / 2; }
 const ubHW = (r, i) => ubTrack(r, i) + 2.9;   // halbe Tunnelbreite
+// Innenraum eines Rings: senkrechter Abstand zur Mittellinie (ubNear misst zum naechsten Punkt der Linie, bis 23 cm zu viel: Loecher an den Kreuzungen; Review 2026-12-24)
+function ubDrin(r, x, z) { const q = ubNear(r, x, z), P = r.P, n = P.length; if (q.d > UB.TS + 7) return false; let bd = 1e9, bh = 0;
+  for (const k of [q.i - 1 + n, q.i]) { const a = P[k % n], b = P[(k + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
+    if (d < bd) { bd = d; bh = ubHW(r, k % n) * (1 - t) + ubHW(r, (k + 1) % n) * t; } }
+  return bd < bh; }
+// Teile [u0, u1] der Wand a-b (x, z), die nicht im Innenraum eines anderen Tunnels liegen: 17 Proben, jeder Uebergang auf 1 mm halbiert (vorher ganzes 4-m-Stueck nach der Mitte)
+function ubTeile(a, b, drin) { const K = 16, at = u => drin(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u), S = [], R = []; for (let k = 0; k <= K; k++) S.push(at(k / K));
+  if (!S.includes(true)) return [[0, 1]]; let u0 = S[0] ? null : 0;
+  for (let k = 0; k < K; k++) if (S[k] !== S[k + 1]) { let lo = k / K, hi = (k + 1) / K; for (let q = 0; q < 8; q++) { const m = (lo + hi) / 2; if (at(m) === S[k]) lo = m; else hi = m; } if (S[k]) u0 = lo; else { R.push([u0, hi]); u0 = null; } }
+  if (u0 !== null) R.push([u0, 1]); return R; }
 
 function* ubGen() {
   while (!GSTR.done || !GGEB.done) yield "wait";
@@ -45,7 +55,7 @@ function* ubGen() {
       sh = Math.min(...ed.map(e => e.l)), gl = G[G.length - 1] || P0, door = ed.filter(e => e.l < sh + 1).sort((a, b) => Math.hypot(a.m[0] - gl[0], a.m[1] - gl[1]) - Math.hypot(b.m[0] - gl[0], b.m[1] - gl[1]))[0],
       Q = [P0, ...G.filter(p => !bautInPoly(hall, p[0], p[1]) && Math.hypot(p[0] - door.m[0], p[1] - door.m[1]) > 40), [door.m[0] + door.o[0] * 25, door.m[1] + door.o[1] * 25], door.m, hc], cv = new THREE.CatmullRomCurve3(Q.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, "centripetal"), spur = cv.getSpacedPoints(Math.max(8, Math.round(cv.getLength() / 4))).map(v => [v.x, v.z]);   // als Kurve (an Ecken klafften sonst Keile ohne Wand/Boden/Decke)
     UB.depot = { spur, hall, hc, hw: 3.2 }; }
-  const inSpur = (x, z, m = 0.3) => { const S = UB.depot.spur; for (let k = 0; k < S.length - 1; k++) { const [ax, az] = S[k], [bx, bz] = S[k + 1], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L));
+  const inSpur = (x, z, m = 0) => { const S = UB.depot.spur; for (let k = 0; k < S.length - 1; k++) { const [ax, az] = S[k], [bx, bz] = S[k + 1], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L));
     if (Math.hypot(x - ax - dx * t, z - az - dz * t) < UB.depot.hw - m) return true; } return false; };
   const inHall = (x, z) => bautInPoly(UB.depot.hall, x, z);
   ubTreppenPlan(); yield;
@@ -63,29 +73,31 @@ function* ubGen() {
     drin(p) { return p.y > UB.BED - 1 && p.y < UB.Y + 4 && dkInRoom(p.x, p.y + 0.5, p.z); } });
   const out = new Map(), B = k => gbvBucket(out, k);
   const grp = new THREE.Group(); grp.name = "Gotham-U-Bahn"; grp.userData.keep = true; grp.userData.noLift = true;
-  for (const r of UB.rings) {
+  for (const [ri, r] of UB.rings.entries()) { const VB = ri * 0.012, BB = BED + VB, CC = BED + H - VB;   // Bett und Decke je Ring 12 mm versetzt: an den Kreuzungen lagen sie genau aufeinander und flackerten (Review 2026-12-24)
     const P = r.P, n = P.length, inStation = i => { for (const st of r.st) { const di = Math.abs(i - st.i), d = Math.min(di, n - di) * r.ds; if (d <= UB.PL) return st; } return null; };
-    // andere Tunnel (Kreuzungen): Wandstueck weglassen, wenn es im Innenraum eines anderen Rings liegt
-    const others = UB.rings.filter(o => o !== r), inOther = (x, z) => inSpur(x, z) || inHall(x, z) || others.some(o => { const q = ubNear(o, x, z); return q.d < ubHW(o, q.i) - 0.3; });
+    // andere Tunnel (Kreuzungen): Wandteile weglassen, die im Innenraum eines anderen Rings liegen; Bahnsteig nur bei voller Gleisweite (bs), an seinen Enden eine Stirnwand
+    const others = UB.rings.filter(o => o !== r), bs = i => { i = (i + n) % n; return !!inStation(i) && ubTrack(r, i) > UB.TS - 0.05 && ubTrack(r, (i + 1) % n) > UB.TS - 0.05; };
     const N = i => { const a = P[(i - 1 + n) % n], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };   // links
-    for (let i = 0; i < n; i++) { const i1 = (i + 1) % n, p0 = P[i], p1 = P[i1], n0 = N(i), n1 = N(i1), h0 = ubHW(r, i), h1 = ubHW(r, i1), t0 = ubTrack(r, i), t1 = ubTrack(r, i1), st = inStation(i), ceil = BED + H;   // ueberall gleich hoch (eine hoehere Stationsdecke liess am Uebergang einen Spalt)
+    for (let i = 0; i < n; i++) { const i1 = (i + 1) % n, p0 = P[i], p1 = P[i1], n0 = N(i), n1 = N(i1), h0 = ubHW(r, i), h1 = ubHW(r, i1), t0 = ubTrack(r, i), t1 = ubTrack(r, i1), st = inStation(i), ceil = CC;   // ueberall gleich hoch (eine hoehere Stationsdecke liess am Uebergang einen Spalt)
       const W = (p, nn, o, y) => [p[0] + nn[0] * o, y, p[1] + nn[1] * o], sv = i * r.ds / 2.5;
       // Gleisbett, Decke, Lichtband
-      gbvQuad(B("bett"), W(p0, n0, -h0, BED), W(p1, n1, -h1, BED), W(p1, n1, h1, BED), W(p0, n0, h0, BED), [0, 1, 0], [[0, sv], [0, sv + r.ds / 2.5], [h1 / 2, sv + r.ds / 2.5], [h0 / 2, sv]]);
+      gbvQuad(B("bett"), W(p0, n0, -h0, BB), W(p1, n1, -h1, BB), W(p1, n1, h1, BB), W(p0, n0, h0, BB), [0, 1, 0], [[0, sv], [0, sv + r.ds / 2.5], [h1 / 2, sv + r.ds / 2.5], [h0 / 2, sv]]);
       const loch = (r.holes || []).some(([a, b]) => (i >= a && i <= b) || (i + n >= a && i + n <= b));   // Oeffnung fuer die Treppe zum Zwischengeschoss (2,6 m breit)
       if (loch) { gbvQuad(B("decke"), W(p0, n0, -h0, ceil), W(p0, n0, -1.3, ceil), W(p1, n1, -1.3, ceil), W(p1, n1, -h1, ceil), [0, -1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]); gbvQuad(B("decke"), W(p0, n0, 1.3, ceil), W(p0, n0, h0, ceil), W(p1, n1, h1, ceil), W(p1, n1, 1.3, ceil), [0, -1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
       else gbvQuad(B("decke"), W(p0, n0, -h0, ceil), W(p0, n0, h0, ceil), W(p1, n1, h1, ceil), W(p1, n1, -h1, ceil), [0, -1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
-      if (i % 3 === 0 && !loch) gbvQuad(B("licht"), W(p0, n0, -0.3, ceil - 0.02), W(p0, n0, 0.3, ceil - 0.02), W(p1, n1, 0.3, ceil - 0.02), W(p1, n1, -0.3, ceil - 0.02), [0, -1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+      if (i % 3 === 0 && !loch) gbvQuad(B("licht"), W(p0, n0, -0.3, ceil - 0.06), W(p0, n0, 0.3, ceil - 0.06), W(p1, n1, 0.3, ceil - 0.06), W(p1, n1, -0.3, ceil - 0.06), [0, -1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
       // Waende (Kacheln an Stationen), ausser im Innenraum eines anderen Rings
-      for (const sd of [-1, 1]) { const a = W(p0, n0, sd * h0, 0), b = W(p1, n1, sd * h1, 0); if (inOther((a[0] + b[0]) / 2, (a[2] + b[2]) / 2)) continue;
-        gbvQuad(B(st ? "kachel" : "wand"), [a[0], BED, a[2]], [b[0], BED, b[2]], [b[0], ceil, b[2]], [a[0], ceil, a[2]], [-sd * (n0[0] + n1[0]) / 2, 0, -sd * (n0[1] + n1[1]) / 2], [[sv, 0], [sv + r.ds / 2.5, 0], [sv + r.ds / 2.5, (ceil - BED) / 2.5], [sv, (ceil - BED) / 2.5]]); }
+      for (const sd of [-1, 1]) { const a = W(p0, n0, sd * h0, 0), b = W(p1, n1, sd * h1, 0), mx = (a[0] + b[0]) / 2, mz = (a[2] + b[2]) / 2, nah = others.filter(o => ubNear(o, mx, mz).d < UB.TS + 8), T = BED + H, uv = sv + r.ds / 2.5;
+        for (const [u0, u1] of ubTeile([a[0], a[2]], [b[0], b[2]], (x, z) => nah.some(o => ubDrin(o, x, z)) || inSpur(x, z) || inHall(x, z))) { const q = (u, y) => [a[0] + (b[0] - a[0]) * u, y, a[2] + (b[2] - a[2]) * u], v = u => sv + (uv - sv) * u;
+          gbvQuad(B(st ? "kachel" : "wand"), q(u0, BED), q(u1, BED), q(u1, T), q(u0, T), [-sd * (n0[0] + n1[0]) / 2, 0, -sd * (n0[1] + n1[1]) / 2], [[v(u0), 0], [v(u1), 0], [v(u1), H / 2.5], [v(u0), H / 2.5]]); } }
       // Schienen: je Gleis zwei (Spur 1,435 m), Oberkante 0,18 ueber dem Bett
-      for (const tsd of [-1, 1]) for (const rs of [-0.7175, 0.7175]) { const o0 = tsd * t0 + rs, o1 = tsd * t1 + rs, y = BED + 0.18;
+      for (const tsd of [-1, 1]) for (const rs of [-0.7175, 0.7175]) { const o0 = tsd * t0 + rs, o1 = tsd * t1 + rs, y = BB + 0.18;
         gbvQuad(B("schiene"), W(p0, n0, o0 - 0.04, y), W(p1, n1, o1 - 0.04, y), W(p1, n1, o1 + 0.04, y), W(p0, n0, o0 + 0.04, y), [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
         gbvQuad(B("schiene"), W(p0, n0, o0 + 0.04, BED), W(p1, n1, o1 + 0.04, BED), W(p1, n1, o1 + 0.04, y), W(p0, n0, o0 + 0.04, y), [n0[0], 0, n0[1]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
         gbvQuad(B("schiene"), W(p0, n0, o0 - 0.04, BED), W(p1, n1, o1 - 0.04, BED), W(p1, n1, o1 - 0.04, y), W(p0, n0, o0 - 0.04, y), [-n0[0], 0, -n0[1]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
       // Mittelbahnsteig (Oberkante UB.Y, gelbe Kante), nur bei voller Gleisweite
-      if (st && t0 > UB.TS - 0.05 && t1 > UB.TS - 0.05) { const pw = UB.TS - 1.75;
+      if (bs(i)) { const pw = UB.TS - 1.75;
+        for (const [k, p, nn] of [[-1, p0, n0], [1, p1, n1]]) if (!bs(i + k)) gbvQuad(B("wand"), W(p, nn, -pw, BED), W(p, nn, pw, BED), W(p, nn, pw, Y), W(p, nn, -pw, Y), [k * nn[1], 0, -k * nn[0]], [[0, 0], [2 * pw / 2.5, 0], [2 * pw / 2.5, (Y - BED) / 2.5], [0, (Y - BED) / 2.5]]);   // Stirnwand (vorher offen, man sah unter den Bahnsteig)
         gbvQuad(B("bahnsteig"), W(p0, n0, -pw, Y), W(p0, n0, pw, Y), W(p1, n1, pw, Y), W(p1, n1, -pw, Y), [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
         for (const sd of [-1, 1]) { gbvQuad(B("kante"), W(p0, n0, sd * pw, Y + 0.005), W(p0, n0, sd * (pw - 0.5), Y + 0.005), W(p1, n1, sd * (pw - 0.5), Y + 0.005), W(p1, n1, sd * pw, Y + 0.005), [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
           gbvQuad(B("wand"), W(p0, n0, sd * pw, BED), W(p1, n1, sd * pw, BED), W(p1, n1, sd * pw, Y), W(p0, n0, sd * pw, Y), [sd * n0[0], 0, sd * n0[1]], [[0, 0], [1, 0], [1, 0.4], [0, 0.4]]); }
@@ -101,21 +113,22 @@ function* ubGen() {
     // Kreuzungen: Raum und Boden ueber die ganze Kreuzung (sonst Kante im Schnitt der beiden Raeume)
   }
   // Zufahrt (ein Gleis, 6,4 m breit) und Halle (3 Gleise, Waende/Decke, Lichtband); Waende im Ring-Innenraum bzw. in der Halle weggelassen
-  { const Dp = UB.depot, S = Dp.spur, hw = Dp.hw, ceil = BED + H, onRing = (x, z) => UB.rings.some(o => { const q = ubNear(o, x, z); return q.d < ubHW(o, q.i) - 0.3; });
+  { const Dp = UB.depot, S = Dp.spur, hw = Dp.hw, ceil = BED + H + 0.012, onRing = (x, z) => UB.rings.some(o => ubDrin(o, x, z));
     const NS = k => { const a = S[Math.max(0, k - 1)], b = S[Math.min(S.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };   // Normale je Punkt (gemittelt)
     for (let k = 0; k < S.length - 1; k++) { const p0 = S[k], p1 = S[k + 1], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, ux = (p1[0] - p0[0]) / L, uz = (p1[1] - p0[1]) / L, nx = -uz, nz = ux, N0 = NS(k), N1 = NS(k + 1), W = (p, o, y) => { const q = p === p0 ? N0 : N1; return [p[0] + q[0] * o, y, p[1] + q[1] * o]; };
       if (inHall((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)) continue;
-      gbvQuad(B("bett"), W(p0, -hw, BED), W(p1, -hw, BED), W(p1, hw, BED), W(p0, hw, BED), [0, 1, 0], [[0, k * L / 2.5], [0, (k + 1) * L / 2.5], [1.3, (k + 1) * L / 2.5], [1.3, k * L / 2.5]]);
+      gbvQuad(B("bett"), W(p0, -hw, BED - 0.012), W(p1, -hw, BED - 0.012), W(p1, hw, BED - 0.012), W(p0, hw, BED - 0.012), [0, 1, 0], [[0, k * L / 2.5], [0, (k + 1) * L / 2.5], [1.3, (k + 1) * L / 2.5], [1.3, k * L / 2.5]]);
       gbvQuad(B("decke"), W(p0, -hw, ceil), W(p0, hw, ceil), W(p1, hw, ceil), W(p1, -hw, ceil), [0, -1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
-      for (const sd of [-1, 1]) { const a = W(p0, sd * hw, 0), b = W(p1, sd * hw, 0); if (onRing((a[0] + b[0]) / 2, (a[2] + b[2]) / 2) || inHall((a[0] + b[0]) / 2, (a[2] + b[2]) / 2)) continue;
-        gbvQuad(B("wand"), [a[0], BED, a[2]], [b[0], BED, b[2]], [b[0], ceil, b[2]], [a[0], ceil, a[2]], [-sd * nx, 0, -sd * nz], [[0, 0], [L / 2.5, 0], [L / 2.5, (ceil - BED) / 2.5], [0, (ceil - BED) / 2.5]]); }
+      for (const sd of [-1, 1]) { const a = W(p0, sd * hw, 0), b = W(p1, sd * hw, 0);
+        for (const [u0, u1] of ubTeile([a[0], a[2]], [b[0], b[2]], (x, z) => onRing(x, z) || inHall(x, z))) { const q = (u, y) => [a[0] + (b[0] - a[0]) * u, y, a[2] + (b[2] - a[2]) * u];
+          gbvQuad(B("wand"), q(u0, BED - 0.012), q(u1, BED - 0.012), q(u1, ceil), q(u0, ceil), [-sd * nx, 0, -sd * nz], [[u0 * L / 2.5, 0], [u1 * L / 2.5, 0], [u1 * L / 2.5, (ceil - BED) / 2.5], [u0 * L / 2.5, (ceil - BED) / 2.5]]); } }
       for (const rs of [-0.7175, 0.7175]) gbvQuad(B("schiene"), W(p0, rs - 0.04, BED + 0.18), W(p1, rs - 0.04, BED + 0.18), W(p1, rs + 0.04, BED + 0.18), W(p0, rs + 0.04, BED + 0.18), [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
       if (!onRing((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)) { dkRoom({ poly: [W(p0, -hw, 0), W(p1, -hw, 0), W(p1, hw, 0), W(p0, hw, 0)].map(q => [q[0], q[2]]), y0: BED - 0.3, y1: ceil });
         dkAdd({ cx: (p0[0] + p1[0]) / 2, cy: BED - 0.25, cz: (p0[1] + p1[1]) / 2, ux, uz, hl: L / 2 + 0.05, hw: hw - 0.3, hh: 0.25, m: 0, ceil: 0 }); } }
     // Halle: Rechteck aus den vier Ecken, drei Gleise laengs der laengeren Seite
     { const k = S.findIndex(p => inHall(p[0], p[1])); Dp.entry = S[Math.max(0, k)]; }   // Punkt, an dem das Gleis in die Halle tritt
     const Hh = Dp.hall, [A0, A1, A2, A3] = Hh, ceilH = BED + H + 1.5;
-    gbvQuad(B("bett"), [A0[0], BED, A0[1]], [A1[0], BED, A1[1]], [A2[0], BED, A2[1]], [A3[0], BED, A3[1]], [0, 1, 0], [[0, 0], [24, 0], [24, 24], [0, 24]]);
+    gbvQuad(B("bett"), [A0[0], BED - 0.024, A0[1]], [A1[0], BED - 0.024, A1[1]], [A2[0], BED - 0.024, A2[1]], [A3[0], BED - 0.024, A3[1]], [0, 1, 0], [[0, 0], [24, 0], [24, 24], [0, 24]]);
     gbvQuad(B("decke"), [A0[0], ceilH, A0[1]], [A3[0], ceilH, A3[1]], [A2[0], ceilH, A2[1]], [A1[0], ceilH, A1[1]], [0, -1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
     const hcx = Dp.hc[0], hcz = Dp.hc[1];
     for (let e = 0; e < 4; e++) { const a = Hh[e], b = Hh[(e + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, nx = hcx - mx, nz = hcz - mz, nl = Math.hypot(nx, nz) || 1, steps = Math.ceil(L);   // 1-m-Stuecke: Einfahrt passt genau zur Zufahrt
@@ -213,7 +226,8 @@ function* ubEntrances() {
   const Mt = o => new THREE.MeshStandardMaterial({ roughness: 0.8, side: DS, ...o });
   const TM = UBT.mats = { kachel: Mt({ map: tile, emissive: 0x3a3934, emissiveIntensity: 1 }), boden: Mt({ color: 0xb5b0a4, emissive: 0x34322d, emissiveIntensity: 1 }), stufe: Mt({ color: 0x9a968e, emissive: 0x2e2d2a, emissiveIntensity: 1 }),
     kante: Mt({ color: 0xe6c229, emissive: 0x3d3410, emissiveIntensity: 1 }), decke: Mt({ color: 0x5a5853, emissive: 0x1f1e1d, emissiveIntensity: 1 }), metall: Mt({ color: 0x3a3f45, metalness: 0.5, roughness: 0.4, emissive: 0x111214, emissiveIntensity: 1 }),
-    pflaster: Mt({ map: pfl }), farbe: Mt({ vertexColors: true, emissive: 0x222222, emissiveIntensity: 1 }), licht: new THREE.MeshBasicMaterial({ color: 0xfff3d6, side: DS }), ausgang: new THREE.MeshBasicMaterial({ map: aus, side: DS }),
+    pflaster: Mt({ map: pfl }), farbe: Mt({ vertexColors: true, emissive: 0x222222, emissiveIntensity: 1 }), licht: new THREE.MeshBasicMaterial({ color: 0xfff3d6, side: DS }), ausgang: new THREE.MeshBasicMaterial({ map: aus }),   // nur von vorne (von hinten stand die Schrift spiegelverkehrt; Review 2026-12-24)
+   
     rasen: typeof GR !== "undefined" ? Object.assign(GR.mat.clone(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }) : Mt({ color: 0x4f7a3a }),
     ubuch: new THREE.MeshBasicMaterial({ map: uTex, alphaTest: 0.5, side: DS }), name: new THREE.MeshBasicMaterial({ map: nameTex, side: DS }) };
   if (typeof LICHT_AUS !== "undefined" && LICHT_AUS.B.ubahn) { const B0 = LICHT_AUS.B.ubahn, set0 = B0.set; B0.set = an => { set0(an); for (const k of ["kachel", "boden", "stufe", "kante", "decke", "metall", "farbe"]) TM[k].emissiveIntensity = an ? 0.08 : 1; TM.licht.color.setHex(an ? 0x1a1a1a : 0xfff3d6); }; }   // Stromausfall gilt auch hier
@@ -241,7 +255,10 @@ function* ubEntrances() {
     // Rasenflicken mit dem Gelaende-Material um die Pflasterflaeche: das Raster schneidet ganze Dreiecke (bis ca. 4 m ueber den Ausschnitt hinaus) heraus
     if (typeof grColor === "function") { const cc = new THREE.Color(), yr = GOT.STR + 0.01; for (const [s0, s1, t0, t1] of [[-6.5, Lf + 6.5, -2.2, -W2], [-6.5, Lf + 6.5, W2, 6.5], [-6.5, 0, -W2, W2], [Lf, Lf + 6.5, -W2, W2]]) { const P4 = [f.W(s0, t0, yr), f.W(s1, t0, yr), f.W(s1, t1, yr), f.W(s0, t1, yr)];
       grColor((P4[0][0] + P4[2][0]) / 2, GOT.STR, (P4[0][2] + P4[2][2]) / 2, 1, cc); Q(top, "rasen", ...P4, [0, 1, 0], P4.map(q => [q[0] / 10, -q[2] / 10])); const o = gbvBucket(top, "rasen"); while (o.c.length < o.p.length) o.c.push(cc.r, cc.g, cc.b); } }
-    for (let j = 0; j < n1; j++) { const y = YT - (j + 1) * rise1; gbvBox(top, "stufe", f, (j + 0.5) * RUN, 0, RUN, 2 * W2, y - 0.3, y); gbvBox(top, "kante", f, j * RUN + 0.04, 0, 0.06, 2 * W2 - 0.1, y, y + 0.006); }
+    // Stufen aus Trittflaeche und Setzstufe (vorher Kaesten: die Seiten lagen genau in der Kachelwand und flackerten; Review 2026-12-24)
+    const tritt = (o, g, s0, s1, y0, y1, sf, vs) => { Q(o, "stufe", g.W(s0, -W2, y1), g.W(s1, -W2, y1), g.W(s1, W2, y1), g.W(s0, W2, y1), [0, 1, 0], uvM(s1 - s0, 2 * W2)); Q(o, "stufe", g.W(sf, -W2, y0), g.W(sf, W2, y0), g.W(sf, W2, y1), g.W(sf, -W2, y1), g.dirW(vs, 0), uvM(2 * W2, y1 - y0)); };
+    for (let j = 0; j < n1; j++) { const y = YT - (j + 1) * rise1; tritt(top, f, j * RUN, (j + 1) * RUN, y - rise1, y, (j + 1) * RUN, 1); gbvBox(top, "kante", f, j * RUN + 0.04, 0, 0.06, 2 * W2 - 0.1, y, y + 0.006); }
+    Q(top, "stufe", f.W(0, -W2, YT - rise1), f.W(0, W2, YT - rise1), f.W(0, W2, YT + 0.01), f.W(0, -W2, YT + 0.01), f.dirW(1, 0), uvM(2 * W2, rise1));   // oberste Setzstufe unter dem Pflaster
     rampe(f, 0, Lf, YT, M, ux, uz);
     for (const sd of [-1, 1]) { Q(top, "kachel", f.W(0, sd * W2, M - 0.3), f.W(Lf, sd * W2, M - 0.3), f.W(Lf, sd * W2, YT), f.W(0, sd * W2, YT), f.dirW(0, -sd), uvM(Lf, YT - M));
       gbvBox(top, "stufe", f, Lf / 2, sd * (W2 + 0.15), Lf + 0.3, 0.3, YT - 0.05, YT + 0.12);
@@ -260,16 +277,16 @@ function* ubEntrances() {
     // Treppe zum Bahnsteig (in Fahrtrichtung +u des Rings), Oeffnung der Tunneldecke, Wangen, Rueckwand, Schacht, Schild "Ausgang"
     const D = ubRingAt(r, T.sb + L2 / 2), P0 = ubRingAt(r, T.sb), f2 = gbvFrame({ P0: [P0[0], P0[1]], e1: [D[2], D[3]], e2: [-D[3], D[2]], L1: 1, L2: 1 }), u2x = D[2], u2z = D[3], rise2 = (M - Y) / n2;
     const so0 = T.ia * r.ds - T.sb, so1 = (T.ib + 1) * r.ds - T.sb, sLo = Math.min(0, so0), sHi = Math.max(L2, so1);
-    for (let j = 0; j < n2; j++) { const y = Y + (j + 1) * rise2; gbvBox(bot, "stufe", f2, (j + 0.5) * RUN, 0, RUN, 2 * W2, Y, y); gbvBox(bot, "kante", f2, j * RUN + 0.04, 0, 0.06, 2 * W2 - 0.1, y, y + 0.006); }
+    for (let j = 0; j < n2; j++) { const y = Y + (j + 1) * rise2; tritt(bot, f2, j * RUN, (j + 1) * RUN, y - rise2, y, j * RUN, -1); gbvBox(bot, "kante", f2, j * RUN + 0.04, 0, 0.06, 2 * W2 - 0.1, y, y + 0.006); }
     rampe(f2, 0, L2, Y, M, u2x, u2z);
     for (const sd of [-1, 1]) { Q(bot, "kachel", f2.W(sLo, sd * W2, Y), f2.W(sHi, sd * W2, Y), f2.W(sHi, sd * W2, M + 3), f2.W(sLo, sd * W2, M + 3), f2.dirW(0, -sd), uvM(sHi - sLo, M + 3 - Y));
       wand(f2.W((sLo + sHi) / 2, sd * (W2 + 0.05), 0), u2x, u2z, (sHi - sLo) / 2, 0.05, Y - 0.3, M + 3); }
     Q(bot, "kachel", f2.W(sHi, -W2, Y), f2.W(sHi, W2, Y), f2.W(sHi, W2, M), f2.W(sHi, -W2, M), f2.dirW(-1, 0), uvM(2 * W2, M - Y)); wand(f2.W(sHi, 0, 0), -u2z, u2x, W2, 0.05, Y - 0.3, M - 0.1);
-    Q(bot, "kachel", f2.W(so0, -W2, CEIL), f2.W(so0, W2, CEIL), f2.W(so0, W2, M + 3), f2.W(so0, -W2, M + 3), f2.dirW(1, 0), uvM(2 * W2, M + 3 - CEIL));
-    Q(bot, "decke", f2.W(so1, -W2, CEIL), f2.W(so1, W2, CEIL), f2.W(so1, W2, M), f2.W(so1, -W2, M), f2.dirW(-1, 0));
+    Q(bot, "kachel", f2.W(so0, -W2, CEIL - 0.05), f2.W(so0, W2, CEIL - 0.05), f2.W(so0, W2, M + 3), f2.W(so0, -W2, M + 3), f2.dirW(1, 0), uvM(2 * W2, M + 3 - CEIL));
+    Q(bot, "decke", f2.W(so1, -W2, CEIL - 0.05), f2.W(so1, W2, CEIL - 0.05), f2.W(so1, W2, M), f2.W(so1, -W2, M), f2.dirW(-1, 0));
     Q(bot, "decke", f2.W(so0, -W2, M + 3), f2.W(L2, -W2, M + 3), f2.W(L2, W2, M + 3), f2.W(so0, W2, M + 3), [0, -1, 0]); Q(bot, "licht", f2.W(so0 + 0.5, -0.25, M + 2.98), f2.W(L2 - 0.3, -0.25, M + 2.98), f2.W(L2 - 0.3, 0.25, M + 2.98), f2.W(so0 + 0.5, 0.25, M + 2.98), [0, -1, 0]);
     dkRoom({ poly: [f2.W(sLo - 0.1, -W2, 0), f2.W(sHi, -W2, 0), f2.W(sHi, W2, 0), f2.W(sLo - 0.1, W2, 0)].map(c => [c[0], c[2]]), y0: Y - 0.5, y1: M + 3 });
-    { const c = f2.W(sLo - 0.05, 0, 0); plate(bot, "ausgang", c[0], c[2], Y + 2.45, Y + 3.0, 2.4, u2x, u2z); }
+    { const c = f2.W(sLo - 0.05, 0, 0); plate(bot, "ausgang", c[0], c[2], Y + 2.45, Y + 3.0, 2.4, u2x, u2z); plate(bot, "metall", c[0] + u2x * 0.02, c[2] + u2z * 0.02, Y + 2.43, Y + 3.02, 2.44, -u2x, -u2z); }
     T.unten = f2.W(sLo - 1.5, 0, 0); });
   yield;
   for (const st of UB.stations) { const r = st.rings[0], P = r.P, n = P.length, kk = ((st.i ?? 0) + Math.round(40 / r.ds)) % n;   // Sicherungskasten auf dem Bahnsteig (N15)
@@ -291,11 +308,19 @@ function ubBuild() { for (const _ of ubGen()); UB.done = true; }   // Tests
 // steht jemand in der Tuer oder haelt sie auf (ubTuerBlock, gotham-ubahn-fahrt.js), gehen sie wieder auf (mind. 3 s) und die Abfahrt verschiebt sich = Verspaetung.
 // Verspaetet haelt er nur UB.DMIN 12 s und faehrt bis UB.VFAST (ca. 77 statt 58 km/h), bis er den Plan wieder einhaelt; t.anz (Anzeige der Verspaetung) bleibt, bis er
 // wieder normal schnell faehrt. Mitfahren, Abfahrtsanzeigen und Fahrgast-Anzeige: gotham-ubahn-fahrt.js.
+// Abstand (Review 2026-12-24): faehrt ein Zug derselben Richtung voraus oder steht er noch am Bahnsteig, haelt der naechste 4 m dahinter (vorher fuhren sie ineinander, wenn jemand die Tuer aufhielt).
 UB.trains = []; UB.CAR = 16, UB.GAP = 0.6, UB.VMAX = 16, UB.VFAST = 21.5, UB.ACC = 1.1, UB.DWELL = 20, UB.DMIN = 12, UB.T = 0, UB.TUER = [-3.8, 3.8];
 function ubFahrzeit(d, v0 = 0, vm = UB.VMAX) { const a = UB.ACC; v0 = Math.min(v0, vm); const dA = (vm * vm - v0 * v0) / (2 * a), dB = vm * vm / (2 * a);
   if (dA + dB <= d) return (vm - v0) / a + (d - dA - dB) / vm + vm / a; const vp = Math.sqrt(a * d + v0 * v0 / 2); return Math.max(0, (vp - v0) / a) + vp / a; }
 function ubNaechste(t, cur) { const L = t.r.P.length * t.r.ds; let best = null, bd = 1e9; for (const ss of t.stS) { let dd = t.d > 0 ? ss - cur : cur - ss; if (dd < 0) dd += L; if (dd < 5) dd += L; if (dd < bd) { bd = dd; best = ss; } } return [best, bd]; }
+function ubFrei(t) { const L = t.r.P.length * t.r.ds; let m = 1e9; for (const o of UB.trains) if (o !== t && o.r === t.r && o.d === t.d) { let g = (o.s - t.s) * t.d % L; if (g < 0) g += L; m = Math.min(m, g - 3 * UB.CAR - 4); } return Math.max(0, m); }
+// Kreuzungen zweier Ringe (Gleise auf gleicher Hoehe): es faehrt nur ein Ring gleichzeitig durch, der andere wartet 18 m davor (vorher fuhren die Zuege durcheinander; Review 2026-12-24)
+function ubKreuz(t) { const L = t.r.P.length * t.r.ds, br = t.v * t.v / (2 * UB.ACC) + 5; let m = 1e9;
+  for (const k of UB.kreuz) { const q = k.r.indexOf(t.r); if (q < 0) continue; let g = (k.s[q] - t.s) * t.d % L; if (g < 0) g += L;
+    if (g < 16 || L - g < 3 * UB.CAR + 16) k.z.add(t); else if (g - 18 > br) k.z.delete(t); else if ([...k.z].every(o => o.r === t.r)) k.z.add(t); else { k.z.delete(t); m = Math.min(m, g - 18); } }
+  return m; }
 function ubTrainsInit() {
+  UB.kreuz = UB.stations.filter(s => s.cross).map(s => ({ r: s.rings, s: s.rings.map(r => ubNear(r, s.cross[0], s.cross[1]).i * r.ds), z: new Set() }));
   const tex = canvasTex(256, 64, (c, w, h) => { c.fillStyle = "#c9ccd0"; c.fillRect(0, 0, w, h); c.fillStyle = "#1d2630";   // Seite: Fensterband, Tueren (bei +-3,8 m wie die Tuerfluegel)
     for (let x = 8; x < w - 8; x += 31) c.fillRect(x, 14, 24, 20); c.fillStyle = "#5c6168"; for (const x of [65, 191]) c.fillRect(x - 10, 10, 20, 46); c.fillStyle = "#9da2a8"; c.fillRect(0, h - 6, w, 6); });
   const body = new THREE.InstancedMesh(new THREE.BoxGeometry(UB.CAR - UB.GAP, 3.3, 2.8), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.3, emissive: 0x222326, emissiveIntensity: 1 }), 64);
@@ -327,14 +352,14 @@ function ubTrainStep() {
     t.offen = Math.max(0, Math.min(1, t.offen + (t.tuer === "offen" ? 1 : -1) * dt / 0.8));
     if (t.halt) { t.late = Math.max(0, t.ab - t.plan); t.anz = t.late > 0.5;
       if (t.tuer === "offen") { if (T >= t.ab - 3 && T >= t.tuerMin) { t.tuer = "schliesst"; t.tuerT = 0; if (typeof ubTuerSignal === "function") ubTuerSignal(t); } }
-      else if (t.tuer === "schliesst") { t.tuerT += dt; if (typeof ubTuerBlock === "function" && ubTuerBlock(t)) { t.tuer = "offen"; t.tuerMin = T + 3; t.ab = Math.max(t.ab, T + 6); if (typeof ubTuerAuf === "function") ubTuerAuf(t); } else if (t.tuerT >= 2.5) { t.tuer = "zu"; t.tuerT = 0; } }
+      else if (t.tuer === "schliesst") { t.tuerT += dt; if (typeof ubTuerBlock === "function" && ubTuerBlock(t)) { t.tuer = "offen"; t.tuerMin = T + 3; t.ab = Math.max(t.ab, T + 6); t.auf = (t.auf || 0) + 1; if (typeof ubTuerAuf === "function") ubTuerAuf(t); } else if (t.tuerT >= 2.5) { t.tuer = "zu"; t.tuerT = 0; } }
       else if (t.tuerT += dt, t.tuerT >= 0.6) { t.halt = false; const [nx, dd] = ubNaechste(t, ((t.s % L) + L) % L); t.next = nx; t.plan += ubFahrzeit(dd) + UB.DWELL; }
       continue; }
     const cur = ((t.s % L) + L) % L; let dist = t.d > 0 ? t.next - cur : cur - t.next; if (dist < 0) dist += L;
     const late = T + ubFahrzeit(dist, t.v) + UB.DMIN - t.plan, vm = late > 0.5 ? UB.VFAST : UB.VMAX; t.late = late; t.anz = late > 0.5 || t.v > UB.VMAX + 0.3;
-    const ziel = Math.min(vm, Math.sqrt(2 * UB.ACC * Math.max(0, dist))); t.v = t.v < ziel ? Math.min(ziel, t.v + UB.ACC * dt) : Math.max(ziel, t.v - UB.ACC * 1.5 * dt);
-    const step = Math.min(dist, t.v * dt); t.s += t.d * step;
-    if (dist - step < 0.05) { t.s = t.next; t.v = 0; t.halt = true; t.ab = Math.max(T + UB.DMIN, t.plan); t.tuer = "offen"; t.tuerMin = T + 4; } }
+    const frei = Math.min(ubFrei(t), ubKreuz(t)), ziel = Math.min(vm, Math.sqrt(2 * UB.ACC * Math.max(0, Math.min(dist, frei)))); t.v = t.v < ziel ? Math.min(ziel, t.v + UB.ACC * dt) : Math.max(ziel, t.v - UB.ACC * 1.5 * dt);
+    const step = Math.min(dist, frei, t.v * dt); t.s += t.d * step;
+    if (dist - step < 0.05) { t.s = t.next; t.v = 0; t.halt = true; t.ab = Math.max(T + UB.DMIN, t.plan); t.tuer = "offen"; t.tuerMin = T + 4; t.auf = 0; } }
   if (typeof ubFahrtStep === "function") ubFahrtStep(dt);   // Mitfahren, Anzeigen (gotham-ubahn-fahrt.js)
   if (!UB.grp.visible) return;   // Matrizen nur, wenn man unten ist
   let n = 0, k = 0; const { body, band, tuer } = UB.inst;

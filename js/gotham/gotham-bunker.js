@@ -65,20 +65,20 @@ function* gcbGen() {
   q("wand", -HA, -HB, HA, -HB, YF, YC, dW(0, 1)); q("wand", HA, HB, -HA, HB, YF, YC, dW(0, -1)); q("wand", HA, -HB, HA, -4, YF, YC, dW(-1, 0)); q("wand", HA, 4, HA, HB, YF, YC, dW(-1, 0)); q("wand", HA, -4, HA, 4, YF + 4.2, YC, dW(-1, 0)); q("wand", -HA, HB, -HA, -HB, YF, YC, dW(1, 0));
   gbvQuad(B("boden"), f.W(-HA, -HB, YF), f.W(HA, -HB, YF), f.W(HA, HB, YF), f.W(-HA, HB, YF), [0, 1, 0], [[0, 0], [HA / 3, 0], [HA / 3, HB / 3], [0, HB / 3]]);   // Kachel 6 m
   gbvQuad(B("licht"), f.W(-HA, -HB, YC), f.W(HA, -HB, YC), f.W(HA, HB, YC), f.W(-HA, HB, YC), [0, -1, 0], [[0, 0], [HA / 2, 0], [HA / 2, HB / 2], [0, HB / 2]]);   // Lichtdecke (Raster 4 x 4 m, feine Streifen)
-  box("dunkel", -HA * 0.35, 0, 22, 1.4, YC - 0.03, YC - 0.01);   // dunkle Deckenoeffnung (Wartungsschacht) wie im Filmbild
+  gbvBox(out, "dunkel", f, -HA * 0.35, 0, 22, 1.4, YC - 0.03, YC - 0.01, null, false, true);   // dunkle Deckenoeffnung (Wartungsschacht) wie im Filmbild
   room(-HA + 0.4, HA - 0.4, -HB + 0.4, HB - 0.4, YF - 1, YC); dk(0, 0, 2 * HA, 2 * HB, YF - 0.5, YF, { ceil: 0 });
   // ---------- Gang zum Aufzugsschacht (entlang a, 8 m breit, 4,2 m hoch) ----------
   const g0 = ca > 0 ? HA : -HA, g1 = aDoor; const ga = Math.min(g0, g1), gb = Math.max(g0, g1);
   for (const s of [-1, 1]) q("wand", ga, s * 4, gb, s * 4, YF, YF + 4.2, dW(0, -s));
   gbvQuad(B("boden"), f.W(ga, -4, YF), f.W(gb, -4, YF), f.W(gb, 4, YF), f.W(ga, 4, YF), [0, 1, 0], [[0, 0], [(gb - ga) / 6, 0], [(gb - ga) / 6, 8 / 6], [0, 8 / 6]]);
   gbvQuad(B("licht"), f.W(ga, -4, YF + 4.2), f.W(gb, -4, YF + 4.2), f.W(gb, 4, YF + 4.2), f.W(ga, 4, YF + 4.2), [0, -1, 0], [[0, 0], [(gb - ga) / 4, 0], [(gb - ga) / 4, 2], [0, 2]]);
-  room(ga - 0.5, gb + 0.5, -3.6, 3.6, YF - 1, YF + 4.2); dk((ga + gb) / 2, 0, gb - ga, 8, YF - 0.5, YF, { ceil: 0 });
+  room(ga - 0.5, gb + 0.5, -3.6, 3.6, YF - 1, YF + 4.2); dk((ga + gb) / 2, 0, gb - ga + 0.2, 8, YF - 0.5, YF, { ceil: 0 });
   { const ae = aDoor, s = sA; q("wand", ae, -4, ae, -CWd / 2 - 0.2, YF, YF + 4.2, dW(s, 0)); q("wand", ae, CWd / 2 + 0.2, ae, 4, YF, YF + 4.2, dW(s, 0)); q("wand", ae, -CWd / 2 - 0.2, ae, CWd / 2 + 0.2, YF + CH + 0.3, YF + 4.2, dW(s, 0)); }   // Stirnwand mit Schachtoeffnung
   // ---------- Schacht (unter dem Container, offen zum Gang) ----------
   const s0 = ca - CL / 2 - 0.25, s1 = ca + CL / 2 + 0.25, w0 = cb - CWd / 2 - 0.25, w1 = cb + CWd / 2 + 0.25;
   q("wand", s0, w0, s1, w0, YF - 0.3, Y - 0.3, dW(0, 1)); q("wand", s1, w1, s0, w1, YF - 0.3, Y - 0.3, dW(0, -1)); if (sA > 0) q("wand", s0, w1, s0, w0, YF - 0.3, Y - 0.3, dW(1, 0)); else q("wand", s1, w0, s1, w1, YF - 0.3, Y - 0.3, dW(-1, 0));
   gbvQuad(B("stahl"), f.W(s0, w0, YF - 0.3), f.W(s1, w0, YF - 0.3), f.W(s1, w1, YF - 0.3), f.W(s0, w1, YF - 0.3), [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
-  { const e1 = aDoor + sA * 0.6, e2 = ca - sA * CL / 2 + sA * 0.15; room(Math.min(e1, e2), Math.max(e1, e2), cb - CWd / 2 + 0.15, cb + CWd / 2 - 0.15, YF - 1, Y + 3.2); }   // Containerinneres bis ueber die Strasse (Gelaende zaehlt dort nicht)
+  { const e1 = aDoor - sA * 0.02, e2 = ca - sA * CL / 2 + sA * 0.15; room(Math.min(e1, e2), Math.max(e1, e2), cb - CWd / 2 + 0.15, cb + CWd / 2 - 0.15, YF - 1, Y + 3.2); }   // Containerinneres bis ueber die Strasse (Gelaende zaehlt dort nicht); nur bis zur Tuer (0,6 m weiter fehlte oben vor der Tuer der Boden, Review 2026-12-24)
   yield;
   // ---------- Container (bewegliche Gruppe) ----------
   const cg = new THREE.Group(); cg.name = "Container-Aufzug"; cg.userData.keep = true; cg.userData.noLift = true;
@@ -86,7 +86,7 @@ function* gcbGen() {
   { const cOut = new Map(), fc = gbvFrame({ P0: Cg, e1: [ax, az], e2: [bx, bz], L1: 1, L2: 1 }), bb = (key, a, b, la, lb, y0, y1) => gbvBox(cOut, key, fc, a, b, la, lb, y0, y1);
     const back = -sA;   // Rueckwand auf der von der Halle abgewandten Seite (lokal +-CL/2)
     bb("cont", 0, -CWd / 2 + 0.03, CL, 0.06, Y + 0.15, Y + CH); bb("cont", 0, CWd / 2 - 0.03, CL, 0.06, Y + 0.15, Y + CH); bb("cont", back * (CL / 2 - 0.03), 0, 0.06, CWd, Y + 0.15, Y + CH);
-    bb("cont", 0, 0, CL, CWd, Y + CH - 0.06, Y + CH); bb("stahl", 0, 0, CL, CWd, Y, Y + 0.15);
+    gbvBox(cOut, "cont", fc, 0, 0, CL, CWd, Y + CH - 0.06, Y + CH, null, true, true); bb("stahl", 0, 0, CL, CWd, Y, Y + 0.15);   // Dach auch von innen zu (vorher sah man im Container den Himmel, Review 2026-12-24)
     for (const a of [-CL / 2, CL / 2]) for (const b of [-CWd / 2, CWd / 2]) bb("stahl", a - Math.sign(a) * 0.08, b - Math.sign(b) * 0.08, 0.16, 0.16, Y, Y + CH);   // Eckbeschlaege
     bb("stahl", ca * 0 + -back * (CL / 2 - 0.15), -CWd / 2 + 0.25, 0.1, 0.3, Y + 1.1, Y + 1.4);   // Bedienfeld innen (neben der Tuer)
     for (const [key, o] of cOut) { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(o.p, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(o.n, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(o.uv, 2)); const m = new THREE.Mesh(geo, M[key]); m.castShadow = m.receiveShadow = true; cg.add(m); }
@@ -99,7 +99,12 @@ function* gcbGen() {
   }
   scene.add(cg); GCB.cg = cg;
   // Bodenplatte des Aufzugs (bewegliches dk-Teil) und Schachtdeckel oben (fest, nur wenn der Container unten ist)
-  GCB.floor = dk(ca, cb, CL - 0.1, CWd - 0.1, Y - 0.2, Y + 0.15, { ceil: 0, m: 0 }); GCB.floor0 = { top: GCB.floor.top, y0: GCB.floor.y0, y1: GCB.floor.y1 };
+  GCB.floor = dk(ca, cb, CL - 0.02, CWd - 0.1, Y - 0.2, Y + 0.15, { ceil: 0, m: 0 });
+  // Waende, Dach und (waehrend der Fahrt) Tuer des Containers fahren mit (Review 2026-12-24: man lief von allen Seiten hindurch); nur fuer Fussgaenger
+  const cw = (a, b, la, lb, y0, y1, o = {}) => dk(ca + a, cb + b, la, lb, y0, y1, { ceil: 0, m: 0.02, fuss: 1, floor: 0, ...o });
+  GCB.tuer = cw(sA * CL / 2, 0, 0.06, CWd, Y + 0.15, Y + CH);
+  GCB.teile = [GCB.floor, GCB.tuer, cw(0, -CWd / 2 + 0.03, CL, 0.06, Y + 0.15, Y + CH), cw(0, CWd / 2 - 0.03, CL, 0.06, Y + 0.15, Y + CH), cw(-sA * (CL / 2 - 0.03), 0, 0.06, CWd, Y + 0.15, Y + CH), cw(0, 0, CL, CWd, Y + CH - 0.06, Y + CH, { floor: 1 })].map(o => ({ o, top: o.top, y0: o.y0, y1: o.y1 }));
+  GCB.CH = CH;
   GCB.hatch = dk(ca, cb, CL + 0.4, CWd + 0.4, Y - 0.3, Y, { ceil: 0, m: 0 }); GCB.hatch.on = false;
   { const hm = new THREE.Mesh(new THREE.BoxGeometry(CWd + 0.5, 0.06, CL + 0.5), M.stahl); const p = f.W(ca, cb, Y + 0.01); hm.position.set(p[0], p[1], p[2]); hm.rotation.y = Math.atan2(ax, az); hm.visible = false; hm.userData.keep = true; scene.add(hm); GCB.hatchM = hm; }
   GCB.drop = Y - YF; GCB.Y = Y; GCB.c = Cg;
@@ -136,9 +141,9 @@ function* gcbGen() {
   // blinkenden LEDs (Blau/Gruen), Stuhl, Kleinkram auf dem Tisch, Stahlklappen an der Wand dahinter. Wand b = -HB, um a 24.
   { const A0 = 24, wb = -HB, tb = wb + 3.4;
     box("block", A0, tb, 6.5, 1.7, YF, YF + 0.86); dk(A0, tb, 6.5, 1.7, YF, YF + 0.86, { floor: 0 });                                      // Betontisch
-    box("block", A0 - 0.6, wb + 3.4, 11.5, 6.8, YF + 3.3, YF + 3.75); box("block", A0 - 0.6, wb + 6.75, 11.5, 0.12, YF + 3.15, YF + 3.75);    // Vordach mit Kante
+    gbvBox(out, "block", f, A0 - 0.6, wb + 3.4, 11.5, 6.8, YF + 3.3, YF + 3.75, null, true, true); gbvBox(out, "block", f, A0 - 0.6, wb + 6.86, 11.5, 0.12, YF + 3.15, YF + 3.76, null, true, true);    // Vordach mit Kante, auch von unten geschlossen (Review 2026-12-24)
     box("rost", A0 - 5.6, wb + 6.1, 0.46, 0.46, YF, YF + 3.3); box("rost", A0 - 5.6, wb + 6.1, 0.9, 0.9, YF + 3.12, YF + 3.3); dk(A0 - 5.6, wb + 6.1, 0.5, 0.5, YF, YF + 3.3, { floor: 0 });   // Saeule
-    for (let i = 0; i < 5; i++) for (let k = 0; k < 2; k++) box("spot", A0 - 4.8 + i * 2.3, wb + 2.2 + k * 3, 0.18, 0.18, YF + 3.27, YF + 3.3);   // Spots
+    for (let i = 0; i < 5; i++) for (let k = 0; k < 2; k++) gbvBox(out, "spot", f, A0 - 4.8 + i * 2.3, wb + 2.2 + k * 3, 0.18, 0.18, YF + 3.27, YF + 3.3, null, false, true);   // Spots (leuchten nach unten)
     // Stahlgestell an der Wand, Bildschirme leicht zum Platz gedreht
     for (const da of [-3, 3]) { box("stahl", A0 + da, wb + 0.8, 0.12, 0.12, YF, YF + 3.2); } for (const y of [1.15, 2.3, 3.15]) box("stahl", A0, wb + 0.8, 6.2, 0.1, YF + y, YF + y + 0.1);
     for (let k = 0; k < 6; k++) box("stahl", A0 - 2.6 + k * 1.05, wb + 0.8, 0.05, 0.05, YF + 2.4, YF + 3.15);                                  // Fachwerk
@@ -220,7 +225,7 @@ function* gcbGen() {
   GCB.W = W; GCB.ca = ca; GCB.cb = cb; GCB.YF = YF;
 }
 // Aufzug: t 0 oben, 1 unten
-function gcbToggle() { if (GCB.moving) return; GCB.target = GCB.t < 0.5 ? 1 : 0; GCB.moving = true; GCB.hatch.on = false; toast(GCB.target ? "Container fährt hinunter" : "Container fährt hinauf"); }
+function gcbToggle() { if (GCB.moving) return; GCB.target = GCB.t < 0.5 ? 1 : 0; GCB.moving = true; toast(GCB.target ? "Container fährt hinunter" : "Container fährt hinauf"); }
 function gcbCall(where) { if (GCB.moving) return; if (Math.round(GCB.t) === where) return toast("Der Container ist schon da"); gcbToggle(); }
 function gcbNear() { const C = typeof CAR !== "undefined" && CAR && CAR.on ? CAR : null; if (!C || !GCB.c) return false; return Math.hypot(C.x - GCB.c[0], C.z - GCB.c[1]) < 3.5; }
 // je Bild (schleife.js): Fahrt, Boden mitbewegen, Tuer (offen, solange er steht), Deckel oben
@@ -229,8 +234,8 @@ function gcbStep(dt) {
   if (GCB.moving) { const v = dt / 7; GCB.t = GCB.target > GCB.t ? Math.min(1, GCB.t + v) : Math.max(0, GCB.t - v); if (GCB.t === GCB.target) { GCB.moving = false; GCB.panelGate.box = null; toast(GCB.t ? "Unten: Geheimbasis" : "Oben"); } }
   const k = GCB.t * GCB.t * (3 - 2 * GCB.t), dy = -GCB.drop * k;
   GCB.cg.position.y = dy; if (GCB.ram) { const R = GCB.ram; R.m.scale.y = Math.max(0.05, GCB.Y + dy - R.y0); R.dk.y1 = R.dk.top = GCB.Y + dy - 0.25; R.dk.on = R.dk.y1 > R.dk.y0 + 0.3; }   // Sperre nur bis unter die Plattform (sonst schoebe sie den Spieler im Container weg)   // Hubsaeule bis unter die Plattform
-  const F = GCB.floor, F0 = GCB.floor0; F.top = F0.top + dy; F.y0 = F0.y0 + dy; F.y1 = F0.y1 + dy;
-  GCB.hatch.on = GCB.t > 0.98; GCB.hatchM.visible = GCB.t > 0.02;
+  for (const e of GCB.teile) { e.o.top = e.top + dy; e.o.y0 = e.y0 + dy; e.o.y1 = e.y1 + dy; } GCB.tuer.on = GCB.moving;
+  GCB.hatch.on = GCB.hatchM.visible = -dy > GCB.CH + 0.08;   // Stahlplatte erst, wenn das Containerdach unter der Strasse ist (vorher schnitt sie bei der Fahrt durch Kopf und Kamera, Review 2026-12-24)
   const open = GCB.moving ? 0 : 1; for (const d of GCB.doors) { const cur = d.cur || 0, nx = cur + Math.sign(open - cur) * Math.min(Math.abs(open - cur), dt / 1.5); d.cur = nx; d.piv.rotation.y = d.base ?? (d.base = d.piv.rotation.y); d.piv.rotation.y = d.base + d.s * nx * Math.PI * 0.6; }
 }
 TILES.tasks.push({ gen: null, plan() {}, step() { if (GCB.done || TILES.startup || TILES.loading()) return false;

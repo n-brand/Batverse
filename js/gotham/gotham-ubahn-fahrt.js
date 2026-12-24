@@ -5,12 +5,15 @@
 // - Einsteigen: zu Fuss auf dem Bahnsteig an eine offene Tuer gehen (Tuerfluegel offen) -> man steht im Wagen und faehrt mit (UBR); im Zug WASD gehen (alle drei Wagen),
 //   Maus schaut; an einer offenen Tuer zur Bahnsteigseite hinausgehen = aussteigen. bedienung.js walkStep: ubRideMove statt Laufen, ubEinsteigenCheck nach dem Laufen.
 // - Tueren aufhalten: wer beim Schliessen in einer Tuer steht (drinnen oder auf dem Bahnsteig davor), laesst sie wieder aufgehen (ubTuerBlock) -> Verspaetung.
+//   Hoechstens UBR.MAXAUF-mal je Halt, dann wird man sanft aus der Tuer geschoben und der Zug faehrt (vorher stand er fuer immer). Nach dem Aussteigen steigt man erst wieder ein,
+//   wenn man die Tuer verlassen hat (UBR.raus; vorher sass man im naechsten Bild wieder im Zug). ubAus(): Mitfahren beenden (Teleport, Geist, Orbit). (Review 2026-12-24)
 // - Innenraum: Boden, Waende mit Fensterband, Baenke, Haltestangen, Licht (je Wagen eine Gruppe, nur waehrend man mitfaehrt).
 // - Anzeige oben im Bild (#ub-hud): Linie, naechster Halt, Ankunft bzw. Abfahrt, Tueren, Verspaetung.
 // - Abfahrtsanzeigen: je Bahnsteig zwei Tafeln an der Decke (beidseitig), je Richtung der naechste Zug mit Ziel (naechste Station), Abfahrt in m:ss bzw. "jetzt" /
 //   "Tueren schliessen", rot "+m:ss" bei Verspaetung, "holt auf", solange er noch schneller faehrt. Neu gezeichnet je Sekunde, nur nah (200 m) und wenn man unten ist.
 "use strict";
-const UBR = { on: false, t: null, along: 0, lat: 0, yaw0: 0, innen: [], hud: null, hudT: 0, tafeln: [], tafT: 0, blockT: 0 };
+const UBR = { on: false, t: null, along: 0, lat: 0, yaw0: 0, innen: [], hud: null, hudT: 0, tafeln: [], tafT: 0, blockT: 0, raus: null, MAXAUF: 4 };
+function ubAus() { UBR.on = false; UBR.raus = null; for (const g of UBR.innen) g.visible = false; if (UBR.hud) UBR.hud.hidden = true; }
 const ubZugPunkt = (t, along, lat) => { const p = ubPose(t.r, t.s - t.d * along, t.d); return { x: p.x + Math.sin(p.yaw) * lat, z: p.z + Math.cos(p.yaw) * lat, yaw: p.yaw }; };
 const ubTuerAlong = () => { const A = []; for (let c = 0; c < 3; c++) for (const D of UB.TUER) A.push(c * UB.CAR + UB.CAR / 2 + D); return A; };
 const ubTuerNah = (a, w = 0.65) => ubTuerAlong().some(x => Math.abs(a - x) < w);
@@ -27,12 +30,13 @@ function ubEta(t, sS) { const L = t.r.P.length * t.r.ds, T = UB.T, eq = (a, b) =
   return null; }
 // ---- Ein- und Aussteigen, Bewegen im Zug ----
 function ubEinsteigenCheck() { if (!UB.inst || UBR.on || typeof walking === "undefined" || !walking || ghost) return; const p = player.pos; if (Math.abs(p.y - UB.Y) > 0.6) return;
-  for (const t of UB.trains) { if (!t.halt || t.offen < 0.9) continue; const m = ubZugPunkt(t, 1.5 * UB.CAR, 0); if (Math.hypot(p.x - m.x, p.z - m.z) > 32) continue;
+  if (UBR.raus && (!UBR.raus.halt || !ubTuerAlong().some(a => { const q = ubZugPunkt(UBR.raus, a, UBR.raus.d * 1.4); return Math.hypot(p.x - q.x, p.z - q.z) < 1.2; }))) UBR.raus = null;
+  for (const t of UB.trains) { if (!t.halt || t.offen < 0.9 || t === UBR.raus) continue; const m = ubZugPunkt(t, 1.5 * UB.CAR, 0); if (Math.hypot(p.x - m.x, p.z - m.z) > 32) continue;
     for (const a of ubTuerAlong()) { const q = ubZugPunkt(t, a, t.d * 1.4); if (Math.hypot(p.x - q.x, p.z - q.z) < 0.75) return ubEinsteigen(t, a); } } }
-function ubEinsteigen(t, a) { ubInnenBau(); Object.assign(UBR, { on: true, t, along: a, lat: t.d * 0.9 }); UBR.yaw0 = ubZugPunkt(t, a, 0).yaw; for (const g of UBR.innen) g.visible = true;
+function ubEinsteigen(t, a) { ubInnenBau(); Object.assign(UBR, { on: true, t, along: a, lat: t.d * 0.55, raus: null }); UBR.yaw0 = ubZugPunkt(t, a, 0).yaw; for (const g of UBR.innen) g.visible = true;
   if (typeof keys !== "undefined") keys.clear?.(); const L = t.r.P.length * t.r.ds, [nx] = ubNaechste(t, ((t.s % L) + L) % L);
   toast("Eingestiegen: " + t.r.name + " → nächster Halt " + ubStName(t.r, nx)); ubRidePose(); }
-function ubAussteigen(a) { const t = UBR.t, q = ubZugPunkt(t, a, t.d * 1.95); UBR.on = false; for (const g of UBR.innen) g.visible = false; if (UBR.hud) UBR.hud.hidden = true;
+function ubAussteigen(a) { const t = UBR.t, q = ubZugPunkt(t, a, t.d * 2.35); ubAus(); UBR.raus = t;
   player.pos.set(q.x, UB.Y, q.z); player.vy = 0; player.onGround = true; camera.position.set(q.x, UB.Y + EYE, q.z); toast("Ausgestiegen: " + ubStName(t.r, t.s)); }
 function ubRidePose() { const t = UBR.t, q = ubZugPunkt(t, UBR.along, UBR.lat); let dy = q.yaw - UBR.yaw0; if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI; player.yaw += dy; UBR.yaw0 = q.yaw;
   player.pos.set(q.x, UB.Y, q.z); player.vy = 0; player.onGround = true; camera.position.set(q.x, UB.Y + EYE, q.z); camera.rotation.set(player.pitch, player.yaw, 0, "YXZ"); }
@@ -44,9 +48,10 @@ function ubRideMove(dt, mx, mz, run) { const t = UBR.t; if (!t) { UBR.on = false
     nl = Math.max(tn ? -1.25 : -0.95, Math.min(tn ? 1.25 : 0.95, nl)); UBR.along = Math.max(0.6, Math.min(3 * UB.CAR - 0.6, na)); UBR.lat = nl; }
   ubRidePose(); }
 // Tuer aufgehalten? (aus ubTrainStep beim Schliessen)
-function ubTuerBlock(t) { let b = false;
+function ubTuerBlock(t) { let b = false; const zuviel = (t.auf || 0) >= UBR.MAXAUF;
   if (UBR.on && UBR.t === t) b = ubTuerNah(UBR.along, 0.8) && UBR.lat * t.d > 0.75;
   else if (typeof walking !== "undefined" && walking && !UBR.on && Math.abs(player.pos.y - UB.Y) < 0.6) for (const a of ubTuerAlong()) { const q = ubZugPunkt(t, a, t.d * 1.4); if (Math.hypot(player.pos.x - q.x, player.pos.z - q.z) < 0.9) { b = true; break; } }
+  if (b && zuviel) { toast("Bitte Tür freigeben – die U-Bahn fährt jetzt ab"); if (UBR.on) UBR.lat = t.d * 0.6; else { const a = ubTuerAlong().map(a => ubZugPunkt(t, a, t.d * 2.45)).sort((u, v) => Math.hypot(player.pos.x - u.x, player.pos.z - u.z) - Math.hypot(player.pos.x - v.x, player.pos.z - v.z))[0]; player.pos.x = a.x; player.pos.z = a.z; } return false; }
   if (b) UBR.blockT = UB.T; return b; }
 function ubTuerAuf(t) { if (UB.T - UBR.blockT < 0.2) toast("Tür aufgehalten – die U-Bahn fährt später ab (+" + ubMm(Math.max(0, t.ab - t.plan)) + ")"); }
 function ubTuerSignal(t) { const p = player.pos, m = ubZugPunkt(t, 1.5 * UB.CAR, 0); if (!(UBR.on && UBR.t === t) && Math.hypot(p.x - m.x, p.z - m.z) > 70) return;
@@ -88,7 +93,7 @@ function ubTafelZeichnen(T) { const c = T.cv.getContext("2d"), r = T.r, sS = T.e
   T.tex.needsUpdate = true; }
 // ---- je Bild (aus ubTrainStep): Mitfahren (Lage nach dem Zug), Anzeige, Tafeln ----
 function ubFahrtStep(dt) {
-  if (UBR.on) { if (typeof walking === "undefined" || !walking || ghost || !UBR.t) { UBR.on = false; for (const g of UBR.innen) g.visible = false; if (UBR.hud) UBR.hud.hidden = true; }
+  if (UBR.on) { if (typeof walking === "undefined" || !walking || ghost || !UBR.t) ubAus();
     else { const t = UBR.t; for (let c = 0; c < 3; c++) { const p = ubPose(t.r, t.s - t.d * (c * UB.CAR + UB.CAR / 2), t.d); UBR.innen[c].position.set(p.x, UB.Y, p.z); UBR.innen[c].rotation.y = p.yaw; } ubRidePose(); ubHud(dt); } }
   if (!UB.grp || !UB.grp.visible) return; if (!UBR.tafeln.length) ubTafelnBau();
   if ((UBR.tafT -= dt) > 0) return; UBR.tafT = 1; const p = camera.position;

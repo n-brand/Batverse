@@ -184,3 +184,6 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 
 70. **Serpentinen 2 ins Spiel übernehmen?** Die neue Fassung hat drei statt zwei Kehren und ist 78 m länger, Anfang und Ende liegen gleich. Gefällt sie dir, ersetze ich damit die alte im Spiel (Gelände, Laufen, Fahren und Wald müssen dann angepasst werden).
    - *Bis dahin:* nur in der Werkstatt, im Spiel bleibt die alte.
+
+71. **Gebäude 2 ins Spiel übernehmen?** Ein neues Haus braucht 50- bis 900-mal so viele Dreiecke wie das alte (7 000 bis 143 000 statt 100 bis 370). In Gotham stehen über 2000 Häuser, darum ginge es nur mit zwei Stufen: nah die neue Fassung, fern die alte. Soll ich das bauen, und für alle Vorlagen oder nur für einzelne?
+   - *Bis dahin:* nur in der Werkstatt.

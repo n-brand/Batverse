@@ -70,14 +70,14 @@ function teleportToPoint(p) {
       b.addEventListener("click", () => { closeTp(); summonBat(); }); vehList.appendChild(b);
       const o = document.createElement("option"); o.value = "vbat"; o.textContent = "The Bat (Batwing)"; vehGroup.appendChild(o);
     }
-    if (typeof JET !== "undefined") {                                         // Kampfjet (jet.js): zu gross zum Holen, der Spieler geht hin
-      const b = document.createElement("button"); b.type = "button"; b.append(icon("jet", "#8b9198"), "Kampfjet (hingehen)");
-      b.addEventListener("click", () => { closeTp(); goToJet(); }); vehList.appendChild(b);
-      const o = document.createElement("option"); o.value = "vjet"; o.textContent = "Kampfjet (hingehen)"; vehGroup.appendChild(o);
-    }
+    if (typeof JETS !== "undefined") JETS.forEach((J, n) => {                 // Kampfjets (jet.js, jet2.js): zu gross zum Holen, der Spieler geht hin
+      const b = document.createElement("button"); b.type = "button"; b.append(icon("jet", "#8b9198"), J.name + " (hingehen)");
+      b.addEventListener("click", () => { closeTp(); goToJet(J); }); vehList.appendChild(b);
+      const o = document.createElement("option"); o.value = "vjet" + n; o.textContent = J.name + " (hingehen)"; vehGroup.appendChild(o);
+    });
   }
   sel.addEventListener("pointerdown", fillVehicles); sel.addEventListener("focus", fillVehicles);
-  sel.addEventListener("change", () => { const i = sel.value; sel.value = ""; sel.blur(); if (i === "vbat") summonBat(); else if (i === "vjet") goToJet(); else if (i.startsWith("v")) summonVehicle((world.userData.vehicles || [])[+i.slice(1)]); else if (i !== "") teleportTo(+i); });
+  sel.addEventListener("change", () => { const i = sel.value; sel.value = ""; sel.blur(); if (i === "vbat") summonBat(); else if (i.startsWith("vjet")) goToJet(JETS[+i.slice(4)]); else if (i.startsWith("v")) summonVehicle((world.userData.vehicles || [])[+i.slice(1)]); else if (i !== "") teleportTo(+i); });
   // Taste T: Menue auf/zu; Maus wird freigegeben, ohne das Begehen zu beenden
   function closeTp() { menu.hidden = true; if (typeof grabMouse === "function") grabMouse(); }   // Maus wieder fangen
   $("tp-close").addEventListener("click", closeTp);                          // Handy: kein Esc/T

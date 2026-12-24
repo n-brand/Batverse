@@ -8,10 +8,11 @@
 // Kamera durch das Visier trifft Gelaende, Quader, Kreise (Baeume, Felsen) oder Fahrzeuge; das Rohr hebt/senkt sich dorthin (C.elev) und die
 // Granate fliegt von der Muendung gerade dorthin (320 m/s, bis 900 m). Wracks: nicht mehr fahrbar (Einsteigen gesperrt), "Fahrzeuge holen" im
 // T-Menue repariert sie. Fahrzeuge als Kapsel (Laengsachse, Radius aus R und Hoehe) fuer Treffer.
-const armorOf = v => v === JET ? 2 : ARMOR[v.spec.name] || 2;   // Kampfjet (Nicolas 2026-11-11: auch zerstoerbar) haelt 2 Treffer
-const bodyHOf = v => v === JET ? 3 : v.spec.bodyH;
+const armorOf = v => JETS.includes(v) ? 2 : ARMOR[v.spec.name] || 2;   // Kampfjet (Nicolas 2026-11-11: auch zerstoerbar) haelt 2 Treffer
+const bodyHOf = v => JETS.includes(v) ? 3 : v.spec.bodyH;
 // Kampfjet als Koerper in lokalen Koordinaten (Drehpunkt Rumpfmitte, vorne -z): Rumpf, Tragflaechen, Leitwerke
-function jetHit(x, y, z) { const J = JET; if (J.on && !J.ground) return false; const dx = x - J.x, dz = z - J.z, dy = y - J.y, c = Math.cos(J.h), s = Math.sin(J.h), lx = dx * c - dz * s, lz = dx * s + dz * c;
+function jetHit(x, y, z) { return JETS.find(J => jetTrifft(J, x, y, z)); }   // getroffener Jet oder undefined
+function jetTrifft(J, x, y, z) { if (J.on && !J.ground) return false; const dx = x - J.x, dz = z - J.z, dy = y - J.y, c = Math.cos(J.h), s = Math.sin(J.h), lx = dx * c - dz * s, lz = dx * s + dz * c;
   // grosszuegig (Nicolas 2026-11-11: Trefferzone sehr gross): Rumpf bis zum Boden und ueber die Leitwerke, Fluegel dick, ca. 1 m Zugabe rundum
   return (Math.abs(lx) < 2.6 && Math.abs(lz) < 10.5 && dy > -2.2 && dy < 2.6) || (Math.abs(lx) < 7.8 && lz > -3.6 && lz < 6.6 && dy > -1.4 && dy < 1.4) || (Math.abs(lx) < 3.6 && lz > 2 && lz < 9.6 && dy > 0 && dy < 4.3); }
 const SHOT = { zoom: 1, zoomT: 1, cd: 0, RELOAD: 2.2, SPEED: 320, RANGE: 900, MUZZLE: 4.75, shells: [], fx: [], fires: [], aim: null, aimT: 0, recoil: 0 };
@@ -26,7 +27,7 @@ function vehCapsule(v) { const sp = v.spec, L = Math.max(...sp.pts.map(Math.abs)
 function shotAt(x, y, z, skip) {
   for (const v of VEH) { if (v === skip || !v.g.visible && !v.dead) continue; const c = vehCapsule(v), dx = x - c.x, dz = z - c.z, t = Math.max(-c.L, Math.min(c.L, dx * c.ax + dz * c.az));
     const ex = dx - c.ax * t, ez = dz - c.az * t, ey = (y - c.y) * (c.r / Math.max(0.6, v.spec.bodyH * 0.55)); if (ex * ex + ey * ey + ez * ez < c.r * c.r) return { veh: v }; }
-  if (jetHit(x, y, z)) return { veh: JET };
+  { const J = jetHit(x, y, z); if (J) return { veh: J }; }
   if (y < groundAt(x, z, y + 0.4)) return "ground";
   const [S, C] = collNear(x - 0.2, x + 0.2, z - 0.2, z + 0.2);
   if (dkIn(x, y, z)) return "solid";                                        // gedrehte Quader (Gotham-Gebaeude, Mauern, Plattformen; S2 Greifhaken)
@@ -107,7 +108,7 @@ function vehHit(v, p) {
 }
 function vehDestroy(v) {
   v.dead = true; v.boomT = clock.elapsedTime; v.wreckRoll = (Math.random() - 0.5) * 0.25; v.wreckPitch = (Math.random() - 0.5) * 0.12;
-  fxBoom(new THREE.Vector3(v.x, v.y + (v === JET ? 0 : bodyHOf(v) * 0.6), v.z), true); toast(vehName(v) + " zerstört");
+  fxBoom(new THREE.Vector3(v.x, v.y + (JETS.includes(v) ? 0 : bodyHOf(v) * 0.6), v.z), true); toast(vehName(v) + " zerstört");
   v.g.traverse(o => { if (!o.isMesh) return; o.userData.mat0 = o.material; const burn = m => { const c = m.clone(); if (c.color) c.color.lerp(new THREE.Color(0x1b1815), 0.86); if (c.emissive) c.emissive.set(0); if (c.map && !c.transparent) c.map = null; return c; };
     o.material = Array.isArray(o.material) ? o.material.map(burn) : burn(o.material); });
   SHOT.fires.push({ v, t0: clock.elapsedTime, cones: [0, 1, 2].map(i => { const c = fxAddMesh(fxCone, fxAdd(i ? 0xff6a10 : 0xffc040), new THREE.Vector3(), 1); return c; }), puff: 0 });
@@ -118,8 +119,8 @@ function vehRepair(v) {
   v.dead = false; v.hp = undefined; const f = SHOT.fires.findIndex(q => q.v === v); if (f >= 0) { for (const c of SHOT.fires[f].cones) scene.remove(c); SHOT.fires.splice(f, 1); }
 }
 // Einsteigen in Wracks sperren, Holen repariert
-{ const enter0 = enterVehicle; enterVehicle = v => { if (v && v.dead) return toast(vehName(v) + (v === JET ? " ist zerstört – „Kampfjet (hingehen)“ im Menü (T) repariert ihn" : " ist zerstört – „Fahrzeuge holen“ im Menü (T) repariert es")); return enter0(v); };
-  const go0 = goToJet; goToJet = () => { if (JET.dead) { vehRepair(JET); jetReset(JET); toast("Kampfjet repariert"); } else JET.hp = undefined; return go0(); };
+{ const enter0 = enterVehicle; enterVehicle = v => { if (v && v.dead) return toast(vehName(v) + (JETS.includes(v) ? " ist zerstört – „" + v.name + " (hingehen)“ im Menü (T) repariert ihn" : " ist zerstört – „Fahrzeuge holen“ im Menü (T) repariert es")); return enter0(v); };
+  const go0 = goToJet; goToJet = (J = JET) => { if (J.dead) { vehRepair(J); jetReset(J); toast(J.name + " repariert"); } else J.hp = undefined; return go0(J); };
   const sum0 = summonVehicle; summonVehicle = v => { if (v && v.dead) { vehRepair(v); toast(vehName(v) + " repariert"); } else if (v) v.hp = undefined; return sum0(v); }; }
 // Zoom beim Zielen (Nicolas 2026-11-11): Mausrad im Panzer, 1x bis 6x (Sichtwinkel 70 / Zoom), Maus dreht dann entsprechend feiner;
 // beim Aussteigen zurueck auf 1x. Anzeige im Visier-Hinweis.
@@ -185,7 +186,7 @@ function shotsStep(dt) {
   // Wracks: hochspringen (1,2 s), dann schraeg liegen bleiben; Feuer flackert, Rauch steigt (Feuer 40 s, Rauch danach schwaecher bis 90 s)
   for (const W of SHOT.fires) { const v = W.v, t = now - v.boomT, up = t < 1.2 ? Math.max(0, 7 * t - 0.5 * 14 * t * t) * 0.45 : 0, sp = t < 1.2 ? t / 1.2 : 1;
     v.g.position.set(v.x, v.y + up, v.z); v.g.rotation.set(v.pitch + v.wreckPitch * sp + (t < 1.2 ? Math.sin(t * 9) * 0.08 : 0), v.h, v.roll + v.wreckRoll * sp, "YXZ"); v.g.updateMatrix();
-    const fire = t < 40 ? 1 : 0; W.cones.forEach((c, i) => { c.visible = fire > 0 && v.g.visible; const fl = 0.75 + 0.5 * Math.random(); c.position.set(v.x + (i - 1) * 0.7 * Math.cos(v.h), v.y + (v === JET ? 0.3 : bodyHOf(v) * 0.55) + up, v.z - (i - 1) * 0.7 * Math.sin(v.h)); c.scale.set(fl * (i ? 0.9 : 0.6), fl * (i ? 1.1 : 1.6), fl * (i ? 0.9 : 0.6)); c.material.opacity = 0.75; });
-    if (t < 90 && v.g.visible && (W.puff -= dt) <= 0) { W.puff = t < 40 ? 0.18 : 0.6; const q = new THREE.Vector3(v.x + (Math.random() - 0.5) * 1.5, v.y + (v === JET ? 1.2 : bodyHOf(v)) + up, v.z + (Math.random() - 0.5) * 1.5);
+    const fire = t < 40 ? 1 : 0; W.cones.forEach((c, i) => { c.visible = fire > 0 && v.g.visible; const fl = 0.75 + 0.5 * Math.random(); c.position.set(v.x + (i - 1) * 0.7 * Math.cos(v.h), v.y + (JETS.includes(v) ? 0.3 : bodyHOf(v) * 0.55) + up, v.z - (i - 1) * 0.7 * Math.sin(v.h)); c.scale.set(fl * (i ? 0.9 : 0.6), fl * (i ? 1.1 : 1.6), fl * (i ? 0.9 : 0.6)); c.material.opacity = 0.75; });
+    if (t < 90 && v.g.visible && (W.puff -= dt) <= 0) { W.puff = t < 40 ? 0.18 : 0.6; const q = new THREE.Vector3(v.x + (Math.random() - 0.5) * 1.5, v.y + (JETS.includes(v) ? 1.2 : bodyHOf(v)) + up, v.z + (Math.random() - 0.5) * 1.5);
       SHOT.fx.push({ o: fxAddMesh(fxGeo, fxSmoke(t < 40 ? 0x1e1d1b : 0x55524d), q, 0.5), t0: now, life: 3.5, grow: 1.6, fade: true, vy: 2.6 }); } }
 }

@@ -74,3 +74,8 @@ function mbTarnung(grund, flecken, seed = 7, N = 256) {
     for (const l of L) { const a = sst(l.s - 0.012, l.s + 0.012, l.n(x, y)); for (let k = 0; k < 3; k++) q[k] += (l.f[k] - q[k]) * a; } for (let k = 0; k < 3; k++) D[o + k] = q[k] * k0; D[o + 3] = 255; }
   g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
+// Gitter aus Punkten fn(i, j) -> [x, y, z, u, v] als glatte Flaeche (gemeinsame Punkte, weiche Normalen); um = andere Seite sichtbar
+function mbGitter(ni, nj, fn, um = false) { const P = [], U = [], I = [], w = nj + 1;
+  for (let i = 0; i <= ni; i++) for (let j = 0; j <= nj; j++) { const p = fn(i, j); P.push(p[0], p[1], p[2]); U.push(p[3] ?? i / ni, p[4] ?? j / nj); }
+  for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) { const a = i * w + j, b = a + w; um ? I.push(a, b + 1, a + 1, a, b, b + 1) : I.push(a, a + 1, b + 1, a, b + 1, b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; }

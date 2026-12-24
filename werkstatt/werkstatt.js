@@ -42,6 +42,7 @@ const MODELLE = [
   { name: "DeLorean (Zeitmaschine, Leertaste: abheben)", spec: SPEC_DELOREAN, bau: () => buildDelorean() },
   // Fluggeraete (Nicolas 2026-11-12): Modell, Flugphysik, Kamera und Ton direkt aus jet.js / the-bat.js des Spiels (flache Welt aus flug-shim.js)
   { name: "Kampfjet", flug: "jet" },
+  { name: "Kampfjet 2 (neu)", flug: "jet2" },
   { name: "The Bat (Batwing)", flug: "bat" },
   { name: "Polizei-Helikopter", flug: "heli" },
   { name: "Transporthelikopter Cougar", flug: "cougar" },
@@ -169,7 +170,7 @@ function projektZeigen() { if (modus !== "orbit") setModus("orbit"); const b = n
   const fx = -Math.sin(PROJEKT.h), fz = -Math.cos(PROJEKT.h); controls.target.copy(c); camera.position.set(c.x + fx * r * 1.9 + fz * r * 0.45, c.y + r * 0.25, c.z + fz * r * 1.9 - fx * r * 0.45); controls.update();
   $info.innerHTML = "<table><tr><td>Projekt</td><td>" + PROJEKT.name + "</td></tr><tr><td>Masse</td><td>" + fmt(s.x) + " x " + fmt(s.z) + " x " + fmt(s.y) + " m</td></tr></table><div class=\"note\">Aktuelles Umbauprojekt, Plan: " + PROJEKT.plan + "</div>"; }
 // ---------- Fluggeraete ----------
-const FLUG = { jet: () => JET, bat: () => BAT_FLY, heli: () => HELI, cougar: () => COUGAR, schulheli: () => SCHULHELI, kampfheli: () => KAMPFHELI };
+const FLUG = { jet: () => JETS[0], jet2: () => JETS[1], bat: () => BAT_FLY, heli: () => HELI, cougar: () => COUGAR, schulheli: () => SCHULHELI, kampfheli: () => KAMPFHELI };
 // Startbahn (Kampfjet) und Landeplatz (The Bat) am Nordrand der Flaeche
 const PAD = { x: -100, z: -200 };
 { const asph = new THREE.MeshStandardMaterial({ color: 0x2c2f33, roughness: 0.9 }), weiss = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.6 });
@@ -184,8 +185,8 @@ heliStand(COUGAR, PAD.x - 32, 0, PAD.z, -Math.PI / 2); heliStand(SCHULHELI, PAD.
 heliStand(KAMPFHELI, PAD.x + 55, 0, PAD.z, -Math.PI / 2);   // Kampfhubschrauber neben dem Landeplatz (2026-11-19)
 drohneStand(100, 0, RUNWAY.z + RUNWAY.w / 2 + 30, -Math.PI / 2);   // Aufklaerungsdrohne neben der Piste (N52), Nase nach Osten
 Object.assign(FLY, { x: PAD.x, y: 0, z: PAD.z, h: -Math.PI / 2 }); FLY.home = { x: FLY.x, y: FLY.y, z: FLY.z, h: FLY.h }; batPose(FLY, 0);
-for (const F of [JET, FLY]) F.g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-function flugReset(F) { if (F === JET) return jetReset(); Object.assign(F, { ...F.home, vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, gearT: 0 }); player.yaw = F.h; batPose(F, 0); toast(F.name + " zurück auf dem Landeplatz"); }
+for (const F of [JETS[0], FLY]) F.g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+function flugReset(F) { if (JETS.includes(F)) return jetReset(F); Object.assign(F, { ...F.home, vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, gearT: 0 }); player.yaw = F.h; batPose(F, 0); toast(F.name + " zurück auf dem Landeplatz"); }
 
 // ---------- Zielfahrzeuge (Nicolas 2026-11-12): geparkt suedlich der Startgeraden, Front zur Strecke; Schutzstufen wie im Spiel (ARMOR in
 // modelle.js), Treffer als Kapsel wie vehCapsule in schiessen.js; zerstoert = verkohltes Wrack (springt hoch, raucht), nach 15 s wieder heil ----------
@@ -269,8 +270,8 @@ function laden(i) {
     const size = new THREE.Box3().setFromObject(F.g).getSize(new THREE.Vector3()); F.g.rotation.copy(r); F.g.updateMatrixWorld(true);
     AKT = { m, flug: m.flug, F, g: F.g, size, spec: {} }; sicht();
     $info.innerHTML = `<table><tr><td>Länge</td><td>${fmt(size.z)} m</td></tr><tr><td>Breite</td><td>${fmt(size.x)} m</td></tr><tr><td>Höhe</td><td>${fmt(size.y)} m</td></tr>
-      ${m.flug === "jet" ? `<tr><td>Abheben ab</td><td>${Math.round(JET_VS * 1.15 * 3.6)} km/h</td></tr><tr><td>Steuerung</td><td>W/S Schub, A/D rollen, Maus Nase</td></tr>` : `<tr><td>Höchstgeschw.</td><td>252 km/h</td></tr><tr><td>Steuerung</td><td>W/S, A/D, Leertaste/C</td></tr>`}</table>
-      <div class="note">Flugphysik, Kamera und Ton wie im Spiel. V Kamera, R zurück ${m.flug === "jet" ? "an den Start der Piste" : "auf den Landeplatz"}.</div>`;
+      ${JETS.includes(F) ? `<tr><td>Abheben ab</td><td>${Math.round(JET_VS * 1.15 * 3.6)} km/h</td></tr><tr><td>Steuerung</td><td>W/S Schub, A/D rollen, Maus Nase</td></tr>` : `<tr><td>Höchstgeschw.</td><td>252 km/h</td></tr><tr><td>Steuerung</td><td>W/S, A/D, Leertaste/C</td></tr>`}</table>
+      <div class="note">Flugphysik, Kamera und Ton wie im Spiel. V Kamera, R zurück ${JETS.includes(F) ? "an den Start der Piste" : "auf den Landeplatz"}.</div>`;
     if (modus === "drive") flugStart(); else { controls.target.set(F.x, F.y + 1, F.z); camera.position.set(F.x + size.z * 0.9 + 6, F.y + size.y + 6, F.z + size.z * 1.1 + 6); }
     try { localStorage.setItem("werkstatt-modell", String(i)); } catch (e) {}
     return;
@@ -297,7 +298,7 @@ function laden(i) {
 // Ton wie im Spiel (Nicolas 2026-11-12: in der Werkstatt sollen alle Sounds gehen): Motorton aus motorton.js (Profil nach spec.name), an beim Fahren,
 // aus beim Ansehen/Drehteller und beim Modellwechsel; Jet und The Bat starten ihren Ton selbst (jet.js / the-bat.js). M = Ton an/aus, Lautstaerke wie im Spiel.
 function tonAn() { if (modus === "drive" && AKT && !AKT.flug) engineStart(AKT.spec.name); else if (!(AKT && AKT.flug && modus === "drive")) engineStop(); }
-function flugStart() { const F = AKT.F; if (F !== JET) FLY = F; player.pos.set(F.x, AKT.flug === "jet" ? F.y - JET_Y : F.y, F.z); if (!(AKT.flug === "jet" ? useJet() : useFly())) toast("Einsteigen ging nicht"); }   // aktives Fluggeraet (The Bat oder Helikopter)
+function flugStart() { const F = AKT.F, j = JETS.includes(F); if (j) JET = F; else FLY = F; player.pos.set(F.x, j ? F.y - JET_Y : F.y, F.z); if (!(j ? useJet() : useFly())) toast("Einsteigen ging nicht"); }   // aktives Fluggeraet (The Bat oder Helikopter)
 function setze() { const A = AKT; if (A.flug) return; A.g.position.set(A.x, A.y || 0, A.z); A.g.rotation.set(A.pitch || 0, A.h + (A.slip || 0), A.spec.track ? (A.roll || 0) : A.lean, "YXZ"); }
 // Nicolas 2026-11-17 (Bild Ansehen): Teleport ausser im Fahren immer als Person (4) an den Punkt, nicht das Fahrzeug
 window.werkstattTeleport = p => { if (modus !== "drive") { const d = camera.getWorldDirection(new THREE.Vector3()), yaw = modus === "geist" ? GEIST.yaw : modus === "person" ? PERSON.yaw : Math.atan2(-d.x, -d.z); if (modus !== "person") setModus("person");   // wie im Spiel: Teleport im Geist = Begehen am Punkt (Nicolas 2026-11-17)
@@ -353,9 +354,9 @@ addEventListener("keydown", e => { if (e.target.tagName === "SELECT") return; ke
   if (modus === "geist" && typeof geistKey === "function" && geistKey(e)) return;   // Geist-Modus (geist.js)
   if (modus === "person" && typeof personKey === "function" && personKey(e)) { if (["Space", "ArrowUp", "ArrowDown"].includes(e.code)) e.preventDefault(); return; }   // Person-Modus: Inventar, Hotbar, Esc (person.js)
   if (AKT && AKT.flug) { if (modus === "drive" && !e.repeat) { const F = AKT.F;   // Fluggeraete: V Kamera, R zurueck (wie bedienung.js)
-      if (e.code === "KeyV") { F.view = F.view === 1 ? 0 : 1; if (F === JET) player.yaw = F.h; else player.pitch = F.view ? 0 : -0.2; }
+      if (e.code === "KeyV") { F.view = F.view === 1 ? 0 : 1; if (JETS.includes(F)) player.yaw = F.h; else player.pitch = F.view ? 0 : -0.2; }
       if (e.code === "KeyR") flugReset(F);
-      if (e.code === "ShiftLeft" || e.code === "ShiftRight") { if (F === JET ? useJet() : useFly()) if (!F.on) setModus("orbit"); } }   // Shift aussteigen (nur gelandet, wie im Spiel)
+      if (e.code === "ShiftLeft" || e.code === "ShiftRight") { if (JETS.includes(F) ? useJet() : useFly()) if (!F.on) setModus("orbit"); } }   // Shift aussteigen (nur gelandet, wie im Spiel)
   } else if (e.code === "KeyR" && AKT) { Object.assign(AKT, { x: START.x, z: START.z, h: START.h, v: 0, steer: 0 }); setze(); }
   if (e.code === "KeyV" && !e.repeat && !(AKT && AKT.flug)) A_view = A_view ? 0 : 1;
   if (e.code === "KeyM" && !e.repeat) { ENGINE.muted = !ENGINE.muted; if (ENGINE.muted) engineStop(true); else tonAn(); toast(ENGINE.muted ? "Ton aus (M)" : "Ton an (M)"); }
@@ -557,8 +558,8 @@ function loop(t) {
   else if (AKT) {
     const F = AKT.F;
     if (AKT.flug) {   // Jet / The Bat: Schritt, Kamera und Ton aus dem Spiel; Anzeige aus dessen Tempo-Text
-      if (modus === "drive" && F.on) { if (F === JET) jetStep(dt); else flyStep(dt); $speed.textContent = speedEl.textContent; }
-      else { if (modus === "spin") { F.h += dt * 0.5; if (F === JET) jetPose(F, dt); else batPose(F, dt); } controls.update(); }
+      if (modus === "drive" && F.on) { if (JETS.includes(F)) jetStep(dt); else flyStep(dt); $speed.textContent = speedEl.textContent; }
+      else { if (modus === "spin") { F.h += dt * 0.5; if (JETS.includes(F)) jetPose(F, dt); else batPose(F, dt); } controls.update(); }
     } else if (modus === "drive") fahren(dt);
     else { if (modus === "spin") { AKT.h += dt * 0.5; setze(); } controls.update(); }
     const px = F ? F.x : AKT.x, pz = F ? F.z : AKT.z, py = F ? Math.max(0, F.y - 10) : 0;

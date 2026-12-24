@@ -72,21 +72,25 @@ function buildJet() {
 const JET_PTS = [[0, 0, -9.4], [0, 1.35, -5.6], [-6.75, -0.05, 3.0], [6.75, -0.05, 3.0], [-4, -0.05, -0.2], [4, -0.05, -0.2], [-4.45, -0.05, 9.3], [4.45, -0.05, 9.3],
   [-2.54, 2.98, 6.0], [2.54, 2.98, 6.0], [-0.62, -0.4, 9.4], [0.62, -0.4, 9.4], [0, -0.7, -4], [0, -0.7, 3], [-1.6, -0.7, -2], [1.6, -0.7, -2]];
 const JET_WH = [[0, -JET_Y, -6.4], [-1.65, -JET_Y, 1.0], [1.65, -JET_Y, 1.0]];   // Bugrad, Hauptraeder links/rechts (Aufstandspunkte)
-const JET = (() => {
-  const b = buildJet();
-  // Standplatz (Auftrag: lange Gerade der Hauptstrasse): Suedwest-Ende der Hauptstrasse, Nase nach Nordosten. Dort ca. 100 m gerade, dann ein
-  // sanfter Bogen, leichtes Gefaelle, Gelaende neben der Fahrbahn hoechstens 0,9 m hoeher (nach der Kreuzung stehen Boeschungen bis 1,5 m: Fluegel)
-  const S = MAIN.samples, i = 12, p = S[i], q = S[i + 5], h = Math.atan2(-(q[0] - p[0]), -(q[1] - p[1]));
-  const J = { g: b.g, stabs: b.stabs, gear: b.gear, wheels: b.wheels, flames: b.flames, glowM: b.glowM, x: p[0], z: p[1], y: MAIN.y(p[2]) + 0.12 + JET_Y, h, pitch: 0, roll: 0, v: 0, vyE: 0, thr: 0, rot: 0,
+// Ein Jet: Modell b, Standplatz x, z, Boden y, Richtung h. Der aktive ist JET (wie FLY bei den Fluggeraeten), alle stehen in JETS (Nicolas 2026-12-24: Kampfjet 2)
+function jetNeu(b, name, x, y, z, h) {
+  const J = { name, g: b.g, stabs: b.stabs, gear: b.gear, wheels: b.wheels, flames: b.flames, glowM: b.glowM, klappen: b.klappen || null, ruder: b.ruder || null, x, z, y: y + JET_Y, h, pitch: 0, roll: 0, v: 0, vyE: 0, thr: 0, rot: 0,
     ground: true, gearT: 0, on: false, view: 0, st: 0, pin: 0, circ: [], safeT: 0, warnT: 0 };
   J.home = { x: J.x, y: J.y, z: J.z, h }; J.safe = { ...J.home };
   b.g.userData.dynamic = true; b.g.userData.noLift = true; scene.add(b.g);
   for (let k = 0; k < 5; k++) { const c = [0, 0, 0, 0]; c.dyn = true; circles.push(c); J.circ.push(c); }        // Fussgaenger: Rumpf und Fluegel
   return J;
+}
+let JET = (() => {
+  // Standplatz (Auftrag: lange Gerade der Hauptstrasse): Suedwest-Ende der Hauptstrasse, Nase nach Nordosten. Dort ca. 100 m gerade, dann ein
+  // sanfter Bogen, leichtes Gefaelle, Gelaende neben der Fahrbahn hoechstens 0,9 m hoeher (nach der Kreuzung stehen Boeschungen bis 1,5 m: Fluegel)
+  const S = MAIN.samples, i = 12, p = S[i], q = S[i + 5], h = Math.atan2(-(q[0] - p[0]), -(q[1] - p[1]));
+  return jetNeu(buildJet(), "Kampfjet", p[0], MAIN.y(p[2]) + 0.12, p[1], h);
 })();
+const JETS = [JET];
 const jetE = new THREE.Euler(), jetMx = new THREE.Matrix4(), jetV = new THREE.Vector3();
 function jetMat(x, y, z, h, p, r) { jetMx.makeRotationFromEuler(jetE.set(p, h, r, "YXZ")); jetMx.setPosition(x, y, z); return jetMx; }
-function jetNear(J) { const R = 45; const [a, b] = collNear(J.x - R - 2, J.x + R + 2, J.z - R - 2, J.z + R + 2); nearS = a.filter(s => s.x1 > J.x - R && s.x0 < J.x + R && s.z1 > J.z - R && s.z0 < J.z + R); nearC = b.filter(c => !JET.circ.includes(c) && !FLY.circ.includes(c) && Math.abs(c[0] - J.x) < R + c[2] && Math.abs(c[1] - J.z) < R + c[2]); }
+function jetNear(J) { const R = 45; const [a, b] = collNear(J.x - R - 2, J.x + R + 2, J.z - R - 2, J.z + R + 2); nearS = a.filter(s => s.x1 > J.x - R && s.x0 < J.x + R && s.z1 > J.z - R && s.z0 < J.z + R); nearC = b.filter(c => !J.circ.includes(c) && !FLY.circ.includes(c) && Math.abs(c[0] - J.x) < R + c[2] && Math.abs(c[1] - J.z) < R + c[2]); }
 // Punkt frei? Quader, Kreise (Baumstaemme ohne Hoehe nur bis r * 22 ueber dem Gelaende, etwas unter der Baumspitze (Laubbaum ca. 9,4 s, Nadelbaum 12,6 s hoch)), Gelaende, Wasser
 function jetAir(x, y, z) {
   if (dkIn(x, y, z, 0.5)) return false;                                 // feste Brueckenteile
@@ -109,6 +113,9 @@ function jetPose(J, dt) {
   J.g.position.set(J.x, J.y, J.z); J.g.rotation.set(J.pitch, J.h, J.roll, "YXZ");
   J.gear.position.y = J.gearT * 0.95; J.gear.visible = J.gearT < 0.97;
   for (const s of J.stabs) s.rotation.x += (-J.pin * 0.35 - s.rotation.x) * Math.min(1, dt * 6);
+  // Klappen (Kampfjet 2): Querruder gegenlaeufig beim Rollen, Hinterkante beim Starten und Landen etwas nach unten, Seitenruder mit der Kurve
+  if (J.klappen) for (const k of J.klappen) { const w = k.art === "quer" ? J.st * k.s * 0.35 : (J.ground ? 0.12 : J.gearT < 0.5 ? 0.3 : 0) + J.st * k.s * 0.12; k.g.rotation.x += (w - k.g.rotation.x) * Math.min(1, dt * 6); }
+  if (J.ruder) for (const r of J.ruder) r.rotation.y += (J.st * 0.3 - r.rotation.y) * Math.min(1, dt * 6);
   for (const w of J.wheels) { if (J.ground) w.spin.rotation.x -= J.v * dt / w.r; if (w.front) w.piv.rotation.y = J.ground ? J.st * 0.5 : 0; }
   J.glowM.emissiveIntensity = 0.2 + J.thr * 2.4;
   for (const f of J.flames) { f.visible = J.on && J.thr > 0.8; f.scale.set(1, 1, 0.5 + (J.thr - 0.8) * 5 * (0.9 + 0.1 * Math.random())); }
@@ -137,7 +144,7 @@ function jetCrash(J, msg) {
 // Taste R (Nicolas 2026-11-10): zurueck an den Standplatz an der Hauptstrasse (Respawn), auch aus der Luft
 function jetReset(J = JET) {
   Object.assign(J, { x: J.home.x, y: J.home.y, z: J.home.z, h: J.home.h, v: 0, vyE: 0, thr: 0, rot: 0, pitch: 0, roll: 0, ground: true, gearT: 0 }); J.safe = { ...J.home }; jetNear(J); jetLand(J);
-  player.yaw = J.h; jetPose(J, 0); toast("Kampfjet zurück am Standplatz");
+  player.yaw = J.h; jetPose(J, 0); toast(J.name + " zurück am Standplatz");
 }
 function useJet() {
   if (!walking || ghost) return false;
@@ -156,7 +163,7 @@ function useJet() {
   if (Math.hypot(p.x - J.x, p.z - J.z) > 13 || Math.abs(p.y - (J.y - JET_Y)) > 4) return false;
   if (world.userData.car) world.userData.car.leave();
   J.on = true; J.view = 0; J.thr = 0; keys.clear(); player.yaw = J.h; player.pitch = 0;
-  toast("Kampfjet: W/S Schub, A/D rollen (am Boden lenken), Maus oder Pfeile hoch/runter = Nase, ab " + Math.round(JET_VS * 1.15 * 3.6) + " km/h abheben, V Kamera, R zurück zum Standplatz, Shift aussteigen (am Boden)");
+  toast(J.name + ": W/S Schub, A/D rollen (am Boden lenken), Maus oder Pfeile hoch/runter = Nase, ab " + Math.round(JET_VS * 1.15 * 3.6) + " km/h abheben, V Kamera, R zurück zum Standplatz, Shift aussteigen (am Boden)");
   engineStart("Kampfjet"); speedEl.hidden = false; return true;
 }
 function jetStep(dt) {
@@ -225,12 +232,13 @@ function jetStep(dt) {
   engineUpdate({ v: J.v, throttle: J.thr, air: !J.ground, wet: false });
 }
 // T-Menue: zum Jet gehen (er ist zu gross, um ihn zu holen): Spieler neben das Cockpit links
-function goToJet() {
-  const J = JET; if (J.on) return toast("Du sitzt schon im Kampfjet");
+function goToJet(J = JET) {
+  if (JET.on) return toast("Du sitzt schon im " + JET.name);
+  JET = J;
   jetV.set(-3.6, -JET_Y + 1.5, -6).applyMatrix4(jetMat(J.x, J.y, J.z, J.h, 0, 0));
   if (belowView) $("btn-below").click();
   startWalk(jetV.x, jetV.z, J.h - Math.PI / 2); player.pos.set(jetV.x, jetV.y, jetV.z); player.pos.y = supportAt(player.pos, jetV.y); player.vy = 0;
-  updatePlayer(0.001, 0, 0, false); toast("Beim Kampfjet (Rechtsklick einsteigen)");
+  updatePlayer(0.001, 0, 0, false); toast("Beim " + J.name + " (Rechtsklick einsteigen)");
 }
 jetNear(JET); jetLand(JET); JET.home.y = JET.safe.y = JET.y; jetPose(JET, 0);
 // Verlassen (Esc, Geist, anderes Fahrzeug): Jet bleibt, wo er ist (in der Luft: zurueck an den letzten sicheren Platz)

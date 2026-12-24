@@ -54,7 +54,7 @@ function gbEinbacken(S, von, gruppe) { const t = new THREE.Group(); von.fertig(t
 const gbVersatz = (P, d) => P.map(([f, y], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [f + (b[1] - a[1]) / l * d, y - (b[0] - a[0]) / l * d]; });
 // Rahmen (Rechteck mit rechteckigem Loch, Ecken gerundet) in der Tiefe d, Mitte bei 0
 function gbRahmen(w, h, iw, ih, d, r = 0.02, b = 0.004) { const Rr = (s, w, h, r) => { const a = w / 2, c = h / 2; s.moveTo(-a + r, -c); s.lineTo(a - r, -c); s.quadraticCurveTo(a, -c, a, -c + r); s.lineTo(a, c - r); s.quadraticCurveTo(a, c, a - r, c); s.lineTo(-a + r, c); s.quadraticCurveTo(-a, c, -a, c - r); s.lineTo(-a, -c + r); s.quadraticCurveTo(-a, -c, -a + r, -c); return s; };
-  const s = Rr(new THREE.Shape(), w, h, r); s.holes.push(Rr(new THREE.Path(), iw, ih, Math.min(r, iw / 4, ih / 4) * 0.7)); return new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 5 }).translate(0, 0, -d / 2 + b); }
+  const s = Rr(new THREE.Shape(), w, h, r); const q = (w - iw) / 2; s.holes.push(Rr(new THREE.Path(), iw, ih, q < r * 0.5 ? r - q : Math.min(r, iw / 4, ih / 4) * 0.7)); return new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: b > 0.0012, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: b > 0.0025 ? 2 : 1, curveSegments: b > 0.0025 ? 5 : 4 }).translate(0, 0, -d / 2 + b); }   // duenne Zierlinien (b klein) ohne Fase
 // Lochplatte: Rechteck w x h mit rundem Loch (Radius q), Tiefe d
 function gbLochplatte(w, h, q, d, b = 0.008) { const a = w / 2, c = h / 2, s = new THREE.Shape([new THREE.Vector2(-a, -c), new THREE.Vector2(a, -c), new THREE.Vector2(a, c), new THREE.Vector2(-a, c)]), l = new THREE.Path(); l.absarc(0, 0, q, 0, Math.PI * 2, true); s.holes.push(l);
   return new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 40 }).translate(0, 0, -d / 2 + b); }
@@ -72,3 +72,7 @@ function gbZahlenschloss(S, x, y, z, q = 0.055) {
   S.put(gbMat("marke", () => gbStd(0xd02a20, { roughness: 0.4 })), new THREE.CircleGeometry(0.008, 3, -Math.PI / 2).rotateY(Math.PI), x, y + q * 1.34, z - 0.002); }
 // Schraube (Senkkopf) bzw. Niete, Achse nach vorne
 function gbNiete(S, m, x, y, z, r = 0.008) { S.put(m, new THREE.SphereGeometry(r, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2).scale(1, 1, 0.55), x, y, z); }
+// Zahnrad mit n Zaehnen und fuenf runden Aussparungen, Achse in z, Dicke b
+function gbZahnrad(S, m, x, y, z, r, n = 26, b = 0.014) { const s = new THREE.Shape(), d = Math.PI * 2 / n; for (let k = 0; k < n; k++) for (const [q, w] of [[0.88, 0], [0.88, 0.24], [1, 0.36], [1, 0.64], [0.88, 0.76]]) { const a = (k + w) * d; s[k || w ? "lineTo" : "moveTo"](Math.cos(a) * r * q, Math.sin(a) * r * q); }
+  for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, l = new THREE.Path(); l.absarc(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, r * 0.17, 0, Math.PI * 2, true); s.holes.push(l); }
+  S.put(m, new THREE.ExtrudeGeometry(s, { depth: b - 0.002, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 1, curveSegments: 8 }), x, y, z - b / 2 + 0.001); }

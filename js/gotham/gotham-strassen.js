@@ -64,8 +64,10 @@ function* gstrGen() {                                                       // A
   const addPatch = (x, z, r) => { const o = nearPatch(x, z, 0); if (o && Math.hypot(o[0] - x, o[1] - z) < Math.max(o[2], r) * 0.6) { o[2] = Math.max(o[2], r); return; }
     const p = [x, z, r]; GSTR.patches.push(p); const k = key(Math.floor(x / PC), Math.floor(z / PC)); if (!pgrid.has(k)) pgrid.set(k, []); pgrid.get(k).push(p); };
   for (let ri = 0; ri < GSTR.roads.length; ri++) { const r = GSTR.roads[ri]; if (ri % 15 === 14) yield;
-    for (let j = 1; j < r.pts.length; j++) { const a = r.pts[j - 1], b = r.pts[j], L = grid.get(key(Math.floor(a[0] / C), Math.floor(a[1] / C))) || [];
-      for (const [rk, k] of L) { if (rk <= ri) continue; const o = GSTR.roads[rk], q = cross(a, b, o.pts[k - 1], o.pts[k]); if (q) addPatch(q[0], q[1], Math.max(r.w, o.w) / 2 + 2); } }
+    // alle Zellen, die das Stueck mit 4 m Rand beruehrt (Review 2026-12-24: nur die Zelle des Anfangspunkts liess 7 von 357 Kreuzungen ohne Flaeche)
+    for (let j = 1; j < r.pts.length; j++) { const a = r.pts[j - 1], b = r.pts[j], i1 = Math.floor((Math.max(a[0], b[0]) + 4) / C), k0 = Math.floor((Math.min(a[1], b[1]) - 4) / C), k1 = Math.floor((Math.max(a[1], b[1]) + 4) / C);
+      for (let gi = Math.floor((Math.min(a[0], b[0]) - 4) / C); gi <= i1; gi++) for (let gk = k0; gk <= k1; gk++) for (const [rk, k] of grid.get(key(gi, gk)) || []) {
+        if (rk <= ri) continue; const o = GSTR.roads[rk], q = cross(a, b, o.pts[k - 1], o.pts[k]); if (q) addPatch(q[0], q[1], Math.max(r.w, o.w) / 2 + 2); } }
     for (const e of [r.pts[0], r.pts[r.pts.length - 1]]) { const o = onOther(e[0], e[1], ri, 1); if (o) addPatch(e[0], e[1], Math.max(r.w, o.kind === "haupt" ? r.w : o.w) / 2 + 2); }
   }
   // Zwischenspeicher (Leistung 2026-11-13): fertige Netze aus IndexedDB, wenn sich weder die Dateien bis gelaende.js (TH_HASH, enthaelt Stadtdaten
@@ -135,23 +137,38 @@ function* gstrGen() {                                                       // A
         for (const [rk, j] of L) { if (rk === ri) continue; const o = GSTR.roads[rk], A = o.pts[j - 1], B = o.pts[j], dx = B[0] - A[0], dz = B[1] - A[1], LL = dx * dx + dz * dz, t = LL ? Math.max(0, Math.min(1, ((x - A[0]) * dx + (z - A[1]) * dz) / LL)) : 0;
           const qx = A[0] + dx * t, qz = A[1] + dz * t, d = Math.hypot(x - qx, z - qz); if (d < o.w / 2) { const l = d || 1; x = qx + (x - qx) / l * (o.w / 2 + 0.01); z = qz + (z - qz) / l * (o.w / 2 + 0.01); moved = true; break; } } }
       if (!moved) break; } return [x, z]; };
+  const KY = Y + RS + 0.01; let tief = 1;                                    // Hoehe der Bordsteine; Stufen der Gehsteige (siehe unten)
+  // Brueckenspuren ab ihrem Anfang s0 (gotham-bruecken.js): kein Gehsteig darauf, Punkte an ihren Rand (Review 2026-12-24: an Westkanal- und Westbruecke lag er quer darueber)
+  const brAt = (x, z) => { for (const b of GBR.list) { const dx = x - b.a[0], dz = z - b.a[1], s = dx * b.ux + dz * b.uz - b.s0, d = dx * b.nx + dz * b.nz; if (s > 0 && s < b.L - b.s0 && Math.abs(d) < b.w / 2) return [b, d]; } return null; };
+  const brFix = f => (x, z) => { const p = f(x, z), q = brAt(p[0], p[1]); if (!q) return p; const [b, d] = q, v = (d < 0 ? -b.w : b.w) / 2 - d; return [p[0] + b.nx * v, p[1] + b.nz * v]; };
   for (let ri = 0; ri < GSTR.roads.length; ri++) { const r = GSTR.roads[ri]; if (ri && (ri < 20 || ri % 3 === 2)) yield;   // Hauptstrassen (lang) einzeln
     band(r.w >= 12.5 ? A4 : r.w >= 8 ? A2 : A0, r.pts, r.w / 2, -r.w / 2, Y + 0.05, 12, r.w < 8 ? 4 : 0, r.zweistock ? (x, z) => gdeckOpen(x, z) || gdeckPortalZone(x, z) : null);   // G2e: ueber den Rampen keine Fahrbahn
     if (r.zweistock) band(PZG, r.pts, r.w / 2, -r.w / 2, Y + 0.05, 12, 0, (x, z) => !gdeckPortalZone(x, z, 4.5) || gdeckOpen(x, z));   // Portalzone (Variante B): ohne gestrichelte Spurlinien, die setzt gotham-unterstrasse.js
     // Gehsteig 15 cm hoch (GSTR.RAISE), Bordstein = Kante plus 0,3 m Deckstein; die Kreuzungsflaeche bekommt einen runden Bordstein
     // Ecken genau: Punkte, die auf einer anderen Fahrbahn oder Kreuzungsflaeche liegen, werden auf deren Rand geschoben (die Vierecke dort werden
     // flach), so enden Gehsteig und Bordstein genau an der Kante und die Gehsteige beider Strassen fuellen die Ecke
-    const inO = (x, z) => !!onOther(x, z, ri, 0) || inPatch(x, z);
-    const fix = mkFix(ri);
-    for (const sg of [1, -1]) { band(W, r.fine, sg * (r.w / 2 + 0.3), sg * (r.w / 2 + r.walk), Y + RS, 2, 2, inO, fix); band(K, r.fine, sg * r.w / 2, sg * (r.w / 2 + 0.3), Y + RS + 0.002, 2, 1, inO, fix); vband(KF, r.fine, sg * r.w / 2, Y + 0.04, Y + RS, inO, fix); }
+    const inO = (x, z) => !!onOther(x, z, ri, 0) || inPatch(x, z) || !!brAt(x, z);
+    const fix = brFix(mkFix(ri));
+    // An den Ecken ueberdecken sich die Gehsteige beider Strassen: dort (Punkte mit Nachbarn, je Ende 2 mehr) nimmt die Strasse die oberste Stufe (je 1 cm
+    // tiefer), die kein Nachbar hat; Bordstein 1 cm hoeher, Ring der Kreuzung unter allen (Review 2026-12-24: lagen 0 bis 6 mm uebereinander und flimmerten)
+    const lv = r.lv = new Uint8Array(r.pts.length), nb = r.pts.map(([x, z]) => { const s = new Set(), ci = Math.floor(x / C), ck = Math.floor(z / C);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [rk, j] of grid.get(key(ci + a, ck + b)) || []) { if (rk >= ri) continue; const o = GSTR.roads[rk];
+        if (segD(x, z, o.pts[j - 1], o.pts[j]) < r.w / 2 + r.walk + o.w / 2 + o.walk) s.add(o.lv[j - 1]).add(o.lv[j]); } return s; });
+    for (let i = 0; i < lv.length; i++) { if (!nb[i].size) continue; const st = new Set(); let e = i, l = 0; for (let q = i; q < lv.length && q <= e + 4; q++) if (nb[q].size) { e = q; for (const v of nb[q]) st.add(v); }
+      while (st.has(l)) l++; lv.fill(l, Math.max(0, i - 2), e + 3); tief = Math.max(tief, l + 1); i = e; }
+    let m = 0; const dP = (q, p) => Math.hypot(r.pts[q][0] - p[0], r.pts[q][1] - p[1]), yW = r.fine.map(p => { while (m < lv.length - 1 && dP(m + 1, p) <= dP(m, p)) m++; return Y + RS - 0.01 * lv[m]; });
+    for (const sg of [1, -1]) { band(W, r.fine, sg * (r.w / 2 + 0.3), sg * (r.w / 2 + r.walk), yW, 2, 2, inO, fix); band(K, r.fine, sg * r.w / 2, sg * (r.w / 2 + 0.3), KY, 2, 1, inO, fix); vband(KF, r.fine, sg * r.w / 2, Y + 0.04, KY, inO, fix); }
   }
   // G2d: Festlandstrassen (GLAND aus gotham-gelaende.js): Fahrbahn mit Markierung auf dem Hoehenverlauf, 2 m Bankett aus Kies, Kreuzungen zwischen ihnen als Asphaltflaechen auf ihrer Hoehe
 
-  for (const r of GLAND.roads || []) { const yr = Array.from(r.y, v => v + 0.02), ys = Array.from(r.y, v => v - 0.02);
+  // je Strasse 4 mm tiefer: wo sich zwei Strassen ueberdecken (Kreuzung, Einmuendung, sich beruehrende Bankette), liegen sie nie genau in einer Ebene (Review 2026-12-24)
+  (GLAND.roads || []).forEach((r, ri) => { const yr = Array.from(r.y, v => v + 0.02 - ri * 0.004), ys = Array.from(r.y, v => v - 0.02 - ri * 0.004);
     band(r.w >= 12.5 ? A4 : A2, r.pts, r.w / 2, -r.w / 2, yr, 12, 0, null);
     for (const sg of [1, -1]) { band(Kies, r.pts, sg * r.w / 2, sg * (r.w / 2 + 2), ys, 2, 2, null); }
-  }
-  for (const r of GLAND.roads || []) for (const e of [0, r.pts.length - 1]) { const [x, z] = r.pts[e]; for (const o of GLAND.roads) { if (o === r) continue; let best = 1e9, by = 0; for (let j = 0; j < o.pts.length; j++) { const d = Math.hypot(o.pts[j][0] - x, o.pts[j][1] - z); if (d < best) { best = d; by = o.y[j]; } } if (best < o.w / 2 + 6) { const rr = Math.max(r.w, o.w) / 2 + 3, k = XL.P.length / 3; XL.P.push(x, by + 0.04, z); XL.U.push(x / 8, z / 8); for (let a = 0; a <= 24; a++) { const t = a / 24 * Math.PI * 2; XL.P.push(x + Math.cos(t) * rr, by + 0.04, z + Math.sin(t) * rr); XL.U.push((x + Math.cos(t) * rr) / 8, (z + Math.sin(t) * rr) / 8); if (a) XL.I.push(k, k + a + 1, k + a); } } } }
+  });
+  // Asphaltscheibe je Einmuendung und Kreuzung (GLAND.cross): waagrecht, beide Strassen sind dort eben und gleich hoch (Review 2026-12-24, S13: vorher auf 7 % Steigung bis 0,7 m Stufe)
+  for (const c of GLAND.cross || []) { const k = XL.P.length / 3, y = c.y + 0.04; XL.P.push(c.x, y, c.z); XL.U.push(c.x / 8, c.z / 8);
+    for (let a = 0; a <= 24; a++) { const t = a / 24 * Math.PI * 2, x = c.x + Math.cos(t) * c.rr, z = c.z + Math.sin(t) * c.rr; XL.P.push(x, y, z); XL.U.push(x / 8, z / 8); if (a) XL.I.push(k, k + a + 1, k + a); } }
   // Kreuzungsflaechen: Scheibe (24 Stuecke). Liegt ein Teil ueber einer Rampenoeffnung der zweistoeckigen Strassen (gdeckOpen), wird die Scheibe aus feinen
   // Ringen gebaut (ca. 0,5 m) und die Stuecke ueber der Oeffnung fallen weg (Nicolas 2026-11-13: Kreise ragten bei [-978, 1286] in die Luft ueber der Rampe)
   // nur wo die Rampe wirklich tiefer liegt: im flachen Trichter am Strassenende (erste 30 m auf Strassenhoehe) bleibt die Flaeche ganz, sonst endet dort
@@ -172,17 +189,17 @@ function* gstrGen() {                                                       // A
   const inOtherPatch = (x, z, me) => { const ci = Math.floor(x / PC), ck = Math.floor(z / PC); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = pgrid.get(key(ci + a, ck + b)); if (L) for (const p of L) if (p !== me && Math.hypot(p[0] - x, p[1] - z) < p[2]) return true; } return false; };
   let pi = 0; for (const p of GSTR.patches) { if (++pi % 20 === 0) yield; const [cx, cz, rr] = p, na = Math.max(12, Math.ceil(Math.PI * 2 * rr / 0.6)); let prev = null;
     for (let a = 0; a <= na; a++) { const t = a / na * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), x = cx + c * rr, z = cz + s * rr;
-      const ok = !onOther(x, z, -1, 0.3) && !!onOtherW(x, z, -1, 0) && !inOtherPatch(x, z, p);
-      if (ok && prev) { const k = K.P.length / 3; for (const [px, pz, pc, ps] of [prev, [x, z, c, s]]) { K.P.push(px, Y + RS + 0.002, pz, px + pc * 0.3, Y + RS + 0.002, pz + ps * 0.3); K.U.push(0, 0, 0, 1); }
+      const ok = !onOther(x, z, -1, 0.3) && !!onOtherW(x, z, -1, 0) && !inOtherPatch(x, z, p) && !brAt(x, z);
+      if (ok && prev) { const k = K.P.length / 3; for (const [px, pz, pc, ps] of [prev, [x, z, c, s]]) { K.P.push(px, KY, pz, px + pc * 0.3, KY, pz + ps * 0.3); K.U.push(0, 0, 0, 1); }
         K.I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
-        const q = KF.P.length / 3; for (const [px, pz] of [prev, [x, z]]) { KF.P.push(px, Y + 0.04, pz, px, Y + RS, pz); KF.U.push(0, 0, 0, 0.1); } KF.I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+        const q = KF.P.length / 3; for (const [px, pz] of [prev, [x, z]]) { KF.P.push(px, Y + 0.04, pz, px, KY, pz); KF.U.push(0, 0, 0, 0.1); } KF.I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
       prev = ok ? [x, z, c, s] : null; } }
   // Ecken der Kreuzungen: Gehsteig-Ring 4,5 m breit um jede Kreuzungsflaeche (auf Fahrbahnen weggelassen bzw. an deren Rand geschoben), fuellt die
   // Ecken zwischen den Gehsteigen beider Strassen (Nicolas 2026-11-12: Wiesenloecher an den Ecken)
-  { const fixA = mkFix(-1), inR = (x, z) => !!onOther(x, z, -1, 0);
+  { const fixA = brFix(mkFix(-1)), inR = (x, z) => !!onOther(x, z, -1, 0) || !!brAt(x, z);
     let qi = 0; for (const p of GSTR.patches) { if (++qi % 20 === 0) yield; const [cx, cz, rr] = p, na = Math.max(12, Math.ceil(Math.PI * 2 * (rr + 4.5) / 0.8)); let prev = null;
       for (let a = 0; a <= na; a++) { const t = a / na * Math.PI * 2, c = Math.cos(t), sn = Math.sin(t), k = W.P.length / 3, bad = inR(cx + c * (rr + 2.2), cz + sn * (rr + 2.2)) || inOtherPatch(cx + c * (rr + 2.2), cz + sn * (rr + 2.2), p);
-        for (const d of [rr + 0.3, rr + 4.5]) { const [x, z] = fixA(cx + c * d, cz + sn * d); W.P.push(x, Y + RS - 0.004, z); W.U.push(x / 2, z / 2); }
+        for (const d of [rr + 0.3, rr + 4.5]) { const [x, z] = fixA(cx + c * d, cz + sn * d); W.P.push(x, Y + RS - 0.01 * tief, z); W.U.push(x / 2, z / 2); }
         if (prev && !(bad && prev.bad)) W.I.push(prev.k, k, prev.k + 1, prev.k + 1, k, k + 1);
         prev = { k, bad }; } } }
   // Kaikante (Nicolas 2026-11-13, -1089/1919: "strasse ist in der luft"): Fahrbahn, Gehsteig, Bordstein und Kreuzungsflaechen ragten an 22 Stellen ueber

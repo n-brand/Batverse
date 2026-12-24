@@ -141,8 +141,15 @@ const inGothamG = (x, z) => inGothamR(x, z) && x * x + z * z > GOT_R0 * GOT_R0;
 // Boden auf der Fahrbahn: gothamRoadAt (wie bei den Bruecken). Aufbau beim ersten Aufruf von genH0 (GLAND.building verhindert die Rueckkopplung).
 const GLAND = { roads: null, building: false, grid: null, C: 25, ids: ["highway", "highway-bruecke", "manor-strasse", "nord-zufahrt", "west-nord", "west-sued"] };
 const glKey = (i, k) => i * 100000 + k;
-// Hoehe der Manor-Hauptstrasse an ihrem Suedwest-Ende, gerechnet wie MAIN.ys (zweimal +-35 Proben gemittelt) aus dem Gelaende ohne Festlandstrassen
-function glMainY0() { if (GLAND.mainY0 === undefined) { const raw = MAIN.samples.slice(0, 71).map(([x, z]) => genH0(x, z)), m = a => a.map((_, i) => { let t = 0, c = 0; for (let k = Math.max(0, i - 35); k <= Math.min(a.length - 1, i + 35); k++) { t += a[k]; c++; } return t / c; }); GLAND.mainY0 = m(m(raw))[0]; } return GLAND.mainY0; }
+// Hoehe der Manor-Hauptstrasse an ihrem Suedwest-Ende, gerechnet wie MAIN.ys (zweimal +-35 Proben gemittelt), mit dem Gelaende im jetzigen Baustand:
+// nicht merken, glandBuild ruft das mehrmals auf (Review 2026-12-24, A7)
+function glMainY0() { const raw = MAIN.samples.slice(0, 71).map(([x, z]) => genH0(x, z)), m = a => a.map((_, i) => { let t = 0, c = 0; for (let k = Math.max(0, i - 35); k <= Math.min(a.length - 1, i + 35); k++) { t += a[k]; c++; } return t / c; }); return m(m(raw))[0]; }
+// Fahrbahnhoehen r.y aus natuerlichem Verlauf h0 und festen Punkten pin: hoechstens 7 % (Durchgaenge vor und zurueck, je echtem Abstand). Erreicht die Strasse zwischen
+// zwei festen Stellen das Gelaende nie (tiefer Einschnitt), wird die Kuppe dazwischen auf die hoehere der beiden gekappt, sonst Berg- und Talfahrt (Review 2026-12-24)
+function glandSteig(r) { const { h0, pin, s } = r, n = h0.length, y = r.y = Float32Array.from(h0, (v, i) => pin[i] ?? v), lim = (i, k) => { const g = 0.07 * Math.abs(s[i] - s[k]); y[i] = Math.min(y[k] + g, Math.max(y[k] - g, y[i])); };
+  for (let it = 0; it < 4; it++) { for (let i = 1; i < n; i++) if (pin[i] === null) lim(i, i - 1); for (let i = n - 2; i >= 0; i--) if (pin[i] === null) lim(i, i + 1); }
+  for (let i = 0, a = -1; i < n; i++) if (pin[i] !== null) { if (a >= 0) { let frei = false; for (let k = a + 1; k < i && !frei; k++) frei = y[k] > h0[k] - 0.05; if (!frei) for (let k = a + 1; k < i; k++) y[k] = Math.min(y[k], Math.max(pin[a], pin[i])); } a = i; }
+}
 function glandBuild() {
   GLAND.building = true; const roads = [];
   const ends = GOT.cuts.map(c => [c.a[0] + c.ux * (c.s0 + 25), c.a[1] + c.uz * (c.s0 + 25), c]);
@@ -151,7 +158,7 @@ function glandBuild() {
     for (let i = 1; i < P0.length; i++) { const a = P0[i - 1], b = P0[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / 4)); for (let k = 1; k <= n; k++) P.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
     let run = [];
     const push = () => { if (run.length > 6) roads.push({ id: h.id, name: h.name, w: h.w, pts: run }); run = []; };
-    for (const p of P) { const ok = GOT.edgeSD(p[0], p[1]) > 2 && !GOT.water(p[0], p[1]) && Math.hypot(p[0], p[1]) < LIMIT_WORLD - 60; if (ok) run.push(p); else push(); } push(); }
+    for (const p of P) { const ok = GOT.edgeSD(p[0], p[1]) > 2 && !GOT.water(p[0], p[1]) && Math.hypot(p[0], p[1]) < WELT_R - 60; if (ok) run.push(p); else push(); } push(); }   // bis zur heutigen Weltgrenze (vorher Kreis LIMIT_WORLD: die Zufahrt hinter der Westbruecke fehlte, sie endete im Gras; Review 2026-12-24, S13)
   // Enden bis 80 m neben einem Brueckenende an die Bruecke anschliessen (Nicolas 2026-11-12: Nordbruecke endete im Gras, Highway 47 m daneben):
   // vom Brueckenende 25 m gerade in Brueckenrichtung, dann zum Strassenende
   for (const r of roads) for (const end of [0, 1]) { const P = r.pts, e = (end ? P[P.length - 1] : P[0]).slice();
@@ -171,25 +178,44 @@ function glandBuild() {
     for (const o of roads) { if (o === r) continue; for (let j = 1; j < o.pts.length; j++) { const a = o.pts[j - 1], b = o.pts[j], dx = b[0] - a[0], dz = b[1] - a[1], LL = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((ahead[0] - a[0]) * dx + (ahead[1] - a[1]) * dz) / LL)), q = [a[0] + dx * t, a[1] + dz * t], d = Math.hypot(e[0] - q[0], e[1] - q[1]);
       if (d > 1 && d < 70 && Math.hypot(ahead[0] - q[0], ahead[1] - q[1]) < 35 && (!best || d < best[0])) best = [d, q]; } }
     if (best) { const [d, q] = best, nn = Math.ceil(d / 4), add = []; for (let k = 1; k <= nn; k++) add.push([e[0] + (q[0] - e[0]) * k / nn, e[1] + (q[1] - e[1]) * k / nn]); if (end) P.push(...add); else P.unshift(...add.reverse()); } }
-  for (const r of roads) { const n = r.pts.length, raw = r.pts.map(([x, z]) => genH0(x, z)), y = new Float32Array(n), pin = new Array(n).fill(null);
-    for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let k = Math.max(0, i - 10); k <= Math.min(n - 1, i + 10); k++) { s += raw[k]; c++; } y[i] = Math.max(GOT.WY + 4, s / c); }
-    for (let i = 0; i < n; i++) for (const [ex, ez] of ends) if (Math.hypot(r.pts[i][0] - ex, r.pts[i][1] - ez) < 45) pin[i] = GOT.STR;
-    // Anschluss an die Hauptstrasse der Manor (ihr Suedwest-Ende -61/200): dort genau deren Hoehe (gleiche Rechnung wie MAIN.ys, ohne Rueckkopplung)
-    for (let i = 0; i < n; i++) if (Math.hypot(r.pts[i][0] - MAIN.samples[0][0], r.pts[i][1] - MAIN.samples[0][1]) < 6) pin[i] = glMainY0() + 0.1;
-    // Enden auf einer schon berechneten Festlandstrasse (Einmuendung): dort deren Hoehe
-    for (const i of [0, n - 1]) { const [px, pz] = r.pts[i]; for (const o of roads) { if (!o.y) continue; for (let j = 1; j < o.pts.length; j++) { const p0 = o.pts[j - 1], q = o.pts[j], dx = q[0] - p0[0], dz = q[1] - p0[1], LL = dx * dx + dz * dz, t = LL ? Math.max(0, Math.min(1, ((px - p0[0]) * dx + (pz - p0[1]) * dz) / LL)) : 0; if (Math.hypot(px - p0[0] - dx * t, pz - p0[1] - dz * t) < o.w / 2 + 3) { pin[i] = o.y[j - 1] + (o.y[j] - o.y[j - 1]) * t; break; } } } }
-    for (let i = 0; i < n; i++) if (pin[i] !== null) y[i] = pin[i];
-    // feste Punkte (Brueckenenden) bleiben, die Steigungsgrenze arbeitet sich von ihnen aus nach vorne und hinten
-    const G = r.pts.map((p, i) => i ? 0.07 * Math.hypot(p[0] - r.pts[i - 1][0], p[1] - r.pts[i - 1][1]) : 0);   // 7 % je echtem Abstand (Proben bis 4 m)
-    for (let it = 0; it < 4; it++) { for (let i = 1; i < n; i++) if (pin[i] === null) y[i] = Math.min(y[i - 1] + G[i], Math.max(y[i - 1] - G[i], y[i])); for (let i = n - 2; i >= 0; i--) if (pin[i] === null) y[i] = Math.min(y[i + 1] + G[i + 1], Math.max(y[i + 1] - G[i + 1], y[i])); }
-    r.y = y; }
+  // Hoehen: natuerlicher Verlauf h0 und feste Punkte pin (Brueckenenden, Anschluss an die Hauptstrasse der Manor, Einmuendungen, Kreuzungen); s = Weg ab Anfang
+  const anMain = p => Math.hypot(p[0] - MAIN.samples[0][0], p[1] - MAIN.samples[0][1]) < 6, main0 = glMainY0() + 0.05;
+  for (const r of roads) { const n = r.pts.length, raw = r.pts.map(([x, z]) => genH0(x, z)); r.h0 = new Float32Array(n); r.s = [0]; r.pin = r.pts.map(p => ends.some(([ex, ez]) => Math.hypot(p[0] - ex, p[1] - ez) < 45) ? GOT.STR : anMain(p) ? main0 : null);
+    for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let k = Math.max(0, i - 10); k <= Math.min(n - 1, i + 10); k++) { s += raw[k]; c++; } r.h0[i] = Math.max(GOT.WY + 4, s / c); if (i) r.s.push(r.s[i - 1] + Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1])); }
+    glandSteig(r); }
+  // Gemeinsame Stellen zweier Strassen (Review 2026-12-24, S1/S13): zuerst Einmuendungen (Strassenende auf einer anderen Strasse, deren Hoehe gilt), dann Kreuzungen
+  // mitten in der Strecke (die tiefere Hoehe gilt). Vorher wurden nur Enden angeglichen: bei -845/272 lief die Manor-Strasse 6,7 m unter dem Highway in den Erdwall.
+  const cross = [], an = (r, x, z) => { let b = null; for (let j = 1; j < r.pts.length; j++) { const p = r.pts[j - 1], dx = r.pts[j][0] - p[0], dz = r.pts[j][1] - p[1], LL = dx * dx + dz * dz, t = LL ? Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / LL)) : 0, ex = x - p[0] - dx * t, ez = z - p[1] - dz * t, dd = ex * ex + ez * ez;
+    if (!b || dd < b.dd) b = { dd, x: p[0] + dx * t, z: p[1] + dz * t, s: r.s[j - 1] + (r.s[j] - r.s[j - 1]) * t, y: r.y[j - 1] + (r.y[j] - r.y[j - 1]) * t }; } b.d = Math.sqrt(b.dd); return b; };
+  for (const r of roads) for (const p of [r.pts[0], r.pts[r.pts.length - 1]]) { let b = null; for (const o of roads) { if (o === r) continue; const q = an(o, p[0], p[1]); if (q.d < o.w / 2 + 3 && (!b || q.d < b.d)) { b = q; b.o = o; } } if (b) cross.push({ x: b.x, z: b.z, r, o: b.o, ende: true }); }
+  for (let a = 0; a < roads.length; a++) for (let b = a + 1; b < roads.length; b++) { const A = roads[a].pts, B = roads[b].pts, [x0, x1, z0, z1] = [0, 1].flatMap(k => [Math.min(...B.map(p => p[k])) - 5, Math.max(...B.map(p => p[k])) + 5]);
+    for (let i = 1; i < A.length; i++) if (A[i][0] > x0 && A[i][0] < x1 && A[i][1] > z0 && A[i][1] < z1) for (let j = 1; j < B.length; j++) { const p = A[i - 1], q = B[j - 1], ux = q[0] - p[0], uz = q[1] - p[1]; if (ux > 9 || ux < -9 || uz > 9 || uz < -9) continue;   // Stuecke bis 4 m lang
+    const ax = A[i][0] - p[0], az = A[i][1] - p[1], bx = B[j][0] - q[0], bz = B[j][1] - q[1], D = ax * bz - az * bx, t = (ux * bz - uz * bx) / D, v = (ux * az - uz * ax) / D; if (!(t >= 0 && t <= 1 && v >= 0 && v <= 1)) continue;
+    const x = p[0] + ax * t, z = p[1] + az * t; if (!cross.some(c => Math.hypot(c.x - x, c.z - z) < 25)) cross.push({ x, z, r: roads[a], o: roads[b], ende: false }); } }
+  // Beide Strassen liegen dort eben und gleich hoch (Halbmesser rr der Asphaltscheibe aus gotham-strassen.js, Proben bis 4 m), aber nur so hoch oder tief, wie es von
+  // allen schon festen Punkten beider Strassen mit 7 % erreichbar ist; danach gilt davor und dahinter wieder die Steigungsgrenze
+  for (const c of cross) { const R = [c.r, c.o], q = R.map(r => an(r, c.x, c.z)); c.rr = Math.max(c.r.w, c.o.w) / 2 + 2; let lo = -1e9, hi = 1e9;
+    const Z = R.map((r, k) => r.s.map((s, i) => i).filter(i => Math.abs(r.s[i] - q[k].s) < c.rr + 4));
+    R.forEach((r, k) => { const s0 = r.s[Z[k][0]], s1 = r.s[Z[k][Z[k].length - 1]]; r.pin.forEach((h, i) => { if (h === null) return; const g = 0.07 * Math.max(0, s0 - r.s[i], r.s[i] - s1); lo = Math.max(lo, h - g); hi = Math.min(hi, h + g); }); });
+    c.y = Math.max(lo, Math.min(hi, c.ende ? q[1].y : Math.min(q[0].y, q[1].y))); R.forEach((r, k) => { for (const i of Z[k]) if (r.pin[i] === null) r.pin[i] = c.y; glandSteig(r); });
+    // spitz einmuendend (Zubringer am Highway): solange sich die ebenen Gelaendestreifen (Fahrbahn + 8 m) beider Strassen beruehren, gilt als Verlauf die Hoehe, die die
+    // andere Strasse auf der Trennlinie dazwischen hat (gleich weit von beiden Raendern). Sonst steht zwischen ihnen Gelaende ueber der tieferen Fahrbahn
+    if (c.ende) { const { r, o } = c, n = r.pts.length, d = q[0].s < r.s[n - 1] / 2 ? 1 : -1;
+      for (let i = d > 0 ? 1 : n - 2; i > 0 && i < n - 1; i += d) { const [x, z] = r.pts[i], a = r.pts[i - 1], b = r.pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m = an(o, x, z);
+        let nx = (a[1] - b[1]) / L, nz = (b[0] - a[0]) / L; const co = ((m.x - x) * nx + (m.z - z) * nz) / (m.d || 1); if (Math.abs(co) < 0.25) { if (m.d > (r.w + o.w) / 2 + 16) break; continue; }   // etwa rechtwinklig: ebene Stelle genuegt
+        if (co < 0) { nx = -nx; nz = -nz; } let u = 0, e = r.w / 2 + 8, p = an(o, x + nx * e, z + nz * e); if (p.d - o.w / 2 > 8) break;
+        for (let k = 0; k < 9; k++) { const t = (u + e) / 2; p = an(o, x + nx * t, z + nz * t); if (p.d - o.w / 2 > t - r.w / 2) u = t; else e = t; } if (r.pin[i] === null) r.h0[i] = p.y; }
+      glandSteig(r); } }
   const grid = new Map(), C = GLAND.C;
   roads.forEach((r, ri) => { for (let j = 1; j < r.pts.length; j++) { const a = r.pts[j - 1], b = r.pts[j]; for (const k of new Set([glKey(Math.floor(a[0] / C), Math.floor(a[1] / C)), glKey(Math.floor(b[0] / C), Math.floor(b[1] / C))])) { if (!grid.has(k)) grid.set(k, []); grid.get(k).push([ri, j]); } } });
   // grobe Vorpruefung: 100-m-Zellen, in deren Naehe (+1 Zelle) eine Festlandstrasse liegt
   const near = new Set(); for (const r of roads) for (const [x, z] of r.pts) { const i = Math.floor(x / 100), k = Math.floor(z / 100); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) near.add(glKey(i + a, k + b)); }
   // dasselbe als Feld (Leistung 2026-11-13: Set-Abfrage je Gelaendepunkt war teurer): 100-m-Zellen ueber +-4400 m
   const NA = new Uint8Array(88 * 88); for (const k of near) { const i = Math.floor(k / 100000 + 0.5) , kk = k - i * 100000; if (i >= -44 && i < 44 && kk >= -44 && kk < 44) NA[(i + 44) * 88 + kk + 44] = 1; }
-  GLAND.roads = roads; GLAND.grid = grid; GLAND.near = near; GLAND.nearA = NA; GLAND.building = false;
+  GLAND.roads = roads; GLAND.cross = cross; GLAND.grid = grid; GLAND.near = near; GLAND.nearA = NA; GLAND.building = false;
+  // Anschluss an die Hauptstrasse der Manor (ihr Suedwest-Ende -61/200): MAIN.ys mittelt spaeter das Gelaende, das dieser Strasse schon folgt. Mit dem unberuehrten
+  // Gelaende gerechnet blieb eine Stufe von 0,3 m (Review 2026-12-24, A7). Darum in Schritten, bis beide zusammenpassen (je Schritt bleibt ca. ein Drittel des Fehlers)
+  for (let it = 0; it < 5; it++) { const h = glMainY0() + 0.05; for (const r of roads) { let da = false; r.pts.forEach((p, i) => { if (anMain(p)) { r.pin[i] = h; da = true; } }); if (da) glandSteig(r); } }
 }
 // naechste Festlandstrasse: { r, d (seitlicher Abstand), y (Fahrbahnhoehe dort) } innerhalb von reach, sonst null
 function glandNear(x, z, reach) {
@@ -286,16 +312,17 @@ function gdeckBuild() {
   roads.forEach((r, ri) => { for (let j = 1; j < r.pts.length; j++) { const a = r.pts[j - 1], b = r.pts[j]; for (const k of new Set([glKey(Math.floor(a[0] / C), Math.floor(a[1] / C)), glKey(Math.floor(b[0] / C), Math.floor(b[1] / C))])) { if (!grid.has(k)) grid.set(k, []); grid.get(k).push([ri, j]); } } });
   GDECK.roads = roads; GDECK.grid = grid; GDECK.building = false;
 }
-// naechste zweistoeckige Strasse: { r, d (seitlich, Betrag), s (laengs, vor dem Anfang negativ, hinter dem Ende > L) } innerhalb von reach, sonst null
+// naechste zweistoeckige Strasse: { r, d (seitlich, Betrag), s (laengs, vor dem Anfang negativ, hinter dem Ende > L) } innerhalb von reach, sonst null.
+// Hinter einem Strassenende (bo) gilt eine andere Strasse, wenn der Punkt in deren Breite liegt; der Ring hat an seiner Naht kein Ende (Review 2026-12-24: am
+// Wayne Circle, hinter dem Ende der Park Row und an der Ringnaht, gab es keinen Boden, man fiel durch die Strasse)
 function gdeckNear(x, z, reach) {
   if (GDECK.building) return null; if (!GDECK.roads) gdeckBuild();
-  const C = GDECK.C, ci = Math.floor(x / C), ck = Math.floor(z / C), m = Math.ceil(reach / C); let best = null;
+  const C = GDECK.C, ci = Math.floor(x / C), ck = Math.floor(z / C), m = Math.ceil(reach / C); let best = null, bo = null;
   for (let a = -m; a <= m; a++) for (let b = -m; b <= m; b++) { const L = GDECK.grid.get(glKey(ci + a, ck + b)); if (!L) continue;
     for (const [ri, j] of L) { const r = GDECK.roads[ri], p = r.pts[j - 1], q = r.pts[j], dx = q[0] - p[0], dz = q[1] - p[1], LL = dx * dx + dz * dz, l = Math.sqrt(LL) || 1, t0 = LL ? ((x - p[0]) * dx + (z - p[1]) * dz) / LL : 0, t = Math.max(0, Math.min(1, t0));
-      const d = Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t); if (d >= reach || (best && d >= best.dd)) continue;
-      const out = (j === 1 && t0 < 0) || (j === r.pts.length - 1 && t0 > 1);
-      best = { r, dd: d, d: out ? Math.abs((x - p[0]) * dz - (z - p[1]) * dx) / l : d, s: r.s[j - 1] + (out ? t0 : t) * l }; } }
-  return best;
+      const d = Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t), out = !r.loop && ((j === 1 && t0 < 0) || (j === r.pts.length - 1 && t0 > 1)), v = out ? bo : best; if (d >= reach || (v && d >= v.dd)) continue;
+      const q1 = { r, dd: d, d: out ? Math.abs((x - p[0]) * dz - (z - p[1]) * dx) / l : d, s: r.s[j - 1] + (out ? t0 : t) * l }; if (out) bo = q1; else best = q1; } }
+  return bo && (!best || (bo.dd < best.dd && best.dd > best.r.HW + GDECK.COVER)) ? bo : best;
 }
 // wie gdeckNear, aber nur fuer die Strasse o (Projektion auf ihre Linie)
 function gdeckNearOn(o, x, z) { let best = null; for (let j = 1; j < o.pts.length; j++) { const a = o.pts[j - 1], b = o.pts[j], dx = b[0] - a[0], dz = b[1] - a[1], LL = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / LL)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);

@@ -105,11 +105,11 @@ function gdeckOpen(x, z) { const n = gdeckNear(x, z, 12); return !!n && n.s >= -
       for (const [a, b] of cutR(r.sA, r.sB, sh)) flat(CE, subF(r, a, b), -HW, HW, DY, 3, 3);
       for (const [a, b] of sh) for (const sg of [1, -1]) flat(CE, subF(r, a, b), sg * (RW / 2 + 0.3), sg * HW, DY, 3, 3); }
     // Deckplatte ueber dem Gelaende-Ausschnitt (aussen neben den Gehsteigen, ganze Laenge)
-    for (const sg of [1, -1]) flat(CO, all, sg * HW, sg * (HW + G.COVER), S + 0.035, 2, 2);
+    for (const sg of [1, -1]) flat(CO, all, sg * HW, sg * (HW + G.COVER), S + 0.035 - 0.012 * (G.roads.indexOf(r) % 2), 2, 2);   // zwei Hoehen: Deckplatten verschiedener Strassen lagen genau aufeinander (Review 2026-12-24)
     // Deckplatte auch unter der ganzen Breite (Nicolas 2026-11-13, -2063/1128: oben neben einer Kreuzungsflaeche sah man durch eine Luecke auf die untere
     // Strasse, weil das Gelaende ueber dem unteren Raum ausgeschnitten ist): 4 cm unter der Fahrbahn, ueber den Rampenoeffnungen frei; je Strasse etwas
     // andere Hoehe, damit sich zwei Platten an Kreuzungen nicht flimmernd ueberlagern
-    { const yI = S - 0.002 - 0.003 * G.roads.indexOf(r), dO = RW / 2 + 0.3, shO = mids.map(p => [Math.min(p.a, p.b), Math.max(p.a, p.b)]);
+    { const yI = S - 0.002 - 0.01 * G.roads.indexOf(r), dO = RW / 2 + 0.3, shO = mids.map(p => [Math.min(p.a, p.b), Math.max(p.a, p.b)]);
       for (const [a, b] of cutR(r.sA, r.sB, shO)) flat(CO, subF(r, a, b), -HW, HW, yI, 2, 2);
       for (const [a, b] of [[0, r.sA], [r.sB, r.L], ...shO]) if (b - a > 0.5) for (const sg of [1, -1]) flat(CO, subF(r, a, b), sg * dO, sg * HW, yI, 2, 2); }
     // Rampen an offenen Enden: Boden, Waende mit Bruestung (1 m ueber der Strasse), obere Spuren daneben
@@ -119,7 +119,8 @@ function gdeckOpen(x, z) { const n = gdeckNear(x, z, 12); return !!n && n.s >= -
       const onOth = (x, z, pad) => oth.some(o => { for (let j = 1; j < o.P.length; j++) { const A = o.P[j - 1], B = o.P[j], dx = B[0] - A[0], dz = B[1] - A[1], LL = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - A[0]) * dx + (z - A[1]) * dz) / LL)); if (Math.hypot(x - A[0] - dx * t, z - A[1] - dz * t) < o.w / 2 + pad) return true; } return false; });
       flat(FL2, Q, RW / 2, -RW / 2, s => rampY(s) + 0.03, 12, 0);
       for (const sg of [1, -1]) { wall(WA, QW, sg * RW / 2, mid ? LY - 0.6 : s => rampY(s) - 0.6, S + 1); wall(WA, QW, sg * (RW / 2 + 0.3), mid ? LY - 0.6 : S, S + 1);   // Ring: Waende bis unten (daneben faehrt man unten)
-        for (const sx of [wA, rp.b]) cross(WA, r, sx, sg * RW / 2, sg * (RW / 2 + 0.3), mid ? LY - 0.6 : rampY(sx) - 0.6, S + 1);   // Stirnflaechen an beiden Wandenden (Nicolas 2026-11-14: man sah durch die Mauer, zwischen Innen- und Aussenflaeche) flat(WA, QW, sg * RW / 2, sg * (RW / 2 + 0.3), S + 1, 3, 3);
+        for (const sx of [wA, rp.b]) cross(WA, r, sx, sg * RW / 2, sg * (RW / 2 + 0.3), mid ? LY - 0.6 : rampY(sx) - 0.6, S + 1);   // Stirnflaechen an beiden Wandenden (Nicolas 2026-11-14: man sah durch die Mauer, zwischen Innen- und Aussenflaeche)
+        flat(WA, sub(r, Math.min(wA, rp.b - 0.3 * rp.sg), Math.max(wA, rp.b - 0.3 * rp.sg)), sg * RW / 2, sg * (RW / 2 + 0.3), S + 1, 3, 3);   // Mauerkrone (stand im Kommentar der Zeile davor und fehlte, Review 2026-12-24); die letzten 0,3 m deckt die Bruestung am Portal
         flat(UP, Q, sg * RW / 2, s => sg * gdeckUp(r, s), S + 0.05, 12, 4);
         if (!mid) { let run = []; const put = () => { if (run.length > 1) { flat(WK, run, s => sg * gdeckUp(r, s), sg * (r.w / 2 + 0.3), S + 0.15, 2, 2); wall(WA, run, s => sg * gdeckUp(r, s), S + 0.04, S + 0.15); } run = []; };   // Gehsteig (15 cm) neben der oberen Spur, nicht in Einmuendungen
           for (const q of subF(r, s0, s1)) { if (onOth(q[0] + q[2] * sg * (r.w / 2 + 0.15), q[1] + q[3] * sg * (r.w / 2 + 0.15), 0.3)) put(); else run.push(q); } put(); }
@@ -185,16 +186,25 @@ function gdeckOpen(x, z) { const n = gdeckNear(x, z, 12); return !!n && n.s >= -
       for (let d = -HW; d <= HW; d += 1.2) { const [x, z, nx, nz] = sub(r, sx, sx + 0.5)[0]; ring(x + nx * d, z + nz * d, 0.65, DY); } }
     // Seitenwaende innen (Kollision), Stuetzen und Deckenleuchten alle 15 m
     { const last = { 1: null, "-1": null };   // Untergrund-Pruefung 2026-11-16: an Knickpunkten sprang die Kette um bis 1,75 m, beim Rennen kam man durch -> Zwischenkreis bei mehr als 1,25 m
+    // Kette bis genau dorthin, wo sie die der anderen Strasse trifft, dort ein Kreis (Review 2026-12-24: sie hoerte schon davor auf, an den Ecken der Kreuzungen lief man
+    // durch die Wand); beim Ring auch ueber die Naht (letzter und erster Kreis). Punkte der Kette: [x, z, drin = im Innenraum der anderen Strasse]
+    const drin = (x, z) => inOther(x, z, r, -0.65), kreis = (x, z) => circles.push([x, z, 0.65, DY]), first = {};
+    const bis = (A, B) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]), at = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; if (l > 1.25 && l < 4 && !drin(...at(0.5))) kreis(...at(0.5));
+      if (A[2] === B[2]) return; let u = 0, v = 1; for (let i = 0; i < 8; i++) { const m = (u + v) / 2; if (drin(...at(m)) === A[2]) u = m; else v = m; } kreis(...at(A[2] ? v : u)); };
     for (let s = r.sA; s <= r.sB; s += 1.2) { const [x, z, nx, nz] = sub(r, s, s + 0.5)[0]; const h = gdeckHW(r, s) - 0.65; for (const sg of [1, -1]) { if (gapsOf(r, sg).some(([a, b]) => s > a - 0.65 && s < b + 0.65)) { last[sg] = null; continue; }
-      const cx = x + nx * sg * h, cz = z + nz * sg * h, L = last[sg]; if (L && Math.hypot(cx - L[0], cz - L[1]) > 1.25 && Math.hypot(cx - L[0], cz - L[1]) < 4) ring((cx + L[0]) / 2, (cz + L[1]) / 2, 0.65, DY); ring(cx, cz, 0.65, DY); last[sg] = [cx, cz]; } } }   // r 0,65 alle 1,2 m (ueberlappend, Leistung 2026-11-13)
+      const cx = x + nx * sg * h, cz = z + nz * sg * h, c = [cx, cz, drin(cx, cz)]; if (last[sg]) bis(last[sg], c); if (!c[2]) kreis(cx, cz); last[sg] = c; if (s === r.sA) first[sg] = c; } }
+    if (r.loop) for (const sg of [1, -1]) if (last[sg] && first[sg]) bis(last[sg], first[sg]); }   // r 0,65 alle 1,2 m (ueberlappend, Leistung 2026-11-13)
     for (let s = r.sA + 10; s <= r.sB - 10; s += 15) { if (gdeckK(r, s) < 0.999 || mids.some(p => s > Math.min(p.a - 25 * p.sg, p.b) - 4 && s < Math.max(p.a - 25 * p.sg, p.b) + G.UZ + 5)) continue; const [x, z, nx, nz] = sub(r, s, s + 0.5)[0]; if (inOther(x, z, r, 15)) continue; posts.push([x, z]); ring(x, z, 0.6, DY); }   // an Kreuzungen unten 15 m frei zum Abbiegen, nicht im Trichter (posts.push stand seit 2026-11-13 versehentlich im Kommentar)
     // Leuchtroehren (N14, Nicolas 2026-11-17 Filmbild: dunkle Decke mit Reihen gruenlich-weisser Roehren; 2026-11-19): alle 4 m vier Reihen quer, je 1,8 m lang; auch an Kreuzungen
     for (let s = r.sA + 3; s <= r.sB - 3; s += 4) { if (gdeckK(r, s) < 0.999 || mids.some(p => s > Math.min(p.a - 25 * p.sg, p.b) - 2 && s < Math.max(p.a - 25 * p.sg, p.b) + G.UZ + 3)) continue; const [x, z, nx, nz] = sub(r, s, s + 0.5)[0], tx = -nz, tz = nx;
       for (const q of [-0.72, -0.26, 0.26, 0.72]) { const lx = x + nx * q * HW, lz = z + nz * q * HW, k = LAMP.P.length / 3;
         for (const [a, b] of [[-0.9, -0.07], [0.9, -0.07], [-0.9, 0.07], [0.9, 0.07]]) { LAMP.P.push(lx + tx * a + nx * b, DY - 0.03, lz + tz * a + nz * b); LAMP.U.push(0, 0); } LAMP.I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
     // Ampeln an den Kreuzungen unten: Eintritt in den Innenraum einer anderen unteren Strasse (alle 2 m geprueft), Mast rechts 4 m davor, Lichter zum Verkehr
-    { let prev = null; for (let s = r.sA + 2; s <= r.sB - 2; s += 2) { const [x, z] = sub(r, s, s + 0.5)[0], ins = inOther(x, z, r, 0); if (prev !== null && ins !== prev) { const d = ins ? 1 : -1, sa = s - d * 5, [ax, az, anx, anz] = sub(r, sa, sa + 0.5)[0], fx = -anz * d, fz = anx * d, sg = -d;
-        GDECK.ampeln.push({ x: ax + anx * sg * (HW - 1.2), z: az + anz * sg * (HW - 1.2), fx, fz, rx: -anx * d, rz: -anz * d, ph: Math.abs(fx) > Math.abs(fz) ? 0 : 1 }); } prev = ins; } }
+    // f = Fahrtrichtung zur Kreuzung, r = rechts davon (Review 2026-12-24: beide Vorzeichen waren verkehrt, der Mast stand links und die Lichter zeigten von den Autos weg);
+    // liegt der Mast bei schraegen Kreuzungen schon in der anderen Strasse, rueckt er bis 10 m zurueck
+    { let prev = null; for (let s = r.sA + 2; s <= r.sB - 2; s += 2) { const [x, z] = sub(r, s, s + 0.5)[0], ins = inOther(x, z, r, 0); if (prev !== null && ins !== prev) { const d = ins ? 1 : -1; let a = null;
+        for (let b = 5; b <= 15; b++) { const sa = s - d * b, [ax, az, anx, anz] = sub(r, sa, sa + 0.5)[0]; a = { x: ax + anx * d * (HW - 1.2), z: az + anz * d * (HW - 1.2), fx: anz * d, fz: -anx * d, rx: anx * d, rz: anz * d }; if (!inOther(a.x, a.z, r, 0.5)) break; }
+        a.ph = Math.abs(a.fx) > Math.abs(a.fz) ? 0 : 1; GDECK.ampeln.push(a); } prev = ins; } }
   }
   const make = (Gm, m, name) => { if (!Gm.I.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(Gm.P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(Gm.U, 2)); g.setIndex(Gm.I); g.computeVertexNormals(); g.computeBoundingSphere();
     return gsplit(g, m, name, { cast: name !== "Gotham-Untere Strasse Leuchten", free: /Waende|Decke|Deckplatten|Gehsteige|Leuchten|Sperr|Trichter|Mittellinie|Randlinien/.test(name) }); };

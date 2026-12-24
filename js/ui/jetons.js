@@ -92,10 +92,11 @@ function jetScreenTex() { return canvasTex(512, 388, (c, w, h) => { const gr = c
   c.fillStyle = "#f2d36b"; c.font = "bold 44px Arial"; c.fillText("CASINO GOTHAM", w / 2, 70); c.fillStyle = "#fff"; c.font = "30px Arial"; c.fillText("Bargeld  ⇄  Jetons", w / 2, 116);
   JET_DEN.slice().reverse().forEach(([, , col, edge, txt], i) => { const x = 86 + i * 113, y = 210; c.beginPath(); c.arc(x, y, 46, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 9; c.setLineDash([13, 8]); c.strokeStyle = edge; c.stroke(); c.setLineDash([]);
     c.beginPath(); c.arc(x, y, 30, 0, 7); c.lineWidth = 2; c.stroke(); c.fillStyle = col === "#17181c" ? "#f2d36b" : "#fff"; c.font = "bold 26px Arial"; c.fillText(txt, x, y + 9); });
-  c.fillStyle = "#2e8b45"; c.fillRect(110, 292, w - 220, 52); c.fillStyle = "#fff"; c.font = "bold 26px Arial"; c.fillText("RECHTSKLICK: TAUSCHEN", w / 2, 327); }); }
+  c.fillStyle = "#2e8b45"; c.fillRect(72, 292, w - 144, 52); c.fillStyle = "#fff"; c.font = "bold 26px Arial"; c.fillText("RECHTSKLICK: TAUSCHEN", w / 2, 327); }); }
 function buildJetonAutomat() {
   return buildBankautomat({ name: "Jeton-Automat", farben: { body: 0x6a0e18, trim: 0xd4a640, panel: 0x1d1416, panelH: 0x16110f, front: 0x3a0a10 }, schild: { text: "JETONS", c0: "#2a0a10", c1: "#120507", ink: "#ffd77a" },
-    screen: jetScreenTex, extra: (g, D) => { const st = jetStacks([[100, 5, -0.1, 0], [1000, 3, 0.02, 0.01], [10, 6, 0.12, -0.005]], 1.1); st.position.set(0, 0.825, -D / 2 + 0.035); g.add(st); } });
+    screen: jetScreenTex, extra: g => { const st = jetStacks([[100, 5, -0.13, 0], [1000, 3, -0.03, 0.01], [10, 6, 0.06, -0.005], [10000, 2, 0.14, 0.004]], 1.1); st.position.set(0, 0.748, -0.425); g.add(st);   // Jetons in der Ausgabeschale
+      const sl = jetStacks([[10, 105, 0.195, 0], [100, 118, 0.065, 0], [1000, 90, -0.065, 0], [10000, 64, -0.195, 0]], 1.18); sl.position.set(0, 0.165, -0.424); g.add(sl); } });   // vier Saeulen im beleuchteten Fenster (Nicolas 2026-12-24)
 }
 // ---- 3D in der Hand: kleiner Stapel des gewaehlten Jetons rechts unten (eigene Szene wie die Schusswaffen) ----
 function jetRender() {

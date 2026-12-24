@@ -3,7 +3,7 @@
 // Teil der Seite Batverse (klassisches Skript, Reihenfolge in spiel.html und werkstatt/index.html). Beim Laden wird nichts aus anderen Dateien gebraucht;
 // zur Laufzeit: canvasTex, rng, renderer (basis.js), mbSammler und Teile aus fahrzeuge/modellbau.js. Koordinaten: Front -z, Boden y 0.
 "use strict";
-const GB = { env: null, m: new Map(), g: new Map() };
+const GB = { env: null, m: new Map(), g: new Map(), n: -1 };
 // Spiegelung: dunkler Raum mit Leuchtfeldern an der Decke, warmen Lampen und bunten Lichtern auf Augenhoehe. Ohne Umgebung sind Chrom und Stahl fast schwarz.
 function gbEnv() {
   if (GB.env) return GB.env;
@@ -16,7 +16,9 @@ function gbEnv() {
   const pm = new THREE.PMREMGenerator(renderer); GB.env = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); return GB.env;
 }
 // Gemeinsame Materialien (einmal je Name): ein Automat mehr kostet keine neuen Materialien
-function gbMat(name, bau) { let m = GB.m.get(name); if (!m) { m = bau(); GB.m.set(name, m); } return m; }
+function gbMat(name, bau) { let m = GB.m.get(name); if (!m) { m = bau(); GB.m.set(name, m); if (m.envMapIntensity !== undefined) { m.userData.gbE = m.envMapIntensity; GB.n = -1; } } return m; }
+// nachts spiegeln die Geraete schwaecher (je Bild aus tresorStep; rechnet nur, wenn sich die Nacht merklich aendert oder ein Material dazukam)
+function gbNacht() { const n = typeof night === "number" ? night : 0; if (Math.abs(n - GB.n) < 0.02) return; GB.n = n; for (const m of GB.m.values()) if (m.userData && m.userData.gbE) m.envMapIntensity = m.userData.gbE * (1 - 0.55 * n); }
 const gbStd = (c, o = {}, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.2, ...(e ? { envMap: gbEnv(), envMapIntensity: e } : {}), ...o });
 const gbLack = (c, o = {}, e = 0.9) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.42, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08, envMap: gbEnv(), envMapIntensity: e, ...o });
 const gbM = {   // haeufige Oberflaechen
@@ -29,13 +31,23 @@ function gbTex(name, w, h, malen, rx = 1, ry = 1) { const k = "t:" + name + rx +
 function gbBuerste() { return gbTex("buerste", 128, 256, (c, w, h) => { const r = rng(9); c.fillStyle = "#ececec"; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y++) { const v = 222 + r() * 33; c.fillStyle = `rgba(${v},${v},${v},.7)`; c.fillRect(0, y, w, 1); } for (let i = 0; i < 90; i++) { const v = r() < 0.5 ? 170 : 255; c.fillStyle = `rgba(${v},${v},${v},.16)`; c.fillRect(r() * w, r() * h, 20 + r() * 70, 1); } }); }
 function gbHammer(rx = 3, ry = 6) { return gbTex("hammer", 256, 256, (c, w, h) => { const r = rng(17); c.fillStyle = "#808080"; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const x = r() * w, y = r() * h, q = 4 + r() * 8; for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q); g.addColorStop(0, "rgba(225,225,225,.5)"); g.addColorStop(0.7, "rgba(120,120,120,.16)"); g.addColorStop(1, "rgba(50,50,50,0)"); c.fillStyle = g; c.fillRect(x + dx - q, y + dy - q, q * 2, q * 2); } } }, rx, ry); }
 // Quader mit rundum gerundeten Kanten (Radius r, n Stufen je Rundung), gemerkt je Groesse
-function gbRund(w, h, d, r = 0.01, n = 2) {
+function gbRund(w, h, d, r = 0.01, n = r < 0.0085 ? 1 : 2) {
   const key = [w, h, d, r, n].map(v => (+v).toFixed(4)).join(); let g = GB.g.get(key); if (g) return g; r = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4);
   const S = 2 * n + 1, hs = 0.5 / S, bx = w / 2 - r, by = h / 2 - r, bz = d / 2 - r; g = new THREE.BoxGeometry(1, 1, 1, S, S, S).toNonIndexed(); const P = g.attributes.position, N = g.attributes.normal;
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let nx = x - Math.sign(x) * hs, ny = y - Math.sign(y) * hs, nz = z - Math.sign(z) * hs; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     P.setXYZ(i, bx * Math.sign(x) + nx * r, by * Math.sign(y) + ny * r, bz * Math.sign(z) + nz * r); N.setXYZ(i, nx, ny, nz); }
   g.clearGroups(); GB.g.set(key, g); return g;
 }
+// Rundungen glatt schattieren: Flaechen, die sich eine Ecke teilen und um weniger als "grad" gegeneinander geneigt sind, bekommen gemeinsame Normalen (Kanten bleiben scharf)
+function gbGlatt(geo, grad = 34) {
+  const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position.array, n = P.length / 3, c = Math.cos(grad * Math.PI / 180), M = new Map(), N = new Float32Array(n * 3), K = new Array(n), A = new Float32Array(n), E = new Float32Array(n); let q;   // A: Normale je Dreieck (Laenge = doppelte Flaeche), E: 1 / Laenge
+  for (let i = 0; i < n; i += 3) { const a = i * 3, ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2], vx = P[a + 6] - P[a], vy = P[a + 7] - P[a + 1], vz = P[a + 8] - P[a + 2]; A[i] = uy * vz - uz * vy; A[i + 1] = uz * vx - ux * vz; A[i + 2] = ux * vy - uy * vx; E[i] = 1 / (Math.hypot(A[i], A[i + 1], A[i + 2]) || 1);
+    for (let j = i; j < i + 3; j++) { const k = Math.round(P[j * 3] * 2e4) + "," + Math.round(P[j * 3 + 1] * 2e4) + "," + Math.round(P[j * 3 + 2] * 2e4); K[j] = k; (q = M.get(k)) ? q.push(i) : M.set(k, [i]); } }
+  for (let j = 0; j < n; j++) { const i = j - j % 3; let x = 0, y = 0, z = 0; for (const f of M.get(K[j])) if ((A[f] * A[i] + A[f + 1] * A[i + 1] + A[f + 2] * A[i + 2]) * E[f] * E[i] >= c) { x += A[f]; y += A[f + 1]; z += A[f + 2]; } const l = Math.hypot(x, y, z) || 1; N[j * 3] = x / l; N[j * 3 + 1] = y / l; N[j * 3 + 2] = z / l; }
+  g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); return g;
+}
+// Teile einer gedrehten Untergruppe in den Sammler uebernehmen (Lage eingerechnet): so bleibt je Material ein Netz fuers ganze Geraet
+function gbEinbacken(S, von, gruppe) { const t = new THREE.Group(); von.fertig(t); gruppe.updateMatrix(); for (const o of t.children) S.put(o.material, o.geometry.applyMatrix4(gruppe.matrix)); }
 // Rahmen (Rechteck mit rechteckigem Loch, Ecken gerundet) in der Tiefe d, Mitte bei 0
 function gbRahmen(w, h, iw, ih, d, r = 0.02, b = 0.004) { const Rr = (s, w, h, r) => { const a = w / 2, c = h / 2; s.moveTo(-a + r, -c); s.lineTo(a - r, -c); s.quadraticCurveTo(a, -c, a, -c + r); s.lineTo(a, c - r); s.quadraticCurveTo(a, c, a - r, c); s.lineTo(-a + r, c); s.quadraticCurveTo(-a, c, -a, c - r); s.lineTo(-a, -c + r); s.quadraticCurveTo(-a, -c, -a + r, -c); return s; };
   const s = Rr(new THREE.Shape(), w, h, r); s.holes.push(Rr(new THREE.Path(), iw, ih, Math.min(r, iw / 4, ih / 4) * 0.7)); return new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 5 }).translate(0, 0, -d / 2 + b); }

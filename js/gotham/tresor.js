@@ -211,7 +211,7 @@ function tresorPadKey(k) { const P = TRESOR.pad, T = P.T, box = P.el.querySelect
   if (T.wrong >= 3) { T.wrong = 0; T.lockT = performance.now() + 10000; tresorPadClose(); return toast("3 x falsch – Tastenfeld 10 s gesperrt"); } msg.textContent = "Falscher Code (" + T.wrong + " / 3)"; }
 addEventListener("keydown", e => { if (!tresorPadIsOpen()) return; e.stopImmediatePropagation(); if (e.key === "Escape") { e.preventDefault(); tresorPadClose(); } else if (/^\d$/.test(e.key)) tresorPadKey(e.key); else if (e.key === "Backspace") tresorPadKey("C"); else if (e.key === "Enter") tresorPadKey("OK"); }, true);
 // je Bild: Tueren bewegen, Zuendung, Blitz, Fortschrittskreis (eigene Zeitmessung, Spiel und Werkstatt)
-function tresorStep() { const now = performance.now(), dt = Math.min(0.1, (now - (TRESOR.last || now)) / 1000); TRESOR.last = now;
+function tresorStep() { const now = performance.now(), dt = Math.min(0.1, (now - (TRESOR.last || now)) / 1000); TRESOR.last = now; gbNacht();
   for (const T of TRESOR.list) { const U = T.g.userData, want = T.open && !T.broken ? 1.75 : T.broken ? 1.95 : 0; if (U.door.parent === U.hinge && Math.abs(T.ang - want) > 0.001) { T.ang += Math.sign(want - T.ang) * Math.min(Math.abs(want - T.ang), dt * 1.6); tresorDreh(U, T.ang); }   // nach vorne (-z) auf (Nicolas 2026-11-18: "die Türen öffnen in die falsche Richtung")
     U.led.material = T.broken ? TRESOR_M.russ : T.open ? TRESOR_M.led : TRESOR_M.ledR;
     if (T.fuse > 0) { T.fuse -= dt; for (const c of T.charges) c.material = (Math.floor(T.fuse * 6) % 2) ? TRESOR_M.gas : TRESOR_M.gelb; if (T.fuse <= 0) tresorExplode(T); } }

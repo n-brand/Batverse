@@ -21,6 +21,7 @@
     addVehicle(spec, b, p[0] + ox, p[1] + oz, terrainH(p[0] + ox, p[1] + oz), h, lbl, col); }
   { const x = -150, z = 33; addVehicle(SPEC_TANK, () => buildTank(), x, z, terrainH(x, z), Math.PI / 2, "Panzer (Kiesweg West)", 0x4d5a36); }   // Nicolas 2026-11-10, am Kiesweg zum Westtor, Bug nach Westen
   addVehicle(SPEC_SPECTRE, buildSpectre(), RON.x + 10, RON.z, HILL, Math.PI, "Rolls-Royce Spectre (Rondell)", 0xd2aa3c);   // Nicolas 2026-11-10 (statt Cullinan), auf dem Rondell vor dem Haupteingang
+  addVehicle(SPEC_SPECTRE2, () => buildSpectre2(), RON.x + 10, RON.z - 6.55, HILL, Math.PI, "Rolls-Royce Spectre 2 (Rondell)", 0xd2aa3c);   // Nicolas 2026-12-24: Version 2 (spectre2.js) zum Vergleich direkt hinter dem bisherigen
   { const b = bays[4], q = (k) => [b.x + Math.cos(b.h) * k, b.z - Math.sin(b.h) * k];   // Nicolas 2026-11-10: beide Motorraeder nebeneinander auf Platz 4, Front zur Fahrgasse
     const [x1, z1] = q(-0.8), [x2, z2] = q(0.8);
     addVehicle(SPEC_STREETFIGHTER, () => buildStreetfighter(), x1, z1, gy, b.h, "Boxer-Streetfighter (Garage Platz 4)", 0x1f6fd8);

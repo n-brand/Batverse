@@ -9,6 +9,7 @@ const MODELLE = [
   { name: "Nachtfalke", spec: SPEC_NACHTFALKE, bau: () => buildNachtfalke() },
   { name: "Aventador LP 700-4", spec: SPEC_AVENTADOR, bau: () => buildAventador() },
   { name: "Rolls-Royce Spectre", spec: SPEC_SPECTRE, bau: () => buildSpectre() },
+  { name: "Rolls-Royce Spectre 2 (neu)", spec: SPEC_SPECTRE2, bau: () => buildSpectre2() },
   { name: "Rolls-Royce (grau)", spec: SPEC_ROLLS, bau: () => buildRolls(0x55585e) },
   { name: "Mercedes-Benz G-Klasse", spec: SPEC_GCLASS, bau: () => buildGClass(0x141a22) },
   { name: "Gotham Police", spec: SPEC_POLICE, bau: () => buildPolice() },
@@ -317,7 +318,7 @@ let setModus = m => { const war = modus; modus = m;   // let: person.js haengt d
   if (m === "drive" && AKT && !AKT.flug) { kYaw = AKT.h; kPitch = -0.12; A_view = 0; }
   if (m === "drive" && AKT && AKT.flug && war !== "drive") flugStart();
   if (m !== "drive") { ZOOM.z = ZOOM.t = 1; ZOOM.un = 0; }
-  camera.fov = m === "drive" || m === "person" || m === "geist" ? 70 : 45; camera.updateProjectionMatrix();
+  camera.fov = m === "drive" || m === "person" || m === "geist" ? 70 : 45; if (m === "drive") camera.near = 0.15; camera.updateProjectionMatrix();   // Nahgrenze wie im Spiel (startWalk), sonst fehlt in der Fahrersicht das Lenkrad
   if (m === "person" && typeof personStart === "function") personStart();
   if (m === "geist" && war !== "geist" && typeof geistStart === "function") geistStart();   // Geist-Modus (geist.js)
   if (m !== "drive" && m !== "person" && m !== "geist" && war !== "geist" && AKT) { if (AKT.flug) controls.target.set(AKT.F.x, AKT.F.y + 1, AKT.F.z); else controls.target.set(AKT.x, AKT.size.y * 0.45, AKT.z); }

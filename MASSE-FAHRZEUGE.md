@@ -18,6 +18,7 @@ Abweichung = Modell gegenüber echt, nur Länge und Karosseriehöhe (Breite mit 
 | Police Pickup | 6,33 × 2,42 × 3,02 (Dach 2,1) | 5,9 × 2,03 × 1,96 | Länge +7 %, Dach +7 % |
 | Rolls-Royce (grau) | 6,26 × 2,30 × 1,64 | 5,76 × 2,02 × 1,65 | Länge +9 % |
 | Rolls-Royce Spectre | 5,49 × 2,24 × 1,61 | 5,48 × 2,08 × 1,56 | passt |
+| Rolls-Royce Spectre 2 (2026-12-24) | 5,55 × 2,23 × 1,57 | 5,48 × 2,08 × 1,57 | passt (Länge mit Grill, Breite mit Spiegeln) |
 | Aventador | 4,90 × 2,10 × 1,17 | 4,78 × 2,03 × 1,14 | passt |
 | DeLorean | 4,63 × 2,25 × 1,44 | 4,27 × 1,86 × 1,14 | **Länge +8 %, Höhe +26 %** |
 | Tumbler | 5,37 × 2,60 × 1,66 | 4,6 × 2,8 × 1,5 | **Länge +17 %** |

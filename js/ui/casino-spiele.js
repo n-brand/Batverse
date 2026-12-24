@@ -265,8 +265,8 @@ function buildGluecksrad() {
   { let i = 0; const X = 0.628, H = 0.122; for (let k = 0; k < 18; k++) lampe(i++, X - k / 18 * 2 * X, sy + H, sz - 0.041); for (let k = 0; k < 3; k++) lampe(i++, -X, sy + H - k / 3 * 2 * H, sz - 0.041); for (let k = 0; k < 18; k++) lampe(i++, -X + k / 18 * 2 * X, sy - H, sz - 0.041); for (let k = 0; k < 3; k++) lampe(i++, X, sy - H + k / 3 * 2 * H, sz - 0.041); }
   for (const o of K.fertig(g, m => !m.isMeshBasicMaterial)) if (o.material === slotLampe(0) || o.material === slotLampe(1) || o.material === slotLampe(2)) o.onBeforeRender = slotLauflicht;
   g.userData.rad = rad; g.userData.zunge = zunge; g.name = "Glücksrad"; CG.models.push(g); return g; }
-// Lederzunge: ein Stift nimmt sie nach rechts mit und laesst sie wieder los (Winkel aus der Stellung des Rads, steht im Feld gerade)
-function cgZunge(ang) { const p = ((ang / (Math.PI * 2 / CG_RAD.length) + 0.5) % 1 + 1) % 1 - 0.5; return p > -0.05 && p < 0.17 ? -Math.atan((p + 0.05) * 0.291 / 0.115) : 0; }
+// Lederzunge: das Rad dreht gegen den Uhrzeigersinn (cgRadSpin), ein Stift nimmt die Zunge nach links mit und laesst sie wieder los (Winkel nur aus der Stellung des Rads, im Feld steht sie gerade)
+function cgZunge(ang) { const p = ((ang / (Math.PI * 2 / CG_RAD.length) + 0.5) % 1 + 1) % 1 - 0.5; return p < 0.05 && p > -0.17 ? Math.atan((0.05 - p) * 0.291 / 0.115) : 0; }
 
 // ---- Blackjack (Nicolas 2026-11-19 "Ja, weiter", IDEEN-CASINO: Tische und Croupiers stehen im Casino): 6 Decks, Einsatz in Jetons (Chips wie bei Mines), Karte / Stehen / Verdoppeln;
 // Ass 1 oder 11, Bilder 10; Blackjack (21 mit 2 Karten) zahlt 3:2, gleich = Einsatz zurueck, Dealer zieht bis 16 und steht ab 17. Gewinn als Jetons (jetGive). cgOpen("bj") an den Blackjack-Tischen.

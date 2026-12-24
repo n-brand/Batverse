@@ -54,7 +54,7 @@ const AIM_M = (() => {
     g.rotateX(-Math.PI / 2); return g; })();
   const smokeT = canvasTex(64, 64, (c, w) => { const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, "rgba(200,200,205,0.9)"); g.addColorStop(0.6, "rgba(170,172,178,0.45)"); g.addColorStop(1, "rgba(150,150,155,0)"); c.fillStyle = g; c.fillRect(0, 0, w, w); });
   const rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x222222 })); rope.visible = false; rope.frustumCulled = false; scene.add(rope);
-  return { bat, batM: [mbMat(0xc9bda2, { metalness: 0.85, roughness: 0.6, roughnessMap: mbTex("buerste", 1, 1), bumpMap: mbTex("buerste", 1, 1), bumpScale: 0.1 }, 1.1), mbMat(0xefe7d4, { metalness: 0.9, roughness: 0.17 }, 1.25), mbMat(0x3b342a, { metalness: 0.6, roughness: 0.5 }, 0.4)], bomb: new THREE.SphereGeometry(0.09, 10, 8), bombM: new THREE.MeshStandardMaterial({ color: 0x4a4e55, roughness: 0.6 }), smokeT, rope };
+  return { bat, batM: [mbMat(0xc9bda2, { metalness: 0.85, roughness: 0.6, roughnessMap: mbTex("buerste", 1, 1), bumpMap: mbTex("buerste", 1, 1), bumpScale: 0.1 }, 1.1), mbMat(0xefe7d4, { metalness: 0.9, roughness: 0.17 }, 1.25), mbMat(0x3b342a, { metalness: 0.6, roughness: 0.5 }, 0.4)], smokeT, rope };
 })();
 const batNetz = () => { const m = new THREE.Mesh(AIM_M.bat, AIM_M.batM); m.onBeforeRender = mbLicht; return m; };   // Batarang als Netz (Spiegelung nachts gedimmt)
 // Blickstrahl aus der Bildmitte: erster Treffer bis max m -> { p, hit } oder null
@@ -65,7 +65,7 @@ function weaponUse() {
   if (!id || !onFoot() || AIM.cd > 0 || AIM.grap) return;
   AIM_ray.setFromCamera({ x: 0, y: 0 }, camera); const d = AIM_ray.ray.direction.clone(), o = camera.position.clone().addScaledVector(d, 0.5); o.y -= 0.15;
   if (id === "batarang" || id === "rauchbombe" || id === "granate") {
-    if (!invTake(id, 1)) return; AIM.cd = 0.35; const bat = id === "batarang", m = id === "granate" ? buildGranate() : bat ? batNetz() : new THREE.Mesh(AIM_M.bomb, AIM_M.bombM);
+    if (!invTake(id, 1)) return; AIM.cd = 0.35; const bat = id === "batarang", m = id === "granate" ? buildGranate() : bat ? batNetz() : buildRauchbombe(); if (id === "rauchbombe") m.scale.setScalar(2);
     m.position.copy(o); if (bat) m.position.addScaledVector(new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)), 0.25);   // aus der rechten Hand
     m.userData.dynamic = true; scene.add(m); const v = d.clone().multiplyScalar(bat ? 30 : 17); if (!bat) v.y += 3.5;
     // Batarang als Bumerang: fliegt hinaus (beim Zielen gerade bis zum Zielpunkt, sonst im Linksbogen ca. 22 m), kehrt dann in die Hand zurueck
@@ -91,17 +91,15 @@ function weaponUse() {
 // Phasen von AIM.grap: "aus" Haken fliegt mit 90 m/s von der Hand zum Treffer (Seil haengt daran), "zug" der Spieler fliegt am Seil hin (wie bisher), "ein" Haken loest sich und kommt
 // mit 60 m/s zur Hand zurueck (Seil wird eingezogen). Ohne Halt (nichts in Reichweite, Decke) geht der Haken hinaus und kommt gleich zurueck, mit Meldung.
 function grapHand() { const q = camera.quaternion; return camera.position.clone().add(new THREE.Vector3(0.22, -0.2, -0.55).applyQuaternion(q)); }
-function grapHookMesh() { if (AIM_M.hook) return AIM_M.hook; const g = new THREE.Group(), gr = new THREE.MeshStandardMaterial({ color: 0x3a3f46, metalness: 0.5, roughness: 0.35 }), st = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.6, roughness: 0.25 });
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.05, 14), gr); cup.rotation.x = Math.PI / 2; g.add(cup);
-  for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.01, 0.09, 6), st); c.position.set(Math.cos(a) * 0.024, Math.sin(a) * 0.024, -0.05); c.rotation.set(-Math.PI / 2 + Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); g.add(c); }   // Kralle
-  const sp = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.05, 10), st); sp.rotation.x = -Math.PI / 2; sp.position.z = -0.05; g.add(sp); g.scale.setScalar(1.6); g.visible = false; g.userData.dynamic = true; scene.add(g); AIM_M.hook = g; return g; }
+function grapHookMesh() { if (AIM_M.hook) return AIM_M.hook; const g = buildHaken(); g.scale.setScalar(1.6); g.visible = false; g.userData.dynamic = true; scene.add(g); AIM_M.hook = g; return g; }
 function grapShot(ziel, to, fehler) { const hook = grapHookMesh(), p = grapHand(); hook.position.copy(p); hook.lookAt(ziel); hook.rotateY(Math.PI); hook.visible = true;
   AIM.grap = { phase: "aus", hookPos: p, ziel: ziel.clone(), to, fehler, t: 0 }; shotSound?.(0.15, 0.1); }
 function grapRope(a, b) { let m = AIM_M.ropeM; if (!m) { m = AIM_M.ropeM = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 6).translate(0, 0.5, 0).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.8 })); m.frustumCulled = false; m.userData.dynamic = true; scene.add(m); }   // Seil als duenner Zylinder (eine Linie war aus der Ferne unsichtbar)
   const L = a.distanceTo(b), r = 0.012 + L * 0.0004; m.position.copy(a); m.lookAt(b); m.scale.set(r, r, L); m.visible = true; }
 // Zielhilfe des Greifhakens beim Zielen (rechte Maus): Punkte auf der Linie zum Treffer, Ring am Treffer (gelb = Halt in Reichweite), sonst rote Punkte bis 70 m
 function grapAim() { if (!ARC.dots) aimArcInit(); const h = aimHit(70), a = grapHand(), d = AIM_ray.ray.direction, b = h ? h.p : AIM_ray.ray.origin.clone().addScaledVector(d, 70), L = a.distanceTo(b), n = Math.min(48, Math.floor(L / 1.5));
-  for (let i = 0; i < n; i++) { const p = a.clone().lerp(b, (i + 1) / (n + 1)), k = 0.6 + p.distanceTo(camera.position) / 18; ARC.dots.setMatrixAt(i, ARC.M.makeScale(k, k, k).setPosition(p)); }   // Punkte wachsen mit der Entfernung ARC.dots.count = n; ARC.dots.instanceMatrix.needsUpdate = true; ARC.dots.visible = true;
+  for (let i = 0; i < n; i++) { const p = a.clone().lerp(b, (i + 1) / (n + 1)), k = 0.6 + p.distanceTo(camera.position) / 18; ARC.dots.setMatrixAt(i, ARC.M.makeScale(k, k, k).setPosition(p)); }   // Punkte wachsen mit der Entfernung
+  ARC.dots.count = n; ARC.dots.instanceMatrix.needsUpdate = true; ARC.dots.visible = true;
   ARC.dots.material.color.setHex(h ? 0xffffff : 0xff5a5a); ARC.ring.material.color.setHex(h ? 0xffe08a : 0xff5a5a); ARC.ring.visible = true; ARC.ring.position.copy(b); ARC.ring.lookAt(camera.position); ARC.ring.scale.setScalar(Math.max(1, L / 16)); }
 // Flugbahn beim Zielen mit der Rauchbombe (Nicolas 2026-11-16): gleiche Rechnung wie der Wurf (Start, 17 m/s + 3,5 m/s nach oben, Fall 9,8, shotSeg),
 // Punkte alle 0,09 s bis zum Aufprall (hoechstens 4 s), Ring am Aufprallpunkt. Nur waehrend rechts gehalten wird.
@@ -189,14 +187,8 @@ function batarangStep(P, dt, i) {
 // ---- Handgranate (N6, Nicolas 2026-11-17 Notizen "Granaten als Werkzeug"; gebaut 2026-11-19 "Ja, weiter"): Splittergranate in Oliv mit Rillen, Kopf, Buegel und Sicherungsring.
 // Wurf wie die Rauchbombe (Bogen, Zielhilfe), prallt ab (Normale grob: Boden = senkrecht, sonst waagrecht gespiegelt), rollt aus, nach 2,5 s Explosion: Blitz/Feuerball (fxBoom im Spiel,
 // sonst eigener Blitz), Rauch, Knall; Fahrzeuge bis 7 m vehHit (Spiel), Bankautomat in der Naehe atmShot (Schaden 160).
-function buildGranate() { const g = new THREE.Group(), oliv = new THREE.MeshStandardMaterial({ color: 0x4b5a3a, roughness: 0.75, metalness: 0.15, flatShading: true }), metall = new THREE.MeshStandardMaterial({ color: 0x8a9096, metalness: 0.6, roughness: 0.35 }), gold = new THREE.MeshStandardMaterial({ color: 0xc9a640, metalness: 0.7, roughness: 0.3 });
-  const k = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), oliv); k.scale.set(1, 1.18, 1); g.add(k);
-  for (const y of [-0.012, 0.012]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0322, 0.0025, 4, 16), new THREE.MeshStandardMaterial({ color: 0x2f3826 })); r.rotation.x = Math.PI / 2; r.position.y = y; g.add(r); }
-  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.022, 10), metall); h.position.y = 0.044; g.add(h);
-  const b = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.06, 0.012), metall); b.position.set(0.024, 0.026, 0); b.rotation.z = -0.25; g.add(b);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.0018, 4, 14), gold); ring.position.set(-0.022, 0.05, 0); ring.rotation.y = Math.PI / 2; g.add(ring);
-  for (const o of g.children) o.castShadow = true; g.name = "Handgranate"; return g; }
-if (typeof HAND3D !== "undefined") HAND3D.granate = () => { const g = new THREE.Group(), m = buildGranate(); m.scale.setScalar(1.4); m.rotation.set(0.2, 0.5, -0.2); g.add(m); return g; };
+// Modell: buildGranate (waffenmodelle.js)
+if (typeof HAND3D !== "undefined") HAND3D.granate = () => { const g = new THREE.Group(), m = buildGranate(); m.scale.setScalar(1.4); m.rotation.set(0.2, -1.9, -0.2); g.add(m); return g; };
 function granateStep(P, dt) { P.v.y -= 9.8 * dt; const a = P.m.position.clone(), b = a.clone().addScaledVector(P.v, dt), h = shotSeg(a, b, null, 0.2);
   if (h) { const steil = P.v.y < 0 && Math.abs(P.v.y) > Math.hypot(P.v.x, P.v.z) * 0.5; if (steil) { P.v.y = -P.v.y * 0.3; P.v.x *= 0.6; P.v.z *= 0.6; } else { P.v.x *= -0.35; P.v.z *= -0.35; } P.m.position.copy(a); if (P.v.length() < 0.6) P.v.set(0, 0, 0); }
   else P.m.position.copy(b);
@@ -223,12 +215,8 @@ renderer.domElement.addEventListener("mousedown", e => { if (e.button === 0 && d
 document.getElementById("btn-use")?.addEventListener("click", () => { if (typeof invHeld === "function" && invHeld() === "batknopf" && onFoot()) batKnopf(); });
 // Rauchbombe in 3D (Nicolas 2026-11-18: "Rauchbomben sollen in der Hand auch 3D sein"; dann "die sehen nicht gleich aus"): ein Modell fuer Hand und Waffenwand wie an der Wand –
 // dunkle Kugel (r 4,5 cm) mit breitem gelbem Band, Zuenderkappe, Buegel und Sicherungsring (Metall)
-function buildRauchbombe() { const g = new THREE.Group(), metall = new THREE.MeshStandardMaterial({ color: 0x8a8f96, metalness: 0.8, roughness: 0.3 });
-  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.045, 20, 14), AIM_M.bombM)); const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0455, 0.0455, 0.01, 20), new THREE.MeshStandardMaterial({ color: 0xd9c23a, roughness: 0.6 })); g.add(band);
-  const c = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.014, 0.025, 14), metall); c.position.y = 0.05; g.add(c);
-  const lv = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.05, 0.003), metall); lv.position.set(0.015, 0.04, -0.01); lv.rotation.z = -0.35; g.add(lv);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.002, 6, 16), metall); ring.position.set(-0.0175, 0.06, -0.01); g.add(ring); return g; }
-if (typeof HAND3D !== "undefined") HAND3D.rauchbombe = () => { const g = new THREE.Group(), b = buildRauchbombe(); b.rotation.set(0.25, 0.6, -0.15); b.position.y = -0.01; g.add(b); return g; };
+// (Modell: buildRauchbombe in waffenmodelle.js)
+if (typeof HAND3D !== "undefined") HAND3D.rauchbombe = () => { const g = new THREE.Group(), b = buildRauchbombe(); b.rotation.set(0.25, -1.9, -0.15); b.position.y = -0.01; g.add(b); return g; };
 // Bat-Knopf in 3D (Nicolas 2026-11-18, N16: "eher wie ein Funkgeraet oder eine Fernbedienung mit einem Knopf"): schwarzes Gehaeuse mit Griffrillen, kurze Antenne,
 // grosser gelber Knopf mit Fledermaus (BAT_SIGNAL_PTS), rote LED (leuchtet, solange das Signal an ist). Front +z (zum Spieler). Der Knopf geht beim Druecken kurz hinein.
 function buildBatKnopf() { const g = new THREE.Group(), schwarz = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.55, metalness: 0.2 }), gummi = new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.9 }),
@@ -273,20 +261,4 @@ function batHandRender() {
   H.g.position.copy(camera.position); H.g.quaternion.copy(camera.quaternion); H.g.scale.setScalar(1.05); { const zz = 0.45, th = Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2); H.g.translateX(0.64 * th * camera.aspect * zz); H.g.translateY(-0.3 * th * zz); H.g.translateZ(-zz); }   // ganz rechts nach Bildschirmanteil wie das 2D-Handbild (Nicolas 2026-11-17: "Jetons und Batarang sollen auch ganz rechts sein")
   const ac = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth(); renderer.render(H.sc, camera); renderer.autoClear = ac;
 }
-// Greifhaken als 3D-Modell (Nicolas 2026-11-18, N44: "in 3D soll sie auch noch gemacht werden"): schwarze Seilpistole, Lauf nach -z wie die Schusswaffen,
-// vorne der Abschussbecher mit drei eingeklappten Krallen, seitlich die Seiltrommel, gelber Ring, schraeger Griff mit Abzugsbuegel. Laenge ca. 0,32 m.
-function buildGreifhaken() {
-  const g = new THREE.Group(), sw = new THREE.MeshStandardMaterial({ color: 0x17191d, metalness: 0.4, roughness: 0.45 }), gr = new THREE.MeshStandardMaterial({ color: 0x3a3f46, metalness: 0.6, roughness: 0.35 }),
-    st = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: 0.9, roughness: 0.25 }), ge = new THREE.MeshStandardMaterial({ color: 0xe8b81c, metalness: 0.3, roughness: 0.4 }), seil = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.9 });
-  const box = (m, w, h, l, x, y, z, rx = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); o.position.set(x, y, z); o.rotation.x = rx; g.add(o); return o; };
-  const cyl = (m, r, l, x, y, z, r2 = r, seg = 18) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r2, l, seg), m); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); g.add(o); return o; };
-  box(sw, 0.05, 0.06, 0.2, 0, 0.09, -0.05); box(gr, 0.052, 0.012, 0.18, 0, 0.124, -0.05);           // Gehaeuse, Deckel
-  cyl(sw, 0.028, 0.12, 0, 0.09, -0.2); cyl(ge, 0.03, 0.012, 0, 0.09, -0.15);                        // Abschussrohr, gelber Ring
-  cyl(gr, 0.032, 0.03, 0, 0.09, -0.27, 0.028);                                                      // Becher
-  for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.07, 6), st); c.position.set(Math.cos(a) * 0.018, 0.09 + Math.sin(a) * 0.018, -0.3); c.rotation.set(-Math.PI / 2 + Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(c); }   // Krallen
-  const spitze = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.04, 10), st); spitze.rotation.x = -Math.PI / 2; spitze.position.set(0, 0.09, -0.31); g.add(spitze);
-  { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 20), seil); t.rotation.z = Math.PI / 2; t.position.set(0.04, 0.08, -0.02); g.add(t); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.006, 20), gr); r.rotation.z = Math.PI / 2; r.position.set(0.057, 0.08, -0.02); g.add(r); }   // Seiltrommel rechts
-  box(sw, 0.034, 0.11, 0.045, 0, 0.02, 0.03, -0.3); for (let k = 0; k < 4; k++) box(gr, 0.036, 0.005, 0.03, 0, -0.01 + k * 0.022, 0.035 - k * 0.006, -0.3);   // Griff mit Rillen
-  const gd = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0035, 6, 14, Math.PI), gr); gd.rotation.set(0, Math.PI / 2, Math.PI); gd.position.set(0, 0.06, -0.025); g.add(gd); box(gr, 0.005, 0.02, 0.005, 0, 0.055, -0.02, 0.3);   // Abzugsbuegel, Abzug
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.name = "Greifhaken"; return g;
-}
+// Greifhaken als 3D-Modell (Nicolas 2026-11-18, N44: "in 3D soll sie auch noch gemacht werden"): buildGreifhaken in waffenmodelle.js

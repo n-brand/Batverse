@@ -28,154 +28,7 @@ for (const id in GUN_SPEC) if (GUN.mag[id] === undefined) GUN.mag[id] = GUN_SPEC
 // Licht der Hand-Szene (eigene Szene, folgt nicht dem Tag: Waffe immer gut sichtbar, nachts etwas dunkler)
 GUN.hemi = new THREE.HemisphereLight(0xdfe8ff, 0x3a3328, 1.1); GUN.sun = new THREE.DirectionalLight(0xffffff, 2.2); GUN.sun.position.set(0.7, 1, 0.4); GUN.fill = new THREE.DirectionalLight(0xbcd4ff, 0.9); GUN.fill.position.set(-1, 0.3, -0.6); GUN.scene.add(GUN.hemi, GUN.sun, GUN.sun.target, GUN.fill, GUN.fill.target);
 
-// ---- Modelle (Meter, Lauf nach -z, Ursprung am Griff) ----
-const GUN_MAT = {
-  metall: new THREE.MeshStandardMaterial({ color: 0x30343a, metalness: 0.35, roughness: 0.42 }),
-  grau: new THREE.MeshStandardMaterial({ color: 0x5a6068, metalness: 0.3, roughness: 0.5 }),
-  kunst: new THREE.MeshStandardMaterial({ color: 0x2c3034, metalness: 0.05, roughness: 0.8 }),
-  holz: new THREE.MeshStandardMaterial({ color: 0x6e4526, metalness: 0.05, roughness: 0.6 }),
-  oliv: new THREE.MeshStandardMaterial({ color: 0x4a5236, metalness: 0.15, roughness: 0.7 }),
-  glas: new THREE.MeshStandardMaterial({ color: 0x1f3d5c, metalness: 0.9, roughness: 0.1, emissive: 0x0a1a2a }),
-  messing: new THREE.MeshStandardMaterial({ color: 0xc9a14a, metalness: 0.4, roughness: 0.35 }),
-  schwarz: new THREE.MeshStandardMaterial({ color: 0x16181c, metalness: 0.3, roughness: 0.45 }),
-  empGlow: new THREE.MeshBasicMaterial({ color: 0x8ff0ff }),
-  empDim: new THREE.MeshBasicMaterial({ color: 0x1a5a70 }),
-};
-function gunBuild(id) {
-  const g = new THREE.Group(), M = GUN_MAT;
-  const box = (m, w, h, l, x, y, z, rx = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); o.position.set(x, y, z); o.rotation.x = rx; g.add(o); return o; };
-  const cyl = (m, r, l, x, y, z, r2 = r, seg = 14) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r2, l, seg), m); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); g.add(o); return o; };
-  const prof = (m, pts, w, x = 0) => { const sh = new THREE.Shape(); pts.forEach(([z, y], i) => sh[i ? "lineTo" : "moveTo"](z, y)); const ge = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 }); ge.translate(0, 0, -w / 2); const o = new THREE.Mesh(ge, m); o.rotation.y = -Math.PI / 2; o.position.x = x; g.add(o); return o; };   // Seitenprofil (z, y), quer extrudiert
-  const guard = (x, y, z, r) => { const o = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0035, 6, 14, Math.PI), M.metall); o.rotation.set(0, Math.PI / 2, Math.PI); o.position.set(x, y, z); g.add(o); };
-  let muzzle;
-  if (id === "emp") {   // EMP-Gewehr: kantiger schwarzer Koerper, Kuehlrippen oben, breites Emitter-Gehaeuse vorne mit leuchtendem Ring, Ladeanzeige seitlich
-    box(M.schwarz, 0.07, 0.1, 0.36, 0, 0.07, -0.14);                           // Gehaeuse
-    box(M.kunst, 0.075, 0.03, 0.3, 0, 0.13, -0.15);                            // Deckel
-    for (let k = 0; k < 4; k++) box(M.grau, 0.006, 0.06, 0.05, -0.024 + k * 0.016, 0.17, 0.0);   // senkrechte Rippen oben hinten
-    box(M.schwarz, 0.13, 0.15, 0.14, 0, 0.08, -0.4);                           // Emitter-Gehaeuse
-    box(M.kunst, 0.14, 0.16, 0.02, 0, 0.08, -0.33);                            // Kragen
-    for (let k = 0; k < 3; k++) box(M.empGlow, 0.132, 0.006, 0.01, 0, 0.03 + k * 0.05, -0.47);   // Leuchtstreifen
-    { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.011, 8, 32), M.empGlow); ring.scale.set(1, 1.22, 1); ring.position.set(0, 0.08, -0.475); g.add(ring);
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.052, 24), M.empDim); disc.scale.set(1, 1.22, 1); disc.rotation.y = Math.PI; disc.position.set(0, 0.08, -0.474); g.add(disc); }
-    box(M.kunst, 0.032, 0.1, 0.045, 0, 0.0, 0.0, 0.3); guard(0, 0.03, -0.045, 0.02);   // Griff, Abzugsbuegel
-    prof(M.kunst, [[0.03, 0.115], [0.25, 0.105], [0.28, 0.085], [0.28, -0.005], [0.245, -0.012], [0.14, 0.04], [0.06, 0.035], [0.03, 0.045]], 0.045);   // Schulterstuetze als Profil (2026-11-18)
-    for (let k = 0; k < 3; k++) box(M.empGlow, 0.004, 0.012, 0.03, 0.037, 0.09, -0.1 - k * 0.04);   // Ladeanzeige
-    muzzle = [0, 0.08, -0.49];
-  } else if (id === "pistole") {
-    box(M.metall, 0.03, 0.03, 0.19, 0, 0.105, -0.06);                      // Schlitten
-    for (let k = 0; k < 6; k++) box(M.grau, 0.031, 0.022, 0.003, 0, 0.106, 0.012 + k * 0.006);   // Rillen hinten
-    prof(M.kunst, [[-0.15, 0.094], [0.03, 0.094], [0.048, 0.086], [0.05, 0.062], [0.072, -0.018], [0.028, -0.024], [0.004, 0.042], [-0.012, 0.05], [-0.06, 0.05], [-0.066, 0.072], [-0.15, 0.072]], 0.028);   // Griffstueck mit Griff (Profil, neu 2026-11-18)
-    for (let k = 0; k < 4; k++) box(M.grau, 0.03, 0.004, 0.022, 0, -0.008 + k * 0.016, 0.044 - k * 0.004, -0.3);   // Riffelung am Griff (Griff kuerzer, Nicolas 2026-11-18)
-    box(M.grau, 0.026, 0.01, 0.046, 0, -0.023, 0.05, -0.25);                // Magazinboden
-    guard(0, 0.068, -0.03, 0.019); box(M.metall, 0.004, 0.016, 0.004, 0, 0.065, -0.025);   // Abzugsbuegel, Abzug
-    cyl(M.grau, 0.0065, 0.012, 0, 0.105, -0.158);                           // Laufmuendung
-    box(M.metall, 0.006, 0.007, 0.006, 0, 0.123, -0.145); box(M.metall, 0.018, 0.007, 0.006, 0, 0.123, 0.025);   // Korn, Kimme
-    muzzle = [0, 0.105, -0.165];
-  } else if (id === "mg") {
-    // neu (Nicolas 2026-11-18: "Maschinenpistole auch"): oberes und unteres Gehaeuse, Schiene mit Zaehnen, achteckiger Handschutz mit Schlitzen, Lauf mit Feuerdaempfer,
-    // gebogenes Magazin, Pistolengriff schraeg, Schaftrohr mit verstellbarer Schulterstuetze, Rotpunktvisier als Roehre
-    box(M.metall, 0.044, 0.05, 0.3, 0, 0.1, -0.1);                          // oberes Gehaeuse
-    box(M.metall, 0.04, 0.045, 0.2, 0, 0.055, -0.08);                       // unteres Gehaeuse (Magazinschacht)
-    box(M.grau, 0.026, 0.01, 0.56, 0, 0.13, -0.25); for (let k = 0; k < 26; k++) box(M.grau, 0.03, 0.006, 0.01, 0, 0.137, 0.02 - k * 0.021);   // Schiene mit Zaehnen
-    cyl(M.kunst, 0.031, 0.3, 0, 0.098, -0.4, 0.031, 8); for (let k = 0; k < 5; k++) for (const sx of [-1, 1]) box(M.grau, 0.004, 0.012, 0.035, sx * 0.03, 0.098, -0.3 - k * 0.05);   // Handschutz mit Schlitzen
-    cyl(M.metall, 0.011, 0.2, 0, 0.098, -0.64); cyl(M.grau, 0.016, 0.065, 0, 0.098, -0.765, 0.016, 6);   // Lauf, Feuerdaempfer
-    { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([-0.15 - 0.075 * t * t, 0.045 - 0.17 * t]); } for (let k = 8; k >= 0; k--) { const t = k / 8; pts.push([-0.085 - 0.06 * t * t, 0.045 - 0.165 * t]); } prof(M.metall, pts, 0.028); }   // gebogenes Magazin (Profil)
-    box(M.kunst, 0.032, 0.1, 0.042, 0, 0.0, 0.01, 0.38);                    // Pistolengriff
-    guard(0, 0.034, -0.04, 0.02); box(M.metall, 0.005, 0.02, 0.005, 0, 0.025, -0.045, 0.3);   // Abzugsbuegel, Abzug
-    cyl(M.metall, 0.016, 0.17, 0, 0.098, 0.135);                             // Schaftrohr
-    box(M.kunst, 0.04, 0.085, 0.13, 0, 0.078, 0.2); box(M.kunst, 0.042, 0.105, 0.016, 0, 0.07, 0.272);   // Schulterstuetze, Kappe
-    box(M.grau, 0.018, 0.012, 0.02, 0, 0.122, 0.04);                        // Ladehebel
-    cyl(M.metall, 0.021, 0.07, 0, 0.165, -0.06); box(M.metall, 0.022, 0.022, 0.05, 0, 0.145, -0.06); box(M.glas, 0.028, 0.028, 0.003, 0, 0.165, -0.096);   // Rotpunktvisier
-    box(M.metall, 0.01, 0.01, 0.2, 0.014, 0.065, -0.47, 0.04); box(M.metall, 0.01, 0.01, 0.2, -0.014, 0.065, -0.47, 0.04);   // Zweibein (eingeklappt)
-    box(M.messing, 0.012, 0.012, 0.03, 0.025, 0.1, -0.1);                    // Auswurf
-    muzzle = [0, 0.098, -0.8];
-  } else if (id === "sniper") {
-    box(M.metall, 0.045, 0.055, 0.28, 0, 0.075, -0.1);                      // Verschluss
-    cyl(M.metall, 0.012, 0.6, 0, 0.08, -0.54, 0.0095); cyl(M.grau, 0.02, 0.08, 0, 0.08, -0.88);   // Lauf, Muendungsbremse
-    box(M.oliv, 0.05, 0.06, 0.36, 0, 0.055, -0.33);                         // Vorderschaft
-    prof(M.oliv, [[0.04, 0.1], [0.2, 0.1], [0.23, 0.125], [0.345, 0.125], [0.36, 0.105], [0.36, -0.04], [0.31, -0.045], [0.17, 0.02], [0.07, 0.03], [0.04, 0.05]], 0.045);   // Schaft mit Wangenauflage als Profil (2026-11-18)
-    box(M.kunst, 0.05, 0.17, 0.02, 0, 0.04, 0.37);                          // Schaftkappe
-    box(M.oliv, 0.034, 0.1, 0.045, 0, -0.005, 0.02, 0.3); guard(0, 0.035, -0.04, 0.02);   // Griff
-    box(M.metall, 0.03, 0.06, 0.05, 0, 0.02, -0.12);                        // Magazin
-    cyl(M.metall, 0.019, 0.3, 0, 0.15, -0.1); cyl(M.metall, 0.03, 0.07, 0, 0.15, -0.28, 0.019); cyl(M.metall, 0.019, 0.05, 0, 0.15, 0.07, 0.026);   // Zielfernrohr
-    cyl(M.glas, 0.027, 0.004, 0, 0.15, -0.316);
-    for (const z of [-0.17, -0.03]) box(M.metall, 0.03, 0.04, 0.02, 0, 0.115, z);   // Montageringe
-    const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.025, 10), M.grau); t1.position.set(0, 0.18, -0.1); g.add(t1);
-    const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.025, 10), M.grau); t2.rotation.z = Math.PI / 2; t2.position.set(0.03, 0.15, -0.1); g.add(t2);   // Tuerme
-    const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), M.metall); bolt.position.set(0.055, 0.07, 0.0); g.add(bolt); box(M.metall, 0.04, 0.008, 0.008, 0.035, 0.075, 0.0);   // Kammerstengel
-    box(M.metall, 0.01, 0.012, 0.22, 0.02, 0.025, -0.52, 0.04); box(M.metall, 0.01, 0.012, 0.22, -0.02, 0.025, -0.52, 0.04);   // Zweibein
-    muzzle = [0, 0.08, -0.93];
-  } else if (id === "schrotflinte") {                                       // schrotflinte (Vorderschaftrepetierer)
-    // neu (Nicolas 2026-11-18: "schau dann nochmal die Shotgun an"): Gehaeuse laenger mit Auswurf, Lauf mit Laufschiene, Magazinrohr mit Kappe und Laufschelle,
-    // Pumpe mit Rillen, Abzugsbuegel mit Abzug, Holzschaft aus Hals und Kolben, nach hinten abfallend, mit Schaftkappe (vorher flache schraege Platte)
-    box(M.metall, 0.044, 0.072, 0.25, 0, 0.076, -0.075);                      // Gehaeuse
-    box(M.kunst, 0.004, 0.026, 0.07, 0.023, 0.086, -0.07);                   // Auswurfoeffnung rechts
-    box(M.metall, 0.03, 0.012, 0.06, 0, 0.034, -0.03);                       // Abzugsplatte unten
-    cyl(M.metall, 0.0115, 0.5, 0, 0.099, -0.45); box(M.metall, 0.008, 0.006, 0.48, 0, 0.113, -0.45);   // Lauf, Laufschiene
-    cyl(M.metall, 0.0115, 0.43, 0, 0.061, -0.415); cyl(M.metall, 0.0125, 0.02, 0, 0.061, -0.635);   // Roehrenmagazin, Kappe
-    { const cl = box(M.metall, 0.03, 0.05, 0.016, 0, 0.08, -0.6); cl.material = M.metall; }   // Laufschelle
-    const pump = cyl(M.holz, 0.024, 0.17, 0, 0.064, -0.36); for (let k = 0; k < 6; k++) cyl(M.kunst, 0.0245, 0.006, 0, 0.064, -0.3 - k * 0.022);   // Pumpe mit Rillen
-    GUN.pump = pump;
-    guard(0, 0.036, -0.03, 0.022); box(M.metall, 0.006, 0.022, 0.006, 0, 0.022, -0.035, 0.3);   // Abzugsbuegel, Abzug
-    { const sh = new THREE.Shape(); sh.moveTo(0.04, 0.106); sh.lineTo(0.37, 0.088); sh.lineTo(0.37, -0.035); sh.quadraticCurveTo(0.25, -0.01, 0.15, 0.03); sh.quadraticCurveTo(0.09, 0.05, 0.07, 0.02); sh.lineTo(0.045, 0.02); sh.lineTo(0.04, 0.04); sh.lineTo(0.04, 0.106);
-      const sg = new THREE.ExtrudeGeometry(sh, { depth: 0.032, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 10 }); sg.translate(0, 0, -0.016);
-      const st = new THREE.Mesh(sg, M.holz); st.rotation.y = -Math.PI / 2; g.add(st); }   // Holzschaft als Seitenprofil: Hals mit Pistolengriff-Bogen, gerader Ruecken, Kolben
-    box(M.kunst, 0.042, 0.13, 0.018, 0, 0.027, 0.38);                        // Schaftkappe
-    box(M.messing, 0.008, 0.008, 0.008, 0, 0.11, -0.715);                    // Korn
-    box(M.messing, 0.012, 0.016, 0.03, 0.026, 0.075, -0.08);                 // Patrone im Auswurf
-    cyl(M.metall, 0.0125, 0.02, 0, 0.062, -0.62);
-    muzzle = [0, 0.095, -0.73];
-  } else if (id === "g36" || id === "g36c") {   // G36: Kunststoff schwarz, Tragegriff mit Optik (G36) bzw. Schiene (G36C), durchscheinendes Magazin, Skelettschaft
-    const c = id === "g36c", L = c ? 0.17 : 0.27;
-    box(M.schwarz, 0.046, 0.06, 0.3, 0, 0.095, -0.08); box(M.kunst, 0.044, 0.05, L, 0, 0.09, -0.23 - L / 2 + 0.02);   // Gehaeuse, Handschutz
-    for (let k = 0; k < (c ? 3 : 5); k++) for (const sx of [-1, 1]) box(M.grau, 0.004, 0.02, 0.02, sx * 0.023, 0.09, -0.25 - k * 0.045);   // Kuehlschlitze
-    cyl(M.metall, 0.01, c ? 0.12 : 0.18, 0, 0.095, -0.23 - L - (c ? 0.05 : 0.08)); cyl(M.grau, 0.015, 0.05, 0, 0.095, -0.23 - L - (c ? 0.13 : 0.19), 0.015, 8);   // Lauf, Muendungsfeuerdaempfer
-    if (c) { box(M.grau, 0.024, 0.012, 0.22, 0, 0.132, -0.08); for (let k = 0; k < 10; k++) box(M.grau, 0.028, 0.006, 0.01, 0, 0.14, 0.02 - k * 0.021); box(M.metall, 0.012, 0.02, 0.012, 0, 0.12, -0.36); }   // Schiene, Korn
-    else { box(M.schwarz, 0.03, 0.035, 0.2, 0, 0.16, -0.07); box(M.schwarz, 0.03, 0.04, 0.02, 0, 0.14, 0.02); cyl(M.schwarz, 0.017, 0.07, 0, 0.18, -0.11); { const l = new THREE.Mesh(new THREE.CircleGeometry(0.014, 14), M.glas); l.position.set(0, 0.18, -0.146); l.rotation.y = Math.PI; g.add(l); } }   // Tragegriff mit Optik
-    { const pts = []; for (let k = 0; k <= 6; k++) { const t = k / 6; pts.push([-0.14 - 0.03 * t, 0.06 - 0.16 * t]); } for (let k = 6; k >= 0; k--) { const t = k / 6; pts.push([-0.085 - 0.02 * t, 0.06 - 0.16 * t]); } const mg = prof(new THREE.MeshStandardMaterial({ color: 0x2a3138, transparent: true, opacity: 0.75, roughness: 0.3 }), pts, 0.026); }   // Magazin (durchscheinend)
-    box(M.kunst, 0.032, 0.1, 0.042, 0, 0.0, 0.03, 0.3); guard(0, 0.036, -0.03, 0.022); box(M.metall, 0.005, 0.02, 0.005, 0, 0.026, -0.035, 0.3);   // Griff, Abzug
-    prof(M.schwarz, [[0.07, 0.115], [0.3, 0.1], [0.31, 0.02], [0.27, 0.0], [0.07, 0.06], [0.07, 0.08], [0.25, 0.06], [0.27, 0.08], [0.25, 0.095], [0.07, 0.1]], 0.03);   // Skelettschaft (angedeutet)
-    muzzle = [0, 0.095, -0.23 - L - (c ? 0.16 : 0.22)];
-  } else if (id === "akm") {   // AKM: Holzschaft und Handschutz, Gasrohr ueber dem Lauf, gebogenes Magazin, schraege Muendungsbremse
-    box(M.metall, 0.042, 0.055, 0.3, 0, 0.09, -0.08); box(M.grau, 0.044, 0.012, 0.28, 0, 0.123, -0.08);   // Gehaeuse, Deckel
-    box(M.holz, 0.046, 0.05, 0.16, 0, 0.085, -0.3); box(M.holz, 0.04, 0.03, 0.15, 0, 0.13, -0.3);       // Handschutz unten, oben
-    cyl(M.metall, 0.011, 0.24, 0, 0.09, -0.48); cyl(M.metall, 0.008, 0.16, 0, 0.128, -0.4);              // Lauf, Gasrohr
-    { const mb = cyl(M.grau, 0.014, 0.05, 0, 0.09, -0.62); mb.rotation.z = 0.25; } box(M.metall, 0.008, 0.03, 0.012, 0, 0.115, -0.58);   // Muendungsbremse, Korn
-    { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([-0.15 - 0.09 * t * t, 0.05 - 0.17 * t]); } for (let k = 8; k >= 0; k--) { const t = k / 8; pts.push([-0.09 - 0.075 * t * t, 0.05 - 0.165 * t]); } prof(M.metall, pts, 0.03); }   // gebogenes Magazin
-    box(M.holz, 0.032, 0.1, 0.042, 0, 0.0, 0.02, 0.38); guard(0, 0.035, -0.04, 0.022); box(M.metall, 0.005, 0.02, 0.005, 0, 0.025, -0.045, 0.3);   // Griff, Abzug
-    prof(M.holz, [[0.07, 0.11], [0.32, 0.075], [0.33, -0.01], [0.3, -0.02], [0.07, 0.055]], 0.04);       // Holzschaft
-    muzzle = [0, 0.09, -0.65];
-  } else if (id === "mp7") {   // MP7: kantig, kurzer Lauf, Magazin im Griff, Klappgriff vorne, Teleskopschaft, Schiene oben
-    box(M.schwarz, 0.044, 0.07, 0.24, 0, 0.09, -0.07); box(M.grau, 0.024, 0.01, 0.2, 0, 0.13, -0.07); for (let k = 0; k < 9; k++) box(M.grau, 0.028, 0.006, 0.01, 0, 0.137, 0.02 - k * 0.021);   // Gehaeuse, Schiene
-    cyl(M.metall, 0.01, 0.08, 0, 0.09, -0.22); box(M.kunst, 0.028, 0.07, 0.03, 0, 0.03, -0.15, -0.15);   // Lauf, Klappgriff
-    box(M.kunst, 0.032, 0.14, 0.045, 0, -0.01, 0.0, 0.2); box(M.grau, 0.03, 0.012, 0.045, 0, -0.085, 0.015, 0.2);   // Griff mit Magazin, Magazinboden
-    guard(0, 0.04, -0.055, 0.022); cyl(M.metall, 0.006, 0.16, -0.015, 0.075, 0.1); cyl(M.metall, 0.006, 0.16, 0.015, 0.075, 0.1); box(M.kunst, 0.044, 0.05, 0.02, 0, 0.075, 0.18);   // Abzugsbuegel, Teleskopschaft
-    muzzle = [0, 0.09, -0.27];
-  } else if (id === "mp5") {   // MP5: schlankes Gehaeuse mit Spannhebelrohr, gebogenes Magazin, Handschutz, fester Schaft
-    box(M.metall, 0.04, 0.055, 0.28, 0, 0.09, -0.08); cyl(M.metall, 0.012, 0.18, 0, 0.125, -0.22); box(M.kunst, 0.046, 0.045, 0.12, 0, 0.085, -0.27);   // Gehaeuse, Spannhebelrohr, Handschutz
-    cyl(M.metall, 0.01, 0.09, 0, 0.09, -0.37); box(M.metall, 0.03, 0.03, 0.02, 0, 0.13, -0.32);            // Lauf, Korntunnel
-    { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([-0.13 - 0.05 * t * t, 0.05 - 0.15 * t]); } for (let k = 8; k >= 0; k--) { const t = k / 8; pts.push([-0.09 - 0.04 * t * t, 0.05 - 0.145 * t]); } prof(M.metall, pts, 0.024); }   // gebogenes Magazin
-    box(M.kunst, 0.032, 0.1, 0.042, 0, 0.0, 0.03, 0.3); guard(0, 0.036, -0.03, 0.02);                      // Griff
-    prof(M.kunst, [[0.07, 0.11], [0.27, 0.095], [0.28, 0.02], [0.25, 0.01], [0.07, 0.06]], 0.036);       // Schaft
-    muzzle = [0, 0.09, -0.42];
-  } else if (id === "mg34") {   // MG34: langer Lochmantel um den Lauf, Gurttrommel seitlich, Zweibein, Schaft schwarz, Korn vorne
-    box(M.metall, 0.05, 0.07, 0.3, 0, 0.095, -0.06);                                                       // Gehaeuse
-    cyl(M.metall, 0.024, 0.46, 0, 0.1, -0.43); for (let k = 0; k < 8; k++) for (const sx of [-1, 1]) box(M.schwarz, 0.004, 0.016, 0.03, sx * 0.024, 0.1, -0.26 - k * 0.05);   // Lochmantel
-    cyl(M.metall, 0.01, 0.12, 0, 0.1, -0.71); { const k = cyl(M.grau, 0.02, 0.04, 0, 0.1, -0.78); }        // Lauf, Muendung
-    box(M.metall, 0.006, 0.05, 0.01, 0, 0.14, -0.62);                                                      // Korn
-    { const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 20), M.grau); tr.rotation.z = Math.PI / 2; tr.position.set(-0.05, 0.06, -0.08); g.add(tr); }   // Gurttrommel seitlich
-    for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.22, 8), M.metall); b.position.set(sx * 0.04, 0.0, -0.55); b.rotation.set(0.5, 0, sx * 0.25); g.add(b); }   // Zweibein
-    box(M.schwarz, 0.032, 0.1, 0.042, 0, 0.0, 0.04, 0.35); guard(0, 0.037, -0.02, 0.022);                 // Griff
-    prof(M.schwarz, [[0.09, 0.12], [0.35, 0.09], [0.36, -0.01], [0.33, -0.02], [0.09, 0.06]], 0.042);    // Schaft
-    muzzle = [0, 0.1, -0.81];
-  }
-  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
-  g.userData.muzzle = new THREE.Vector3(...muzzle);
-  // Muendungsfeuer
-  const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: GUN_FLASH_TEX, color: 0xffd27a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); fl.position.copy(g.userData.muzzle); fl.position.z -= 0.03;
-  fl.scale.setScalar(id === "pistole" || id === "mp7" ? 0.12 : id === "schrotflinte" || id === "mg34" ? 0.22 : 0.18); fl.visible = false; g.add(fl); g.userData.flash = fl;
-  return g;
-}
+// ---- Modelle: spieler/waffenmodelle.js (gunBuild) ----
 const GUN_FLASH_TEX = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, "rgba(255,255,230,1)"); gr.addColorStop(0.3, "rgba(255,190,80,.9)"); gr.addColorStop(1, "rgba(255,120,0,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   x.strokeStyle = "rgba(255,230,160,.9)"; x.lineWidth = 3; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; x.beginPath(); x.moveTo(32, 32); x.lineTo(32 + Math.cos(a) * 31, 32 + Math.sin(a) * 31); x.stroke(); }
@@ -298,7 +151,7 @@ function gunStep(dt) {
   if (GUN.rel > 0) { GUN.rel -= dt; if (GUN.rel <= 0) { const S = GUN_SPEC[GUN.relId], need = S.mag - GUN.mag[GUN.relId], have = Math.min(need, invCount(S.ammo)); if (have > 0 && invTake(S.ammo, have)) GUN.mag[GUN.relId] += have; GUN.rel = 0; gunSave(); } }
   if (GUN.trig && GUN.cd <= 0 && GUN.rel <= 0) gunFire(id);
   GUN.ads += ((AIM.on ? 1 : 0) - GUN.ads) * Math.min(1, dt * 14);
-  if (GUN.pump) GUN.pump.position.z = -0.36 + Math.sin(GUN.cycle * Math.PI) * 0.06 * (id === "schrotflinte" ? 1 : 0);
+  { const U = GUN.g.userData; if (U.pumpe) U.pumpe.position.z = -0.36 + Math.sin(GUN.cycle * Math.PI) * 0.06; if (U.ladung) U.ladung.children.forEach((q, k) => q.material = k < GUN.mag.emp ? gunMat().glut : gunMat().matt); }   // Pumpe beim Repetieren, Ladeanzeige des EMP-Gewehrs
   GUN.g.userData.flash.visible = GUN.flashT > 0; if (GUN.flashT > 0) { GUN.flashT -= dt; GUN.g.userData.flash.material.rotation = Math.random() * 6; }
   GUN.g.visible = !scopeOn;
   const n = typeof night !== "undefined" ? night : 0; GUN.hemi.intensity = 1.1 - n * 0.6; GUN.sun.intensity = 2.2 - n * 1.4; GUN.fill.intensity = 0.9 - n * 0.5;
@@ -344,33 +197,8 @@ function empStep(dt) {
   for (let i = EMP.fx.length - 1; i >= 0; i--) { const F = EMP.fx[i]; F.t += dt; const k = Math.min(1, F.t / F.life);
     if (F.beam) F.o.material.opacity = 0.9 * (1 - k); else { F.o.scale.setScalar(0.3 + (F.R - 0.3) * Math.sqrt(k)); F.o.material.opacity = 0.55 * (1 - k); }
     if (k >= 1) { scene.remove(F.o); F.o.geometry.dispose(); F.o.material.dispose(); EMP.fx.splice(i, 1); } }
-}// Waffenwand (Nicolas 2026-11-18, N27: "hinter den Tisch eine Waffenwand, wo alle bisherigen Waffen hängen, mit Rechtsklick das Inventar der Wand"): Lochwand mit Rahmen,
-// die Waffen hängen seitlich (Lauf nach links). Front -z, Boden y 0, Breite 3 m. Inhalt = Behälter "waffenwand" (inventar.js invBox); was nicht mehr drin ist, verschwindet von der Wand (waffenwandSync).
-const WAFFENWAND_INHALT = [["sniper", 1], ["mg", 1], ["schrotflinte", 1], ["emp", 1], ["pistole", 1], ["greifhaken", 1], ["batarang", 6], ["rauchbombe", 4], ["munition", 64], ["gewehrmunition", 40], ["schrot", 32]];
-function buildWaffenwand() {
-  const g = new THREE.Group(), W = 3.0, H = 2.25, frame = new THREE.MeshStandardMaterial({ color: 0x1c1e22, roughness: 0.5, metalness: 0.4 });
-  const peg = canvasTex(256, 192, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.7); gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#e4e9ee"); c.fillStyle = gr; c.fillRect(0, 0, w, h); });   // hell leuchtende Tafel (Nicolas 2026-11-18, Bild Waffenkammer: "die Waffenwand soll hell sein wie hier")
-  const board = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.05), [frame, frame, frame, frame, frame, new THREE.MeshStandardMaterial({ map: peg, emissiveMap: peg, emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.6 })]); board.position.set(0, 0.25 + H / 2, 0); g.add(board);   // Seite -z = Lochwand
-  for (const [w, h, x, y] of [[W + 0.1, 0.08, 0, 0.25], [W + 0.1, 0.08, 0, 0.25 + H], [0.08, H, -W / 2, 0.25 + H / 2], [0.08, H, W / 2, 0.25 + H / 2]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), frame); f.position.set(x, y, -0.01); g.add(f); }
-  for (const x of [-W / 2 + 0.1, W / 2 - 0.1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.25, 0.3), frame); l.position.set(x, 0.125, 0.05); g.add(l); }   // Fuesse
-  const items = {}, hook = new THREE.MeshStandardMaterial({ color: 0x8a8f96, metalness: 0.8, roughness: 0.3 }), put = (id, o) => { (items[id] = items[id] || []).push(o); g.add(o); };
-  const one = id => { if (GUN_SPEC[id]) { const o = new THREE.Group(), m = gunBuild(id); m.rotation.y = -Math.PI / 2; o.add(m); return o; }
-    if (id === "batarang") { const o = new THREE.Group(), m = batNetz(); m.rotation.set(Math.PI / 2, 0, 0); o.add(m); return o; }   // Ohren oben
-    if (id === "rauchbombe" && typeof buildRauchbombe === "function") { const o = new THREE.Group(), b = buildRauchbombe(); b.scale.setScalar(2); o.add(b); return o; }   // gleiches Modell wie in der Hand (waffen.js)
-    if (id === "rauchbombe") { const o = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14), AIM_M.bombM); o.add(m); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.05, 14), hook); c.position.y = 0.1; o.add(c);
-      const lv = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.1, 0.006), hook); lv.position.set(0.03, 0.08, -0.02); lv.rotation.z = -0.35; o.add(lv); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 16), hook); ring.position.set(-0.035, 0.12, -0.02); o.add(ring);
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.091, 0.091, 0.02, 20), new THREE.MeshStandardMaterial({ color: 0xd9c23a, roughness: 0.6 })); o.add(band); return o; }   // Kugel mit Zuender, Buegel, Sicherungsring, gelbem Band
-    if (id === "greifhaken" && typeof buildGreifhaken === "function") { const o = new THREE.Group(), m = buildGreifhaken(); m.rotation.y = -Math.PI / 2; o.add(m); return o; }   // 3D-Modell (waffen.js, N44)
-    const it = INV_ITEMS[id]; if (!it) return null;   // Munition: Schachtel mit Aufschrift
-    const [bg, t1, t2] = id === "schrot" ? ["#8a1e22", "12 GA", "SCHROT"] : id === "gewehrmunition" ? ["#4f5226", "7.62", "GEWEHR"] : ["#22324f", "9 MM", "PISTOLE"];
-    const lab = canvasTex(128, 80, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = "#f1e6c8"; c.fillRect(6, 6, w - 12, 4); c.fillRect(6, h - 10, w - 12, 4); c.font = "bold 30px Arial"; c.textAlign = "center"; c.fillText(t1, w / 2, 44); c.font = "bold 14px Arial"; c.fillText(t2, w / 2, 62); }), mb = new THREE.MeshStandardMaterial({ color: new THREE.Color(bg), roughness: 0.7 });
-    return new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.08), [mb, mb, mb, mb, mb, new THREE.MeshStandardMaterial({ map: lab, roughness: 0.7 })]); };
-  // Reihen von oben: lange Waffen, mittlere, kurze Dinge mit Ablage; je Reihe gleichmaessig verteilt nach Breite
-  const rows = [[["sniper"], ["mg"]], [["schrotflinte"], ["emp"]], [["pistole"], ["greifhaken"], ["batarang", 3], ["rauchbombe", 2]], [["munition"], ["gewehrmunition"], ["schrot"]]], ys = [2.15, 1.65, 1.1, 0.55];
-  rows.forEach((row, r) => { const objs = []; for (const [id, n = 1] of row) for (let k = 0; k < n; k++) { const o = one(id); if (o) objs.push([id, o]); }
-    const ws = objs.map(([, o]) => { const b = new THREE.Box3().setFromObject(o); return Math.max(0.12, b.max.x - b.min.x); }), gap = (W - 0.3 - ws.reduce((a, b) => a + b, 0)) / Math.max(1, objs.length - 1);
-    const gp = Math.min(gap, 0.45), tot = ws.reduce((a, b) => a + b, 0) + gp * (objs.length - 1); let x = -tot / 2; objs.forEach(([id, o], i) => { const b = new THREE.Box3().setFromObject(o); o.position.set(x - b.min.x, ys[r] - (b.max.y + b.min.y) / 2, -0.03 - b.max.z); put(id, o); x += ws[i] + gp; });   // Reihe mittig
-    if (r === 3) { const sh = new THREE.Mesh(new THREE.BoxGeometry(W - 0.2, 0.03, 0.2), frame); sh.position.set(0, ys[r] - 0.07, -0.12); g.add(sh); } });   // Ablage fuer die Munition
-  g.userData.items = items; g.name = "Waffenwand"; g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g;
 }
+// Waffenwand (Nicolas 2026-11-18, N27: "hinter den Tisch eine Waffenwand, wo alle bisherigen Waffen hängen, mit Rechtsklick das Inventar der Wand"): Lochwand mit Rahmen,
+// die Waffen hängen seitlich (Lauf nach links). Front -z, Boden y 0, Breite 3 m. Inhalt = Behälter "waffenwand" (inventar.js invBox); was nicht mehr drin ist, verschwindet von der Wand (waffenwandSync). Modell: buildWaffenwand in waffenmodelle.js.
+const WAFFENWAND_INHALT = [["sniper", 1], ["mg", 1], ["schrotflinte", 1], ["emp", 1], ["pistole", 1], ["greifhaken", 1], ["batarang", 6], ["rauchbombe", 4], ["munition", 64], ["gewehrmunition", 40], ["schrot", 32]];
 function waffenwandSync(wall, B) { for (const id in wall.userData.items) { const n = invBoxCount(B, id); wall.userData.items[id].forEach((o, k) => o.visible = k < n); } }   // so viele Stueck sichtbar wie im Behaelter (hoechstens die gebauten)

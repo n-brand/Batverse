@@ -17,7 +17,9 @@ function vsPump() { const J = VS.queue.shift(); if (!J) return; let url = "x";
       const box = vsBox(o), c = box.getCenter(new THREE.Vector3()), s = box.getBoundingSphere(new THREE.Sphere()), r = s.radius || 1;
       const dir = new THREE.Vector3(...(VS_DIR[J.ansicht] || VS_DIR.schraeg)).normalize(), fh = VS.cam.fov * Math.PI / 360, fw = Math.atan(Math.tan(fh) * VS.cam.aspect), dist = r / Math.sin(Math.min(fh, fw)) * 0.92;
       VS.cam.position.copy(c).addScaledVector(dir, dist); VS.cam.near = Math.max(0.01, dist - r * 2); VS.cam.far = dist + r * 3; VS.cam.updateProjectionMatrix(); VS.cam.lookAt(c);
-      VS.R.setClearColor(0x000000, 0); VS.R.render(VS.sc, VS.cam); url = VS.R.domElement.toDataURL("image/png");
+      // Spiegelung (modellbau.js): die Umgebung gehoert zum Hauptrenderer, hier fuer das Bild gegen die eigene tauschen
+      const env = []; if (typeof mbUmgebung === "function") o.traverse(q => { for (const m of [].concat(q.material || [])) if (m.envMap && !env.some(e => e[0] === m)) env.push([m, m.envMap]); }); for (const [m] of env) m.envMap = mbUmgebung(VS.R, m.userData.envArt);
+      VS.R.setClearColor(0x000000, 0); VS.R.render(VS.sc, VS.cam); url = VS.R.domElement.toDataURL("image/png"); for (const [m, e] of env) m.envMap = e;
       VS.sc.remove(o); o.traverse(q => { if (q.geometry) q.geometry.dispose(); }); } }
   catch (e) { console.warn("Vorschau", J.key, e); }
   VS.cache.set(J.key, url); VS.jobs.delete(J.key);

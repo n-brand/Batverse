@@ -1,6 +1,6 @@
 // Batverse – Panzer 2 (Nicolas 2026-12-24: "vom Panzer auch eine 2te Variante"): moderner Kampfpanzer mit Keilpanzerung am Turm, laufenden Ketten,
 // schwerer Schuerze, Zieloptik, Rundblickgeraet, Luefterdeck und Dreifarben-Tarnung; ohne Hoheitszeichen. Der bisherige Panzer (modelle.js) bleibt unveraendert.
-// Teil der Seite Batverse (klassisches Skript nach modellbau.js und spectre2.js). Gleicher Vertrag wie buildTank: { g, wheels, turret, gun, gunMin }.
+// Teil der Seite Batverse (klassisches Skript nach modellbau.js und modelle.js). Gleicher Vertrag wie buildTank: { g, wheels, turret, gun, gunMin }.
 // Masse wie ein Kampfpanzer der Leopard-2-Klasse: Wanne 7,7 m, mit Rohr 10,6 m, Breite 3,75 m, Turmdach 2,4 m, je Seite 7 Laufrollen (r 0,35).
 "use strict";
 
@@ -15,7 +15,7 @@ function pz2Lauf(K, durchhang) {
   return { L, an: s => { s = ((s % L) + L) % L; let a = 0, b = P.length; while (b - a > 1) { const m = (a + b) >> 1; if (S[m] <= s) a = m; else b = m; } const p = P[a], q = P[(a + 1) % P.length], u = (s - S[a]) / (S[a + 1] - S[a] || 1); return [lerp(p[0], q[0], u), lerp(p[1], q[1], u), Math.atan2(q[1] - p[1], q[0] - p[0])]; } };
 }
 function buildPanzer2(col = 0x4d5a36) {
-  const g = new THREE.Group(), env = sp2Env(), H = mbSammler(), Q = mbQuader;
+  const g = new THREE.Group(), env = mbUmgebung(), H = mbSammler(), Q = mbQuader;
   const c0 = new THREE.Color(col), braun = c0.clone().lerp(new THREE.Color(0x5b4027), 0.78).getHex(), schw = 0x292b26;
   const lack = new THREE.MeshStandardMaterial({ map: mbTarnung(col, [[braun, 0.545, 3], [schw, 0.625, 3]], 23), vertexColors: true, roughness: 0.8, metalness: 0.1 }), lackT = lack.clone(); lack.userData.tarn = { k: 4.6 }; lackT.userData.tarn = { k: 4.6, y0: 1.47 };   // Turm: gleiches Muster, eigene Hoehe fuer den Staub
   const glatt = M(col, { roughness: 0.75, metalness: 0.15 }), stahl = M(0x73787d, { metalness: 0.8, roughness: 0.42, envMap: env, envMapIntensity: 0.55 }), dunkel = M(0x191b19, { roughness: 0.88 }), gummi = M(0x141414, { roughness: 0.95 });

@@ -19,6 +19,7 @@ const AIM_M = (() => {
   // Spitzen spitz und sauber (Nicolas 2026-11-17: "die Kanten an den Spitzen aussen sind nicht clean", "Spitzen sollen spitz sein", Bild: Oberkante und Fasenlinie parallel, Spitze schraeg nach oben):
   // eigene Fase statt ExtrudeGeometry-bevel (der kappt die Gehrung an spitzen Ecken -> Zacken). Innenlinie der Fase mit voller Gehrung, darum laeuft die Fase genau in die Spitze.
   // Haken und Unterkante als weiche Kurve (SplineCurve). Gruppe 0 = Flaechen oben/unten, Gruppe 1 = Fase und Rand.
+  // Oberflaeche (Nicolas 2026-12-24 "Tisch mit ... Batarang ... ueberarbeiten"): Umriss und Fase wie bisher, die Flaechen innen durch eine feine Rille abgesetzt (Gruppe 2), Metall gebuerstet und spiegelnd.
   const S = 0.17, P = (() => { const B = BATARANG_PTS, it = B.findIndex(p => p[0] >= 1), ic = B.findIndex((p, i) => i > it && p[1] >= 0.35), V = (x, y) => new THREE.Vector2(x, y);
     const hook = new THREE.SplineCurve(B.slice(it, ic + 1).map(([x, y]) => V(x, y))).getPoints(28), low = new THREE.SplineCurve(B.slice(ic).map(([x, y]) => V(x, y))).getPoints(30);
     return [...B.slice(0, it), ...hook.map(v => [v.x, v.y]), ...low.slice(1).map(v => [v.x, v.y])]; })();
@@ -28,25 +29,34 @@ const AIM_M = (() => {
     const segD = (q, A, Bq) => { const ex = Bq[0] - A[0], ey = Bq[1] - A[1], t = Math.max(0, Math.min(1, ((q[0] - A[0]) * ex + (q[1] - A[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(q[0] - A[0] - ex * t, q[1] - A[1] - ey * t); };
     // Innenlinie der Fase: Mittelpunkt des Kreises (Radius r <= d), der beide Nachbarkanten beruehrt und keine andere Kante schneidet. In schmalen Stellen (Spitzen) liegt sie damit
     // genau auf der Mittellinie: die Fasen beider Seiten treffen sich als Grat und laufen sauber in die Spitze.
-    const I = O.map((p, i) => { const n1 = nrm(O[(i + n - 1) % n], p), n2 = nrm(p, O[(i + 1) % n]), sx = n1[0] + n2[0], sy = n1[1] + n2[1], l = Math.hypot(sx, sy); if (l < 1e-6) return p.slice();
+    const innen = d => O.map((p, i) => { const n1 = nrm(O[(i + n - 1) % n], p), n2 = nrm(p, O[(i + 1) % n]), sx = n1[0] + n2[0], sy = n1[1] + n2[1], l = Math.hypot(sx, sy); if (l < 1e-6) return p.slice();
       const u = [-sx / l, -sy / l], c = Math.sqrt(Math.max((1 + n1[0] * n2[0] + n1[1] * n2[1]) / 2, 1e-6)), ctr = r => [p[0] + u[0] * r / c, p[1] + u[1] * r / c];
       const ok = r => { const q = ctr(r); for (let e = 0; e < n; e++) { if (e === i || (e + 1) % n === i) continue; if (segD(q, O[e], O[(e + 1) % n]) < r * 0.999) return false; } return true; };
-      let lo = 0, hi = d; if (ok(d)) lo = d; else for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; } return ctr(lo); });
-    const zB = -0.0035, z0 = -0.0005, z1 = 0.0035, zT = 0.0065, pos = [], tri = ShapeUtils_tri(I);
+      let lo = 0, hi = d; if (ok(d)) lo = d; else for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; } return ctr(lo); }), I = innen(d);
+    const zB = -0.0035, z0 = -0.0005, z1 = 0.0035, zT = 0.0065, pos = [], tief = 0.0006;
     function ShapeUtils_tri(pts) { return THREE.ShapeUtils.triangulateShape(pts.map(([x, y]) => new THREE.Vector2(x, y)), []); }
     const T = (A, Bp, C) => pos.push(...A, ...Bp, ...C);
-    for (const [i, j, k] of tri) { T([...I[i], zT], [...I[j], zT], [...I[k], zT]); T([...I[i], zB], [...I[k], zB], [...I[j], zB]); }   // oben, unten
-    const g0 = pos.length / 3;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n, oi = O[i], oj = O[j], ii = I[i], ij = I[j];
-      T([...oi, z1], [...oj, z1], [...ij, zT]); T([...oi, z1], [...ij, zT], [...ii, zT]);   // Fase oben
-      T([...oi, z0], [...oj, z0], [...oj, z1]); T([...oi, z0], [...oj, z1], [...oi, z1]);   // Rand
-      T([...oi, z0], [...ii, zB], [...ij, zB]); T([...oi, z0], [...ij, zB], [...oj, z0]); }   // Fase unten
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); g.addGroup(0, g0, 0); g.addGroup(g0, pos.length / 3 - g0, 1);
+    // Innenflaeche: Umriss ohne Kopf und Ohren, dicht abgetastet und um r nach innen versetzt; Punkte, die einer anderen Kante naeher kommen, fallen weg (gibt saubere Ecken)
+    const feld = (() => { const k = P.findIndex(p => p[1] >= 0.168), Q = [[0, P[k][1]], ...P.slice(k)].map(([x, y]) => [x * S, -y * S]), R = [...Q, ...Q.slice(1, -1).reverse().map(([x, y]) => [-x, y])], D = []; let fl = 0; R.forEach((p, i) => { const q = R[(i + 1) % R.length]; fl += p[0] * q[1] - q[0] * p[1]; }); if (fl < 0) R.reverse();
+      R.forEach((p, i) => { const q = R[(i + 1) % R.length], m = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.0016)); for (let j = 0; j < m; j++) D.push([p[0] + (q[0] - p[0]) * j / m, p[1] + (q[1] - p[1]) * j / m]); }); const N = D.length;
+      return r => D.map((p, i) => { const n1 = nrm(D[(i + N - 1) % N], p), n2 = nrm(p, D[(i + 1) % N]), sx = n1[0] + n2[0], sy = n1[1] + n2[1], l = Math.hypot(sx, sy), c = Math.sqrt(Math.max((1 + n1[0] * n2[0] + n1[1] * n2[1]) / 2, 1e-6)), q = [p[0] - sx / l * r / c, p[1] - sy / l * r / c]; for (let e = 0; e < N; e++) if (segD(q, D[e], D[(e + 1) % N]) < r * 0.995) return null; return q; }).filter(Boolean); })();
+    const J = feld(0.0092), L = feld(0.0102), V2 = A => A.map(([x, y]) => new THREE.Vector2(x, y)), IJ = [...I, ...J], ring = THREE.ShapeUtils.triangulateShape(V2(I), [V2(J).reverse()]), rj = i => i < n ? IJ[i] : J[J.length - 1 - (i - n)];
+    const nor = [], flach = (z, s, pts, tri) => { for (const [a, b, c] of tri) { const A = pts(a), B = pts(b), C = pts(c), um = ((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])) * s < 0; T([...A, z], [...(um ? C : B), z], [...(um ? B : C), z]); nor.push(0, 0, s, 0, 0, s, 0, 0, s); } };
+    const triL = ShapeUtils_tri(L), triI = ShapeUtils_tri(I); for (const [z, s] of [[zT, 1], [zB, -1]]) { flach(z, s, rj, ring); flach(z - s * tief, s, i => L[i], triL); }
+    const g0 = pos.length / 3, kn = O.map((p, i) => nrm(p, O[(i + 1) % n])), an = (i, k) => { const a = kn[(i + n - 1) % n], b = kn[i]; if (a[0] * b[0] + a[1] * b[1] < 0.88) return kn[k]; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y); return [x / l, y / l]; };   // Normale am Punkt i fuer die Kante k (an Knicken je Kante, sonst weich)
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, oi = O[i], oj = O[j], ii = I[i], ij = I[j], ni = an(i, i), nj = an(j, i), F = (A, B, C, D, a, b) => { T(A, B, C); T(A, C, D); for (const q of [ni, nj, nj, ni, nj, ni]) nor.push(q[0] * a, q[1] * a, b); };
+      F([...oi, z1], [...oj, z1], [...ij, zT], [...ii, zT], 0.555, 0.832);   // Fase oben
+      F([...oi, z0], [...oj, z0], [...oj, z1], [...oi, z1], 1, 0);   // Rand
+      F([...oj, z0], [...oi, z0], [...ii, zB], [...ij, zB], 0.555, -0.832); }   // Fase unten
+    const g1 = pos.length / 3; for (const [z, s] of [[zT, 1], [zB, -1]]) flach(z - s * (tief + 0.0002), s, i => I[i], triI);   // dunkler Grund der Rille
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.addGroup(0, g0, 0); g.addGroup(g0, g1 - g0, 1); g.addGroup(g1, pos.length / 3 - g1, 2);
+    { const U = new Float32Array(pos.length / 3 * 2); for (let i = 0; i < U.length / 2; i++) { U[i * 2] = pos[i * 3] / 0.16; U[i * 2 + 1] = pos[i * 3 + 1] / 0.09; } g.setAttribute("uv", new THREE.BufferAttribute(U, 2)); }
     g.rotateX(-Math.PI / 2); return g; })();
   const smokeT = canvasTex(64, 64, (c, w) => { const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, "rgba(200,200,205,0.9)"); g.addColorStop(0.6, "rgba(170,172,178,0.45)"); g.addColorStop(1, "rgba(150,150,155,0)"); c.fillStyle = g; c.fillRect(0, 0, w, w); });
   const rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x222222 })); rope.visible = false; rope.frustumCulled = false; scene.add(rope);
-  return { bat, batM: [new THREE.MeshStandardMaterial({ color: 0xbdb4a2, metalness: 0.85, roughness: 0.34 }), new THREE.MeshStandardMaterial({ color: 0xe6e0d2, metalness: 0.9, roughness: 0.2 })], bomb: new THREE.SphereGeometry(0.09, 10, 8), bombM: new THREE.MeshStandardMaterial({ color: 0x4a4e55, roughness: 0.6 }), smokeT, rope };
+  return { bat, batM: [mbMat(0xc9bda2, { metalness: 0.85, roughness: 0.6, roughnessMap: mbTex("buerste", 1, 1), bumpMap: mbTex("buerste", 1, 1), bumpScale: 0.1 }, 1.1), mbMat(0xefe7d4, { metalness: 0.9, roughness: 0.17 }, 1.25), mbMat(0x3b342a, { metalness: 0.6, roughness: 0.5 }, 0.4)], bomb: new THREE.SphereGeometry(0.09, 10, 8), bombM: new THREE.MeshStandardMaterial({ color: 0x4a4e55, roughness: 0.6 }), smokeT, rope };
 })();
+const batNetz = () => { const m = new THREE.Mesh(AIM_M.bat, AIM_M.batM); m.onBeforeRender = mbLicht; return m; };   // Batarang als Netz (Spiegelung nachts gedimmt)
 // Blickstrahl aus der Bildmitte: erster Treffer bis max m -> { p, hit } oder null
 function aimHit(max) { AIM_ray.setFromCamera({ x: 0, y: 0 }, camera); const o = AIM_ray.ray.origin, d = AIM_ray.ray.direction, a = o.clone().addScaledVector(d, 0.6), b = new THREE.Vector3();
   for (let s = 0.6; s < max; s += 3) { b.copy(o).addScaledVector(d, Math.min(max, s + 3)); const h = shotSeg(a, b, null, 0.25); if (h) return h; a.copy(b); } return null; }
@@ -55,7 +65,7 @@ function weaponUse() {
   if (!id || !onFoot() || AIM.cd > 0 || AIM.grap) return;
   AIM_ray.setFromCamera({ x: 0, y: 0 }, camera); const d = AIM_ray.ray.direction.clone(), o = camera.position.clone().addScaledVector(d, 0.5); o.y -= 0.15;
   if (id === "batarang" || id === "rauchbombe" || id === "granate") {
-    if (!invTake(id, 1)) return; AIM.cd = 0.35; const bat = id === "batarang", m = id === "granate" ? buildGranate() : new THREE.Mesh(bat ? AIM_M.bat : AIM_M.bomb, bat ? AIM_M.batM : AIM_M.bombM);
+    if (!invTake(id, 1)) return; AIM.cd = 0.35; const bat = id === "batarang", m = id === "granate" ? buildGranate() : bat ? batNetz() : new THREE.Mesh(AIM_M.bomb, AIM_M.bombM);
     m.position.copy(o); if (bat) m.position.addScaledVector(new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)), 0.25);   // aus der rechten Hand
     m.userData.dynamic = true; scene.add(m); const v = d.clone().multiplyScalar(bat ? 30 : 17); if (!bat) v.y += 3.5;
     // Batarang als Bumerang: fliegt hinaus (beim Zielen gerade bis zum Zielpunkt, sonst im Linksbogen ca. 22 m), kehrt dann in die Hand zurueck
@@ -251,7 +261,7 @@ function buildBatarangEtui() {
   const lid = new THREE.Group(); lid.position.set(0, H, D / 2); lid.rotation.x = 1.75; g.add(lid);   // Deckel hinten, aufgeklappt
   { const l = new THREE.Mesh(new THREE.BoxGeometry(W, 0.03, D), velvet); l.position.set(0, 0.015, -D / 2); lid.add(l); const p = new THREE.Mesh(new THREE.BoxGeometry(W - 0.03, 0.006, D - 0.03), foam); p.position.set(0, -0.002, -D / 2); lid.add(p); }
   AIM_M.bat.computeBoundingBox(); const bc = (AIM_M.bat.boundingBox.min.z + AIM_M.bat.boundingBox.max.z) / 2 * 1.05;   // Mitte der Form (Drehpunkt liegt am Kopf), damit die Batarangs im Etui zentriert liegen
-  for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(AIM_M.bat, AIM_M.batM); b.scale.setScalar(1.05); b.position.set(0, H + 0.002, -0.1 + k * 0.1 + bc); b.rotation.y = Math.PI; b.castShadow = true; g.add(b);   // Spitze nach vorne zum Betrachter, Ohren zum Deckel (Nicolas 2026-11-17: "sie sollen zu mir zeigen")
+  for (let k = 0; k < 3; k++) { const b = batNetz(); b.scale.setScalar(1.05); b.position.set(0, H + 0.002, -0.1 + k * 0.1 + bc); b.rotation.y = Math.PI; b.castShadow = true; g.add(b);   // Spitze nach vorne zum Betrachter, Ohren zum Deckel (Nicolas 2026-11-17: "sie sollen zu mir zeigen")
     const cut = new THREE.Mesh(AIM_M.bat, new THREE.MeshBasicMaterial({ color: 0x030304 })); cut.scale.set(1.12, 0.3, 1.25); cut.position.set(0, H + 0.0035, -0.1 + k * 0.1 + bc * 1.25 / 1.05); cut.rotation.y = Math.PI; g.add(cut); }   // Ausschnitt in der Einlage
   g.name = "Batarang-Etui"; return g;
 }// Batarang in der Hand als 3D-Modell rechts unten (Nicolas 2026-11-17: "3D soll auch in der Hand gezeigt werden, rechts"), eigene Szene wie Jetons und Schusswaffen
@@ -259,7 +269,7 @@ function batHandRender() {
   const id = typeof invHeld === "function" ? invHeld() : null, foot = typeof onFoot === "function" ? onFoot() : true;
   if (id !== "batarang" || !foot || (typeof dpAn === "function" && dpAn()) || (typeof invIsOpen === "function" && invIsOpen()) || (AIM.cd > 0.05)) return;
   let H = AIM.hand; if (!H) { const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x404040, 1.3)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(1, 2, 1.5); sc.add(sun);
-    const g = new THREE.Group(), m = new THREE.Mesh(AIM_M.bat, AIM_M.batM.map(q => { const c = q.clone(); c.metalness = 0.45; return c; })); m.rotation.set(1.2, 0, -0.35); g.add(m); const pl = new THREE.PointLight(0xffffff, 3, 0, 0); pl.position.set(-0.15, 0.25, 0.35); g.add(pl); sc.add(g); H = AIM.hand = { sc, g }; }   // schraeg in der Hand, Flaeche zum Betrachter; Licht faehrt mit der Kamera (sonst je nach Blickrichtung dunkel)
+    const g = new THREE.Group(), m = batNetz(); m.rotation.set(1.2, 0, -0.35); g.add(m); const pl = new THREE.PointLight(0xffffff, 3, 0, 0); pl.position.set(-0.15, 0.25, 0.35); g.add(pl); sc.add(g); H = AIM.hand = { sc, g }; }   // schraeg in der Hand, Flaeche zum Betrachter; Licht faehrt mit der Kamera (sonst je nach Blickrichtung dunkel)
   H.g.position.copy(camera.position); H.g.quaternion.copy(camera.quaternion); H.g.scale.setScalar(1.05); { const zz = 0.45, th = Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2); H.g.translateX(0.64 * th * camera.aspect * zz); H.g.translateY(-0.3 * th * zz); H.g.translateZ(-zz); }   // ganz rechts nach Bildschirmanteil wie das 2D-Handbild (Nicolas 2026-11-17: "Jetons und Batarang sollen auch ganz rechts sein")
   const ac = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth(); renderer.render(H.sc, camera); renderer.autoClear = ac;
 }

@@ -1,9 +1,59 @@
-// Batverse – Bausatz fuer fein modellierte Fahrzeuge (Panzer 2, Kampfjet 2): Teile sammeln und je Material zu einem Netz zusammenfassen,
-// Quader mit Fase, konvexe Koerper, Profile, Drehteile, Staebe und Rohre, Tarnmuster (Nicolas 2026-12-24)
-// Teil der Seite Batverse (klassisches Skript nach modelle.js, Reihenfolge in spiel.html und werkstatt/index.html; gemeinsame Namen ueber den globalen Bereich)
+// Batverse – Bausatz fuer fein modellierte Fahrzeuge und Gegenstaende (Spectre 2, Panzer 2, Kampfjet 2, Tisch-Gegenstaende, Waffen): glatte Kurven, Spiegelung,
+// Teile sammeln und je Material zu einem Netz zusammenfassen, Quader mit Fase, konvexe Koerper, Profile, Drehteile, Staebe und Rohre, Tarnmuster (Nicolas 2026-12-24)
+// Teil der Seite Batverse (klassisches Skript nach kern/basis.js, Reihenfolge in spiel.html und werkstatt/index.html; gemeinsame Namen ueber den globalen Bereich)
 // Koordinaten wie ueberall: x rechts, y hoch, vorne = -z (f = vorne, z = -f).
 "use strict";
 
+// ---- Kurven ----
+// Kubischer B-Spline mit festen Enden (n Punkte, Parameter u 0 .. n - 3): schreibt die 4 Gewichte nach N, Rueckgabe = erster beteiligter Punkt.
+// Flaechen daraus sind kruemmungsstetig (keine Kanten in den Spiegelungen).
+function mbBasis(u, n, N) {
+  const k = Math.max(0, Math.min(n - 4, Math.floor(u))), e = n - 3; N[0] = 1;
+  for (let j = 1; j <= 3; j++) { let sv = 0;
+    for (let r = 0; r < j; r++) { const R = Math.min(e, k + r + 1) - u, L = u - Math.max(0, k + 1 - j + r), t = N[r] / (R + L); N[r] = sv + R * t; sv = L * t; }
+    N[j] = sv; }
+  return k;
+}
+// Natuerlicher kubischer Spline durch Stuetzpunkte [[x, y] ...] (x steigend oder fallend)
+function mbKurve(T) {
+  const P = T.slice().sort((a, b) => a[0] - b[0]), n = P.length, h = [], a = [], c = new Array(n).fill(0), l = [1], mu = [0], z = [0], b = [], d = [];
+  for (let i = 0; i < n - 1; i++) h[i] = P[i + 1][0] - P[i][0];
+  for (let i = 1; i < n - 1; i++) { a[i] = 3 * ((P[i + 1][1] - P[i][1]) / h[i] - (P[i][1] - P[i - 1][1]) / h[i - 1]); l[i] = 2 * (P[i + 1][0] - P[i - 1][0]) - h[i - 1] * mu[i - 1]; mu[i] = h[i] / l[i]; z[i] = (a[i] - h[i - 1] * z[i - 1]) / l[i]; }
+  for (let i = n - 2; i >= 0; i--) { c[i] = (z[i] || 0) - (mu[i] || 0) * c[i + 1]; b[i] = (P[i + 1][1] - P[i][1]) / h[i] - h[i] * (c[i + 1] + 2 * c[i]) / 3; d[i] = (c[i + 1] - c[i]) / (3 * h[i]); }
+  return x => { let i = 0; while (i < n - 2 && x > P[i + 1][0]) i++; const t = Math.max(P[0][0], Math.min(P[n - 1][0], x)) - P[i][0]; return P[i][1] + t * (b[i] + t * (c[i] + t * d[i])); };
+}
+// Nullstelle einer monotonen Funktion durch Halbieren
+const mbNull = (fn, a, b, k = 20) => { const sa = Math.sign(fn(a)) || 1; for (let i = 0; i < k; i++) { const m = (a + b) / 2; if (Math.sign(fn(m)) === sa) a = m; else b = m; } return (a + b) / 2; };
+const mbLin = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
+
+// ---- Spiegelung ----
+// Kleine gemalte Umgebung (Himmel, Wolken, Waldrand, Kies) fuer Lack, Chrom und Glas; nachts gedimmt (mbLicht). Das Spiel hat sonst keine Umgebungsspiegelung,
+// ohne sie wirkt Metall stumpf. Je Renderer einmal gebaut (die Vorschaubilder in ui/vorschau.js haben einen eigenen).
+// art "aussen" (Fahrzeuge) oder "studio" (Gegenstaende, Waffen: neutrales Licht von oben mit hellen Flaechen, faerbt das Metall nicht blau)
+const MB_ENV = new Map();
+function mbUmgebung(R = renderer, art = "aussen") {
+  if (!MB_ENV.has(R)) MB_ENV.set(R, {}); const E = MB_ENV.get(R); if (E[art]) return E[art];
+  const W = 512, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), r = rng(77);
+  if (art === "studio") { const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, "#d9d8d4"); v.addColorStop(0.3, "#9a9b9c"); v.addColorStop(0.5, "#5d5f61"); v.addColorStop(0.56, "#4a4947"); v.addColorStop(1, "#262524"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    g.filter = "blur(4px)"; for (const [x, y, w, h, a] of [[40, 34, 96, 46, 1], [196, 26, 60, 60, 0.95], [318, 38, 110, 40, 1], [462, 30, 40, 64, 0.9], [120, 96, 36, 22, 0.7], [270, 100, 44, 16, 0.6], [410, 98, 30, 22, 0.7]]) { g.fillStyle = `rgba(255,253,248,${a})`; g.fillRect(x, y, w, h); } g.filter = "none"; }
+  else {
+  let v = g.createLinearGradient(0, 0, 0, H / 2); v.addColorStop(0, "#2f67a8"); v.addColorStop(0.5, "#79b0df"); v.addColorStop(0.86, "#d9e9f6"); v.addColorStop(1, "#fbf6ea"); g.fillStyle = v; g.fillRect(0, 0, W, H / 2 + 1);
+  g.filter = "blur(5px)"; for (let i = 0; i < 22; i++) { g.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.5})`; g.beginPath(); g.ellipse(r() * W, 30 + r() * 65, 20 + r() * 55, 3 + r() * 8, 0, 0, 7); g.fill(); } g.filter = "none";
+  v = g.createLinearGradient(0, H / 2, 0, H); v.addColorStop(0, "#2a3823"); v.addColorStop(0.12, "#4a5a36"); v.addColorStop(0.4, "#8b8268"); v.addColorStop(1, "#6b6350"); g.fillStyle = v; g.fillRect(0, H / 2, W, H / 2);
+  g.filter = "blur(2px)"; g.fillStyle = "#24351f"; g.beginPath(); g.moveTo(0, H / 2 + 3); for (let x = 0; x <= W; x += 4) g.lineTo(x, H / 2 - 5 - 2.5 * Math.sin(x * 0.0491) - 1.5 * Math.sin(x * 0.1473 + 1)); g.lineTo(W, H / 2 + 3); g.fill(); g.filter = "none";   // Waldrand, weich (Zacken saehe man im Lack)
+  }
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  const pm = new THREE.PMREMGenerator(R), env = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); E[art] = env;
+  return env;
+}
+// Tag/Nacht: haengt als onBeforeRender an jedem Netz mit Spiegelung oder Leuchten (Werkstatt hat kein night/under: dann Tag)
+function mbLicht(R, S, K, geo, mat) {
+  const m = mat || this.material, u = m.userData, n = typeof night === "number" ? night : 0, un = typeof under === "number" ? under : 0;
+  if (u.env0) m.envMapIntensity = u.env0 * (1 - (u.ab ?? 0.88) * n) * (1 - 0.6 * un);   // u.ab = Absenkung bei Nacht
+  if (u.em) m.emissiveIntensity = u.em[0] + (u.em[1] - u.em[0]) * Math.max(n, un * 0.8);
+}
+
+// ---- Teile ----
 const mbE = new THREE.Euler(), mbQ = new THREE.Quaternion(), mbM = new THREE.Matrix4(), mbP = new THREE.Vector3(), mbS = new THREE.Vector3(1, 1, 1), mbY = new THREE.Vector3(0, 1, 0);
 // Sammler: put(material, geometrie, x, y, z, rx, ry, rz) legt ein Teil ab, fertig(gruppe) macht je Material ein Netz.
 // material.userData.tarn = { k, y0 }: Tarnmuster ueber alle Teile gelegt (k = Kachel in m, Flaechen je nach Richtung) und unten Staub (y0 = Hoehe der Gruppe ueber dem Boden)
@@ -22,7 +72,7 @@ function mbSammler() {
     T.get(m).push(o); };
   const fertig = (par, schatten = () => true) => { const out = [];
     for (const [m, L] of T) { const geo = mergeGeometries(L, false); if (m.userData.tarn) mbTarnUV(geo, m.userData.tarn); const o = new THREE.Mesh(geo, m); o.castShadow = !m.transparent && schatten(m); o.receiveShadow = !m.transparent && !m.isMeshBasicMaterial;
-      if (m.userData.env0 || m.userData.em) o.onBeforeRender = sp2Licht; par.add(o); out.push(o); }
+      if (m.userData.env0 || m.userData.em) o.onBeforeRender = mbLicht; par.add(o); out.push(o); }
     T.clear(); return out; };
   return { put, beide, fertig };
 }
@@ -54,8 +104,8 @@ function mbQuader(w, h, d, b = 0.012) {
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) F.push([p(0, x, y, z), p(1, y, z, x), p(2, z, x, y)]);
   g = mbVielflach(F, [0, 0, 0]); MB_Q.set(key, g); return g;
 }
-// Profil in (vorne, hoch) quer ueber x0 .. x1, mit Fase
-function mbPrisma(pts, x0, x1, b = 0.012) { const sh = new THREE.Shape(); pts.forEach(([f, y], i) => i ? sh.lineTo(f, y) : sh.moveTo(f, y));
+// Profil in (vorne, hoch) quer ueber x0 .. x1, mit Fase und Durchbruechen
+function mbPrisma(pts, x0, x1, b = 0.012, loecher = []) { const sh = new THREE.Shape(); pts.forEach(([f, y], i) => i ? sh.lineTo(f, y) : sh.moveTo(f, y)); for (const L of loecher) { const q = new THREE.Path(); L.forEach(([f, y], i) => i ? q.lineTo(f, y) : q.moveTo(f, y)); sh.holes.push(q); }
   return new THREE.ExtrudeGeometry(sh, { depth: x1 - x0 - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 1 }).translate(0, 0, x0 + b).rotateY(Math.PI / 2); }
 // Platte in (x, vorne) zwischen y0 und y1, mit Fase
 function mbPlatte(pts, y0, y1, b = 0.01) { const sh = new THREE.Shape(); pts.forEach(([x, f], i) => i ? sh.lineTo(x, f) : sh.moveTo(x, f));
@@ -79,3 +129,31 @@ function mbGitter(ni, nj, fn, um = false) { const P = [], U = [], I = [], w = nj
   for (let i = 0; i <= ni; i++) for (let j = 0; j <= nj; j++) { const p = fn(i, j); P.push(p[0], p[1], p[2]); U.push(p[3] ?? i / ni, p[4] ?? j / nj); }
   for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) { const a = i * w + j, b = a + w; um ? I.push(a, b + 1, a + 1, a, b, b + 1) : I.push(a, a + 1, b + 1, a, b + 1, b); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; }
+// Material fuer Gegenstaende mit Spiegelung (env = Staerke, 0 = ohne; Umgebung "studio"), nachts gedimmt
+function mbMat(color, o = {}, env = 0, art = "studio") { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0, ...(env ? { envMap: mbUmgebung(renderer, art), envMapIntensity: env } : {}), ...o }); if (env) { m.userData.env0 = env; m.userData.envArt = art; } return m; }
+// Vorlage: ein Gegenstand wird je Schluessel nur einmal gebaut, danach geklont (Geometrien und Materialien gemeinsam, nichts waechst beim Wechseln in der Hand)
+const MB_VORLAGE = new Map();
+function mbVorlage(key, bau) { let v = MB_VORLAGE.get(key); if (!v) MB_VORLAGE.set(key, v = bau()); const g = v.clone(true); g.traverse(o => { if (o.isMesh && [].concat(o.material).some(m => m.userData.env0 || m.userData.em)) o.onBeforeRender = mbLicht; }); return g; }
+// Rechteck mit runden Ecken als Form (w x d, Radius r), wahlweise mit Loch; Rahmen und Schalen daraus: mbRahmen(aussen, innen, hoehe) steht auf y 0
+function mbRundeck(w, d, r, S = new THREE.Shape()) { const x = w / 2, y = d / 2; S.moveTo(-x + r, -y); S.lineTo(x - r, -y); S.absarc(x - r, -y + r, r, -Math.PI / 2, 0); S.lineTo(x, y - r); S.absarc(x - r, y - r, r, 0, Math.PI / 2); S.lineTo(-x + r, y); S.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); S.lineTo(-x, -y + r); S.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return S; }
+function mbRahmen([w, d, r], innen, h, b = 0, seg = 6) { const S = mbRundeck(w, d, r); if (innen) S.holes.push(mbRundeck(...innen, new THREE.Path())); return new THREE.ExtrudeGeometry(S, { depth: h - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: seg }).rotateX(-Math.PI / 2).translate(0, b, 0); }
+// Feine Oberflaechen als Relief (Graustufen): "leder" genarbt, "stoff" gewebt, "buerste" gebuerstetes Metall; je einmal gezeichnet
+const MB_TEX = new Map();
+function mbTex(art, rx = 1, ry = 1) { const key = art + rx + "x" + ry; if (MB_TEX.has(key)) return MB_TEX.get(key); const r = rng(art.length * 97 + 13);
+  const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = "#808080"; c.fillRect(0, 0, w, h);
+    if (art === "leder") for (let i = 0; i < 2600; i++) { const v = 90 + r() * 110; c.fillStyle = `rgba(${v},${v},${v},.5)`; c.beginPath(); c.ellipse(r() * w, r() * h, 1.5 + r() * 3.2, 1.2 + r() * 2.2, r() * 3, 0, 7); c.fill(); }
+    else if (art === "stoff") { for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) { const k = ((x + y) / 4) % 2; c.fillStyle = k ? "#a8a8a8" : "#5c5c5c"; c.fillRect(x, y, 4, 4); c.fillStyle = "rgba(255,255,255,.18)"; c.fillRect(x, y, k ? 4 : 1, k ? 1 : 4); } c.fillStyle = "rgba(230,230,230,.35)"; for (let k = 0; k < w; k += 32) { c.fillRect(k, 0, 2, h); c.fillRect(0, k, w, 2); } }
+    else for (let i = 0; i < 900; i++) { const v = 70 + r() * 140; c.fillStyle = `rgba(${v},${v},${v},.28)`; c.fillRect(r() * w - 60, r() * h, 60 + r() * 200, 0.6 + r()); } }, rx, ry); t.colorSpace = THREE.NoColorSpace; MB_TEX.set(key, t); return t; }
+// Nahtloses weiches Rauschen mit Rasterweite Rx x Ry: fn(u, v) fuer u, v in 0 .. 1 -> 0 .. 1
+function mbRauschen(Rx, Ry, r) { const V = Float32Array.from({ length: Rx * Ry }, () => r()), w = t => t * t * (3 - 2 * t), q = (i, j) => V[((j % Ry + Ry) % Ry) * Rx + (i % Rx + Rx) % Rx]; return (u, v) => { const X = u * Rx, Y = v * Ry, i = Math.floor(X), j = Math.floor(Y), a = w(X - i), b = w(Y - j); return lerp(lerp(q(i, j), q(i + 1, j), a), lerp(q(i, j + 1), q(i + 1, j + 1), a), b); }; }
+// Holzmaserung (Farbe, laengs = u): Jahrringe als verzogene Baender, feine Fasern, dunkle Poren. hell/dunkel = Farben, ringe = Baender je Kachel
+function mbHolz(hell, dunkel, rx = 1, ry = 1, ringe = 9, seed = 5) { const key = ["holz", hell, dunkel, rx, ry, ringe, seed].join(); if (MB_TEX.has(key)) return MB_TEX.get(key);
+  const N = 512, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), img = g.createImageData(N, N), D = img.data, r = rng(seed), A = mbRauschen(2, 5, r), B = mbRauschen(5, 13, r), F = mbRauschen(10, 256, r), G = mbRauschen(28, 512, r), P = mbRauschen(40, 200, r), H = [16, 8, 0].map(k => hell >> k & 255), K = [16, 8, 0].map(k => dunkel >> k & 255);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N, t = (v * ringe + A(u, v) * 3.2 + B(u, v) * 0.7) % 1, ring = t < 0.8 ? t / 0.8 : (1 - t) / 0.2, f = F(u, v) * 0.6 + G(u, v) * 0.4, k = Math.min(1, Math.max(0, 0.12 + ring * ring * 0.55 + (f - 0.5) * 0.7)), po = P(u, v) > 0.86 ? 0.72 : 1, o = (y * N + x) * 4;
+    for (let i = 0; i < 3; i++) D[o + i] = lerp(H[i], K[i], k) * po; D[o + 3] = 255; }
+  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; MB_TEX.set(key, t); return t; }
+// Runder Koerper aus Stationen [f, Mitte, Hoehe, Breite] (weich verbunden, Querschnitt Superellipse mit Exponent k): Schaefte, Griffe. Laengs nach vorne (f = -z, Mitte = y);
+// hoch = true: f nach unten (y = -f), Mitte und Hoehe entlang z (z. B. Pistolengriff). UV in Metern (laengs, rundum)
+function mbLoft(T, { n = 24, m = 28, k = 2.6, hoch = false } = {}) { const K = [1, 2, 3].map(i => T.length > 2 ? mbKurve(T.map(q => [q[0], q[i]])) : f => lerp(T[0][i], T[1][i], (f - T[0][0]) / (T[1][0] - T[0][0]))), f0 = T[0][0], f1 = T[T.length - 1][0], e = 2 / k, pot = v => Math.sign(v) * Math.abs(v) ** e;
+  const p = (f, a, r = 1) => { const x = K[2](f) / 2 * pot(Math.cos(a)) * r, v = K[0](f) + K[1](f) / 2 * pot(Math.sin(a)) * r; return hoch ? [x, -f, v] : [x, v, -f]; }, w = j => j / m * Math.PI * 2;
+  return mergeGeometries([mbGitter(n, m, (i, j) => { const f = lerp(f0, f1, i / n); return [...p(f, w(j)), f, j / m * 0.28]; }, !hoch), mbGitter(1, m, (i, j) => [...p(f0, w(j), 1 - i), 0, 0], hoch), mbGitter(1, m, (i, j) => [...p(f1, w(j), 1 - i), 0, 0], !hoch)].map(g => g.toNonIndexed())); }

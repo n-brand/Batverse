@@ -130,38 +130,95 @@ function ltScreenDraw(id) {
     if (LT.cur === id && LT.app) { c.fillStyle = "#f4f5f7"; c.fillRect(w * 0.06, h * 0.06, w * 0.88, h * 0.8); c.fillStyle = "#e3e6ea"; c.fillRect(w * 0.06, h * 0.06, w * 0.88, h * 0.06); c.fillStyle = "#333"; c.font = "600 " + h * 0.04 + "px Segoe UI, Arial"; c.textAlign = "left"; c.fillText(LT_APPS[LT.app][0], w * 0.08, h * 0.105); } }
   T.needsUpdate = true;
 }
-function buildLaptop(id) {
-  const D = ltD(id), sil = D.hw === "silber", g = new THREE.Group(), W = sil ? 0.31 : 0.37, Dp = sil ? 0.215 : 0.26, t = sil ? 0.014 : 0.028;
-  const body = new THREE.MeshStandardMaterial({ color: sil ? 0xc5cad1 : 0x17191c, metalness: sil ? 0.6 : 0.2, roughness: sil ? 0.35 : 0.6 });
-  const base = new THREE.Mesh(new THREE.BoxGeometry(W, t, Dp), body); base.position.y = t / 2; g.add(base);
-  const keyT = ltCanvas(256, 128, (c, w, h) => { c.fillStyle = sil ? "#aeb3ba" : "#0d0e10"; c.fillRect(0, 0, w, h); for (let r = 0; r < 5; r++) for (let k = 0; k < 14; k++) { const kw = w / 14.6, kh = h / 6.2; c.fillStyle = sil ? "#22252a" : "#1b1d21"; c.fillRect(6 + k * (kw + 1.4), 6 + r * (kh + 3), kw - 2, kh - 2); if (!sil) { c.fillStyle = "rgba(230,40,50,.55)"; c.fillRect(8 + k * (kw + 1.4), 4 + r * (kh + 3) + kh - 4, kw - 6, 1.5); } } c.fillStyle = sil ? "#22252a" : "#1b1d21"; c.fillRect(w * 0.28, 6 + 5 * (h / 6.2 + 3), w * 0.44, h / 6.2 - 2); });
-  const kb = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.86, Dp * 0.42), new THREE.MeshStandardMaterial({ map: keyT, emissive: sil ? 0x000000 : 0xffffff, emissiveMap: sil ? null : keyT, emissiveIntensity: sil ? 0 : 0.35, roughness: 0.7 }));
-  kb.rotation.x = -Math.PI / 2; kb.position.set(0, t + 0.0008, -0.01 + Dp * 0.06); g.add(kb);
-  const pad = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.32, Dp * 0.22), new THREE.MeshStandardMaterial({ color: sil ? 0xb4b9c0 : 0x202226, roughness: 0.45 })); pad.rotation.x = -Math.PI / 2; pad.position.set(0, t + 0.0008, -Dp * 0.32); g.add(pad);
-  if (!sil) { const led = new THREE.Mesh(new THREE.BoxGeometry(W * 0.9, 0.004, 0.003), new THREE.MeshBasicMaterial({ color: 0xff2a36 })); led.position.set(0, t * 0.45, -Dp / 2 - 0.0015); g.add(led);
-    for (let k = 0; k < 6; k++) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.012, 0.004), new THREE.MeshStandardMaterial({ color: 0x050505 })); v.position.set(-W * 0.3 + k * W * 0.12, t * 0.5, Dp / 2 + 0.001); g.add(v); } }
-  // Deckel (Scharnier hinten), ca. 108 Grad offen
-  const lt = sil ? 0.006 : 0.011, piv = new THREE.Group(); piv.position.set(0, t, Dp / 2); piv.rotation.x = 0.32; g.add(piv);   // nach hinten geneigt (vorher -0,32: Deckel kippte ueber die Tastatur, Nicolas 2026-11-17)
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(W, Dp, lt), body); lid.position.set(0, Dp / 2, 0); piv.add(lid);
-  const scr = ltCanvas(512, 320, () => {}); LT.screens[id] = scr;
-  const sm = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.92, Dp * 0.86), new THREE.MeshStandardMaterial({ map: scr, emissive: 0xffffff, emissiveMap: scr, emissiveIntensity: 0.75, roughness: 0.3 }));
-  sm.position.set(0, Dp / 2 + (sil ? 0.004 : 0.006), -lt / 2 - 0.0008); sm.rotation.y = Math.PI; piv.add(sm);
-  const logoT = ltCanvas(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); if (sil) { c.fillStyle = "#e9ecef"; c.font = "bold 92px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("W", w / 2, h / 2 + 4); }
-    else { c.strokeStyle = "#ff2a36"; c.lineWidth = 8; c.beginPath(); c.moveTo(10, 100); c.lineTo(64, 20); c.lineTo(118, 100); c.stroke(); c.beginPath(); c.moveTo(40, 100); c.lineTo(64, 64); c.lineTo(88, 100); c.stroke(); } });
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(sil ? 0.05 : 0.08, sil ? 0.05 : 0.08), new THREE.MeshStandardMaterial({ map: logoT, transparent: true, emissive: sil ? 0x000000 : 0xff2a36, emissiveMap: sil ? null : logoT, emissiveIntensity: sil ? 0 : 0.9, metalness: sil ? 0.8 : 0 }));
-  logo.position.set(0, Dp / 2, lt / 2 + 0.0008); piv.add(logo);
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  g.userData.kind = "laptop"; g.userData.id = id; g.name = "Laptop " + D.name; ltScreenDraw(id); return g;
+// Neu modelliert (Nicolas 2026-12-24 "Tisch mit Tasche, Batarang, Koffer, Laptops, Muelleimer und Waffen ueberarbeiten"): beide Laptops mit einzelnen beschrifteten Tasten (Schweizer Belegung),
+// Trackpad, Anschluessen, Scharnier, Glasrahmen mit Kamera und Fuessen. Masse, Deckelwinkel und Bildschirm (LT.screens[id]) wie bisher. Sitzplatz ist vorne (-z): links = +x.
+const LT_TASTEN = [
+  [["esc"], ["F1"], ["F2"], ["F3"], ["F4"], ["F5"], ["F6"], ["F7"], ["F8"], ["F9"], ["F10"], ["F11"], ["F12"], ["entf", 1.5]],
+  [["§"], ["1"], ["2"], ["3"], ["4"], ["5"], ["6"], ["7"], ["8"], ["9"], ["0"], ["'"], ["^"], ["←", 1.5]],
+  [["tab", 1.5], ["Q"], ["W"], ["E"], ["R"], ["T"], ["Z"], ["U"], ["I"], ["O"], ["P"], ["Ü"], ["¨"], ["↵"]],
+  [["caps", 1.75], ["A"], ["S"], ["D"], ["F"], ["G"], ["H"], ["J"], ["K"], ["L"], ["Ö"], ["Ä"], ["$"], ["↵", 0.75]],
+  [["⇧", 1.25], ["<"], ["Y"], ["X"], ["C"], ["V"], ["B"], ["N"], ["M"], [","], ["."], ["-"], ["⇧", 2.25]],
+  [["fn"], ["ctrl"], ["alt"], ["cmd", 1.25], ["", 5], ["cmd", 1.25], ["alt"], ["◀"], ["▲"], ["▶"]],
+];
+const LT_BLOCK = [["num", "/", "*", "-"], ["7", "8", "9", "+"], ["4", "5", "6", "="], ["1", "2", "3", "↵"], ["0", "00", ",", "↵"]];
+// Tasten (Sammler S, Mitte x/z, Breite, Tiefe, Hoehe der Handballenauflage y) und durchsichtige Schrift darueber; block = Ziffernblock rechts
+function ltTasten(S, g, m, x0, z0, B, T, y, farbe, block, leucht) {
+  const ein = block ? 18.9 : 14.5, u = B / ein, rh = T / 5.6, P = []; let z = z0 + T / 2;
+  LT_TASTEN.forEach((R, r) => { const h = r ? rh : rh * 0.6; let k = 0; for (const [s, w = 1] of R) { P.push([s, x0 + B / 2 - (k + w / 2) * u, z - h / 2, w * u, h]); k += w; } z -= h; });
+  if (block) { ["druck", "einfg", "pos1", "ende"].forEach((s, k) => P.push([s, x0 + B / 2 - (15.4 + k) * u, z0 + T / 2 - rh * 0.3, u, rh * 0.6])); S.put(block, mbQuader(0.4 * u, 0.0012, T + 0.002, 0.0003), x0 + B / 2 - 14.7 * u, y + 0.0005, z0); }
+  if (block) LT_BLOCK.forEach((R, r) => R.forEach((s, k) => P.push([s, x0 + B / 2 - (15.4 + k) * u, z0 + T / 2 - rh * 0.6 - (r + 0.5) * rh, u, rh])));
+  for (const [, x, zz, w, h] of P) S.put(m, mbQuader(w - 0.0022, 0.0018, h - 0.0022, 0.0004), x, y + 0.0011, zz);
+  const px = 1024, py = Math.round(px * T / B), t = ltCanvas(px, py, c => { c.fillStyle = farbe; c.textAlign = "center"; c.textBaseline = "middle"; for (const [s, x, zz, w, h] of P) { if (!s) continue; const f = Math.min(s.length > 1 ? 13 : 25, h / T * py * 0.62); c.font = "600 " + f + "px Segoe UI, Arial"; c.fillText(s, (x0 + B / 2 - x) / B * px, (z0 + T / 2 - zz) / T * py); } });
+  const sm = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, depthWrite: false, ...(leucht ? { emissive: 0xffffff, emissiveMap: t, emissiveIntensity: leucht } : {}) });
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(B, T).rotateX(-Math.PI / 2).rotateY(Math.PI), sm); pl.position.set(x0, y + 0.00215, z0); g.add(pl);
 }
+function buildLaptop(id) {
+  const D = ltD(id), sil = D.hw === "silber", g = new THREE.Group(), W = sil ? 0.31 : 0.37, Dp = sil ? 0.215 : 0.26, t = sil ? 0.014 : 0.028, lt = sil ? 0.006 : 0.011, S = mbSammler(), K = mbSammler(), Q = mbQuader, rot = 0xff2a36;
+  const body = sil ? mbMat(0xc7ccd2, { metalness: 0.9, roughness: 0.36 }, 0.75) : mbMat(0x1d1f23, { metalness: 0.6, roughness: 0.42 }, 0.45), taste = mbMat(sil ? 0x1f2125 : 0x17181b, { roughness: 0.55 }, 0.12), dunkel = mbMat(0x08090a, { roughness: 0.75 }), glas = mbMat(0x050608, { roughness: 0.07, metalness: 0.1 }, 0.55), gummi = mbMat(0x0c0c0d, { roughness: 0.95 }), hell = mbMat(sil ? 0xe9edf1 : 0x3a3d43, { metalness: 0.95, roughness: 0.18 }, 0.9), glut = new THREE.MeshBasicMaterial({ color: rot });
+  const F = 0.0016;   // Fuesse
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) S.put(gummi, new THREE.CylinderGeometry(0.0065, 0.0065, F * 1.4, 16), sx * (W / 2 - 0.025), F * 0.7, sz * (Dp / 2 - 0.025));
+  if (sil) {
+    S.put(body, mbRahmen([W, Dp, 0.011], null, t - F, 0.0018), 0, F, 0);
+    const kz = Dp / 2 - 0.02 - 0.047, kb = 0.268; S.put(dunkel, Q(kb + 0.003, 0.0004, 0.097, 0.0001), 0, t + 0.0001, kz); ltTasten(S, g, taste, 0, kz, kb, 0.094, t, "#e9ecef", false, 0.25);
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) for (let j = 0; j < 26; j++) S.put(dunkel, new THREE.CircleGeometry(0.00055, 6).rotateX(-Math.PI / 2), sx * (0.1405 + i * 0.0026), t + 0.00012, kz - 0.0425 + j * 0.0034);   // Lautsprecher
+    S.put(dunkel, mbRahmen([0.1166, 0.0686, 0.0055], null, 0.0002), 0, t, -0.0665); S.put(body, mbRahmen([0.1156, 0.0676, 0.005], null, 0.0003), 0, t, -0.0665); S.put(dunkel, mbRahmen([0.05, 0.004, 0.0019], null, 0.0003), 0, t - 0.0001, -Dp / 2 + 0.0024);   // Trackpad, Griffmulde
+    for (const [sx, z, w, h] of [[1, 0.078, 0.0135, 0.0034], [1, 0.057, 0.0088, 0.003], [1, 0.042, 0.0088, 0.003], [-1, 0.07, 0.0135, 0.0045], [-1, 0.05, 0.0088, 0.003], [-1, 0.026, 0.024, 0.0022]]) S.put(dunkel, Q(0.0012, h, w, 0.0005), sx * (W / 2 - 0.0002), F + 0.0062, z); S.put(dunkel, new THREE.CylinderGeometry(0.0018, 0.0018, 0.001, 14).rotateZ(Math.PI / 2), W / 2 - 0.0001, F + 0.0062, 0.029);   // Anschluesse links und rechts
+    S.put(gummi, new THREE.CylinderGeometry(0.0052, 0.0052, W * 0.82, 20).rotateZ(Math.PI / 2), 0, t - 0.0012, Dp / 2 - 0.0035);
+  } else {
+    S.put(body, mbPlatte([[-W / 2 + 0.024, Dp / 2], [W / 2 - 0.024, Dp / 2], [W / 2, Dp / 2 - 0.034], [W / 2, -Dp / 2 + 0.022], [W / 2 - 0.016, -Dp / 2], [-W / 2 + 0.016, -Dp / 2], [-W / 2, -Dp / 2 + 0.022], [-W / 2, Dp / 2 - 0.034]], F, t, 0.003));
+    const kz = 0.0345, kb = 0.336; S.put(mbMat(0x2a0609, { emissive: rot, emissiveIntensity: 0.16, roughness: 0.8 }), Q(kb + 0.002, 0.0004, 0.107, 0.0001), 0, t + 0.0001, kz); ltTasten(S, g, taste, 0, kz, kb, 0.104, t, "#ff4a55", body, 1.1);
+    S.put(dunkel, mbRahmen([0.1116, 0.0626, 0.004], null, 0.0002), 0.026, t, -0.0805); S.put(mbMat(0x202227, { roughness: 0.4, metalness: 0.3 }, 0.3), mbRahmen([0.11, 0.061, 0.0034], null, 0.0004), 0.026, t, -0.0805); S.put(glut, Q(0.108, 0.0005, 0.0008, 0.0002), 0.026, t + 0.0003, -0.1122);   // Trackpad mit Leuchtkante
+    S.put(dunkel, Q(W * 0.74, 0.0006, 0.018, 0.0002), 0, t + 0.0002, Dp / 2 - 0.0225); for (let k = 0; k < 46; k++) S.put(body, Q(0.0022, 0.0016, 0.0195, 0.0004), (k - 22.5) * 0.006, t + 0.0006, Dp / 2 - 0.0225, 0, 0.5); S.put(hell, new THREE.CylinderGeometry(0.0062, 0.0062, 0.0016, 6), -W * 0.42, t + 0.0006, Dp / 2 - 0.022); S.put(glut, new THREE.TorusGeometry(0.0046, 0.0006, 6, 20).rotateX(Math.PI / 2), -W * 0.42, t + 0.0016, Dp / 2 - 0.022);   // Lueftungsgitter oben, Einschalttaste
+    for (const sx of [-1, 1]) { S.put(dunkel, Q(0.0012, 0.013, 0.062, 0.0004), sx * (W / 2 - 0.0002), F + 0.0135, 0.045); for (let k = 0; k < 11; k++) S.put(body, Q(0.0026, 0.0135, 0.0022, 0.0005), sx * (W / 2 - 0.0002), F + 0.0135, 0.0175 + k * 0.0055); for (const [z, w, h, c] of [[-0.018, 0.0135, 0.0056, 1], [-0.038, 0.0135, 0.0056, 1], [-0.056, 0.009, 0.0032, 0]]) { S.put(dunkel, Q(0.0012, h, w, 0.0004), sx * (W / 2 - 0.0002), F + 0.0125, z); if (c) S.put(glut, Q(0.0008, 0.0016, w * 0.82, 0.0003), sx * (W / 2 + 0.0003), F + 0.0125, z); } }   // seitliche Lueftung, USB
+    S.put(dunkel, Q(W * 0.84, 0.0125, 0.0012, 0.0004), 0, F + 0.013, Dp / 2 - 0.0002); for (let k = 0; k < 44; k++) S.put(k % 11 === 5 ? glut : body, Q(0.0019, 0.0125, 0.0026, 0.0005), (k - 21.5) * 0.007, F + 0.013, Dp / 2 - 0.0002);   // Auslass hinten
+    S.put(glut, Q(W * 0.84, 0.0022, 0.0016, 0.0006), 0, F + 0.0065, -Dp / 2 - 0.0002); for (let k = 0; k < 3; k++) S.put(k ? hell : glut, Q(0.004, 0.0009, 0.0012, 0.0003), W * 0.3 + k * 0.008, t - 0.0062, -Dp / 2 - 0.0002);   // Leuchtleiste vorne, Anzeigen
+    for (const sx of [-1, 1]) S.put(body, new THREE.CylinderGeometry(0.0085, 0.0085, 0.062, 20).rotateZ(Math.PI / 2), sx * W * 0.3, t + 0.0015, Dp / 2 - 0.006);
+  }
+  S.fertig(g);
+  // Deckel (Scharnier hinten), ca. 108 Grad offen
+  const piv = new THREE.Group(); piv.position.set(0, t, Dp / 2); piv.rotation.x = 0.32; g.add(piv);   // nach hinten geneigt (vorher -0,32: Deckel kippte ueber die Tastatur, Nicolas 2026-11-17)
+  const platte = (w, h, r, d, b) => mbRahmen([w, h, r], null, d, b).rotateX(Math.PI / 2);   // stehend: Dicke nach hinten (z)
+  K.put(body, platte(W, Dp - 0.003, sil ? 0.011 : 0.007, lt, sil ? 0.0014 : 0.0024), 0, Dp / 2 + 0.0015, -lt / 2); K.put(glas, platte(W - 0.006, Dp - 0.009, sil ? 0.0085 : 0.005, 0.0009, 0.0003), 0, Dp / 2 + 0.0015, -lt / 2 - 0.0005);
+  const scr = ltCanvas(1024, 640, () => {}); LT.screens[id] = scr;
+  const sm = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.92, Dp * 0.86), mbMat(0xffffff, { map: scr, emissive: 0xffffff, emissiveMap: scr, emissiveIntensity: 0.75, roughness: 0.14 }, 0.22));
+  sm.position.set(0, Dp / 2 + (sil ? 0.004 : 0.006), -lt / 2 - 0.0009); sm.rotation.y = Math.PI; sm.onBeforeRender = mbLicht; piv.add(sm);
+  K.put(hell, new THREE.TorusGeometry(0.0013, 0.0003, 6, 18), 0, Dp - 0.0068 + (sil ? 0 : 0.0032), -lt / 2 - 0.0007); K.put(glut, new THREE.CircleGeometry(0.0005, 8).rotateY(Math.PI), -0.006, Dp - 0.0068 + (sil ? 0 : 0.0032), -lt / 2 - 0.0008);   // Kamera
+  const nam = ltCanvas(512, 48, (c, w, h) => { c.fillStyle = sil ? "#b9bec5" : "#ff4a55"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = (sil ? "600 30px Georgia, serif" : "italic 800 30px Segoe UI, Arial"); c.fillText(sil ? D.name : "N I G H T F A L L", w / 2, h / 2 + 2); }), np = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.0084).rotateY(Math.PI), new THREE.MeshStandardMaterial({ map: nam, transparent: true, depthWrite: false, roughness: 0.4, ...(sil ? {} : { emissive: 0xffffff, emissiveMap: nam, emissiveIntensity: 0.7 }) })); np.position.set(0, sil ? 0.0105 : 0.0148, -lt / 2 - 0.0009); piv.add(np);   // Schriftzug unter dem Bildschirm
+  const form = (P, k) => { const s = new THREE.Shape(); P.forEach(([x, y], i) => i ? s.lineTo(x * k, y * k) : s.moveTo(x * k, y * k)); return new THREE.ExtrudeGeometry(s, { depth: 0.0004, bevelEnabled: true, bevelThickness: 0.0002, bevelSize: 0.0002, bevelSegments: 1 }); };
+  if (sil) K.put(hell, form([[-1, 0.7], [-0.62, 0.7], [-0.38, -0.18], [-0.13, 0.55], [0.13, 0.55], [0.38, -0.18], [0.62, 0.7], [1, 0.7], [0.55, -0.7], [0.24, -0.7], [0, 0.02], [-0.24, -0.7], [-0.55, -0.7]], 0.022), 0, Dp / 2, lt / 2);   // poliertes W
+  else { K.put(glut, form([[-1, -0.72], [0, 0.72], [1, -0.72], [0.74, -0.72], [0, 0.34], [-0.74, -0.72]], 0.036), 0, Dp / 2, lt / 2); K.put(glut, form([[-0.5, -0.72], [0, 0], [0.5, -0.72], [0.26, -0.72], [0, -0.34], [-0.26, -0.72]], 0.036), 0, Dp / 2, lt / 2);   // leuchtendes Zeichen
+    for (const sx of [-1, 1]) { K.put(body, mbPlatte([[0.052 * sx, 0.012], [0.16 * sx, 0.05], [0.16 * sx, 0.062], [0.052 * sx, 0.022]].concat().sort(() => 0), 0, 0.0012, 0.0004).rotateX(Math.PI / 2), 0, Dp / 2, lt / 2); K.put(glut, Q(0.1, 0.0011, 0.0012, 0.0004), sx * 0.106, Dp / 2 - 0.0405, lt / 2 + 0.0004, 0, 0, sx * -0.338); K.put(dunkel, Q(0.09, 0.0018, 0.0012, 0.0004), sx * 0.106, Dp / 2 + 0.062, lt / 2 + 0.0003, 0, 0, sx * 0.338); } }
+  K.fertig(piv); g.userData.kind = "laptop"; g.userData.id = id; g.name = "Laptop " + D.name; ltScreenDraw(id); return g;
+}
+// Tisch (neu 2026-12-24): vier Nussbaum-Bohlen auf einem Stahlgestell mit Stellfuessen, Kabeldurchlass mit Netzkabeln, Steckerleiste in der Kabelwanne, Tasse mit Henkel auf Untersetzer, Maus auf Mauspad.
+// Platte 3,0 x 0,8 m, Oberkante 0,76 m, x -1,35 .. 1,65 (Nicolas 2026-11-17 links fuer das Batarang-Etui, 2026-11-20 rechts fuer die Sporttasche verlaengert)
 function buildLaptopTisch() {
-  const g = new THREE.Group(), holz = new THREE.MeshStandardMaterial({ color: 0x4a3122, roughness: 0.55 }), met = new THREE.MeshStandardMaterial({ color: 0x2a2d31, metalness: 0.6, roughness: 0.4 });
-  // Tisch nach links verlaengert (Nicolas 2026-11-17: Batarang-Etui neben die Laptops), dann nach rechts fuer die Sporttasche (2026-11-20), x -1,35 .. 1,65
-  const top = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.04, 0.8), holz); top.position.set(0.15, 0.74, 0); g.add(top);
-  for (const x of [-1.3, 1.6]) for (const sz of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.72, 0.04), met); l.position.set(x, 0.36, sz * 0.35); g.add(l); }
-  const A = buildLaptop("A"), B = buildLaptop("B"); A.position.set(-0.42, 0.76, 0.02); A.rotation.y = 0.08; B.position.set(0.42, 0.76, 0.0); B.rotation.y = -0.08; g.add(A, B);
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.095, 18), new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.4 })); mug.position.set(0.02, 0.81, 0.18); g.add(mug);
-  const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 10), new THREE.MeshStandardMaterial({ color: 0x111214, roughness: 0.5 })); mouse.scale.set(0.9, 0.45, 1.4); mouse.position.set(0.78, 0.775, -0.05); g.add(mouse);
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.userData.kind = "tisch"; g.name = "Laptop-Tisch"; return g;
+  const g = new THREE.Group(), S = mbSammler(), Q = mbQuader, X = 0.15, Y = 0.76, holzT = mbHolz(0x94633c, 0x4a2c19, 0.85, 1.3, 11), holz = mbMat(0xffffff, { map: holzT, roughness: 0.44, bumpMap: holzT, bumpScale: 0.25 }, 0.2), stahl = mbMat(0x25282c, { metalness: 0.75, roughness: 0.4 }, 0.5), messing = mbMat(0xc79c4a, { metalness: 0.95, roughness: 0.25 }, 0.85), gummi = mbMat(0x0d0d0e, { roughness: 0.9 }), kabel = mbMat(0x121314, { roughness: 0.6 }, 0.1);
+  for (let k = 0; k < 4; k++) { const b = mbRahmen([3.0, 0.1994, 0.004], null, 0.036, 0.002), U = b.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, (k % 2 ? -1 : 1) * U.getX(i) + k * 0.71, U.getY(i) + k * 0.313); S.put(holz, b, X, Y - 0.036, -0.3 + k * 0.2); }
+  // Gestell: Rahmen links und rechts, zwei Laengstraeger, Querstrebe hinten
+  for (const x of [X - 1.4, X + 1.4]) { S.put(stahl, Q(0.06, 0.04, 0.7, 0.003), x, Y - 0.056, 0); S.put(stahl, Q(0.06, 0.036, 0.74, 0.003), x, 0.034, 0);
+    for (const sz of [-1, 1]) { S.put(stahl, Q(0.05, 0.645, 0.036, 0.003), x, 0.363, sz * 0.318, -sz * 0.045); S.put(stahl, mbVielflach([[[-0.004, 0, 0], [-0.004, -0.09, 0], [-0.004, 0, -sz * 0.09]], [[0.004, 0, 0], [0.004, -0.09, 0], [0.004, 0, -sz * 0.09]], [[-0.004, 0, 0], [0.004, 0, 0], [0.004, -0.09, 0], [-0.004, -0.09, 0]], [[-0.004, 0, 0], [0.004, 0, 0], [0.004, 0, -sz * 0.09], [-0.004, 0, -sz * 0.09]], [[-0.004, -0.09, 0], [0.004, -0.09, 0], [0.004, 0, -sz * 0.09], [-0.004, 0, -sz * 0.09]]]), x, Y - 0.076, sz * 0.288);   // Pfosten, Knotenblech
+      S.put(gummi, mbDreh([[0, 0], [0.024, 0], [0.026, 0.003], [0.022, 0.009], [0.008, 0.012], [0.008, 0.02], [0, 0.02]], "y", 20), x, 0, sz * 0.33); for (const y of [0.1, 0.62]) S.put(messing, new THREE.CylinderGeometry(0.0062, 0.0062, 0.005, 6).rotateZ(Math.PI / 2), x + (x < X ? -1 : 1) * 0.0265, y, sz * lerp(0.33, 0.306, y / 0.7)); } }
+  for (const sz of [-1, 1]) S.put(stahl, Q(2.76, 0.05, 0.028, 0.003), X, Y - 0.061, sz * 0.25); S.put(stahl, Q(2.76, 0.036, 0.024, 0.003), X, 0.2, 0.325);
+  // Kabelwanne mit Steckerleiste, Durchlass, Netzkabel
+  S.put(stahl, Q(1.2, 0.003, 0.1, 0.001), 0, 0.655, 0.335); for (const z of [0.286, 0.384]) S.put(stahl, Q(1.2, 0.04, 0.003, 0.001), 0, 0.674, z); S.put(gummi, Q(0.34, 0.036, 0.05, 0.004), 0.02, 0.675, 0.335); for (let k = 0; k < 5; k++) S.put(messing, new THREE.CylinderGeometry(0.0022, 0.0022, 0.002, 8), -0.11 + k * 0.06, 0.6935, 0.335);
+  S.put(kabel, mbDreh([[0.026, 0], [0.032, 0], [0.032, 0.0022], [0.029, 0.0034], [0.026, 0.0022]], "y", 28), 0, Y, 0.335); S.put(gummi, new THREE.CircleGeometry(0.027, 24).rotateX(-Math.PI / 2), 0, Y + 0.0006, 0.335);
+  for (const P of [[[-0.262, 0.77, 0.092], [-0.235, 0.768, 0.1], [-0.2, Y + 0.003, 0.14], [-0.13, Y + 0.003, 0.25], [-0.05, Y + 0.004, 0.305], [-0.008, Y + 0.01, 0.33], [-0.006, 0.735, 0.335], [-0.03, 0.697, 0.335]], [[0.36, 0.775, 0.128], [0.345, 0.772, 0.165], [0.29, Y + 0.0035, 0.22], [0.19, Y + 0.0035, 0.27], [0.07, Y + 0.004, 0.3], [0.012, Y + 0.011, 0.332], [0.01, 0.735, 0.335], [0.03, 0.697, 0.335]]]) S.put(kabel, mbRohr(P, 0.0026, 60, 8));
+  S.put(kabel, mbRohr([[0.19, 0.675, 0.335], [0.4, 0.662, 0.335], [0.62, 0.64, 0.34], [1.3, 0.25, 0.352], [1.42, 0.06, 0.36], [1.36, 0.005, 0.5], [1.2, 0.005, 0.62]], 0.0038, 60, 8));
+  // Tasse auf Untersetzer, Henkel nach rechts, Fledermaus
+  { const mx = 0.02, mz = 0.18, y = Y + 0.004, porz = mbMat(0xf4f1ea, { roughness: 0.22 }, 0.3), leder = mbMat(0x3a2416, { roughness: 0.65, bumpMap: mbTex("leder", 2, 2), bumpScale: 0.5 }), kaffee = mbMat(0x1d0e06, { roughness: 0.08 }, 0.5); S.put(leder, mbDreh([[0, 0], [0.052, 0], [0.053, 0.002], [0.051, 0.004], [0, 0.004]], "y", 36), mx, Y, mz);
+    S.put(porz, mbDreh([[0, 0.002], [0.027, 0.002], [0.029, 0], [0.032, 0.001], [0.036, 0.008], [0.04, 0.03], [0.041, 0.09], [0.0405, 0.0945], [0.039, 0.0952], [0.0376, 0.0938], [0.0372, 0.03], [0.03, 0.01], [0, 0.009]], "y", 40), mx, y, mz); S.put(kaffee, new THREE.CircleGeometry(0.0374, 32).rotateX(-Math.PI / 2), mx, y + 0.08, mz);
+    S.put(porz, mbRohr([[-0.038, 0.076, 0], [-0.052, 0.079, 0], [-0.066, 0.07, 0], [-0.0695, 0.05, 0], [-0.062, 0.031, 0], [-0.049, 0.024, 0], [-0.037, 0.026, 0]], 0.0052, 30, 10), mx, y, mz, 0, 0.5);
+    if (typeof BATARANG_PTS !== "undefined") { const T = ltCanvas(256, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = "#17181a"; const L = [...BATARANG_PTS, ...BATARANG_PTS.slice(1, -1).reverse().map(([a, b]) => [-a, b])]; c.beginPath(); L.forEach(([a, b], i) => c[i ? "lineTo" : "moveTo"](w / 2 + a * 116, 20 + b * 170)); c.fill(); }), d = new THREE.Mesh(mbGitter(10, 1, (i, j) => { const a = Math.PI + (i / 10 - 0.5) * 1.15; return [Math.sin(a) * 0.0414, 0.038 + j * 0.024, Math.cos(a) * 0.0414, i / 10, j]; }, true), new THREE.MeshStandardMaterial({ map: T, transparent: true, depthWrite: false, roughness: 0.3 })); d.position.set(mx, y, mz); g.add(d); } }
+  // Mauspad mit roter Naht, Maus mit Rad und Seitentasten (Vorderseite nach hinten zum Tisch)
+  { const px = 0.735, pz = -0.05, pad = mbMat(0x15161a, { roughness: 0.95, bumpMap: mbTex("stoff", 9, 8), bumpScale: 0.2 }), naht = mbMat(0xa31c26, { roughness: 0.8 }), haut = mbMat(0x141518, { roughness: 0.36 }, 0.3), griff = mbMat(0x0b0b0c, { roughness: 0.85, bumpMap: mbTex("leder", 3, 3), bumpScale: 0.4 }), rad = new THREE.MeshBasicMaterial({ color: 0xff2a36 }); S.put(naht, mbRahmen([0.23, 0.25, 0.014], null, 0.0026, 0.0008), px, Y, pz); S.put(pad, mbRahmen([0.224, 0.244, 0.011], null, 0.0032, 0.0006), px, Y, pz);
+    const L = 0.12, M = mbSammler(), m = new THREE.Group(), h = u => 0.0385 * (1 - Math.abs(2 * u - 0.86) ** 2.6 * (u < 0.43 ? 0.95 : 0.62)), e = u => (1 - Math.abs(2 * u - 1) ** 3.4) ** 0.5, p = (u, a) => [0.0315 * e(u) * (1 - 0.13 * Math.sin(u * Math.PI)) * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.7, Math.max(0.0012, h(Math.min(0.999, Math.max(0.001, u))) * Math.sin(a) ** 0.62 * Math.min(1, e(u) * 1.6)), (u - 0.5) * L];
+    M.put(haut, mbGitter(40, 28, (i, j) => p(0.5 - 0.5 * Math.cos(i / 40 * Math.PI), j / 28 * Math.PI))); for (const s of [0, 1]) M.put(griff, mbGitter(14, 5, (i, j) => { const q = p(0.2 + i / 14 * 0.5, s ? Math.PI - 0.12 - j / 5 * 0.42 : 0.54 - j / 5 * 0.42); return [q[0] * 1.012 + (s ? -0.0003 : 0.0003), q[1], q[2]]; }, !s));   // seitliche Griffflaechen
+    M.put(griff, mbRohr(Array.from({ length: 9 }, (_, i) => { const q = p(0.56 + i / 8 * 0.42, Math.PI / 2); return [0, q[1] + 0.0002, q[2]]; }), 0.0007, 30, 6)); for (const s of [-1, 1]) M.put(griff, mbRohr(Array.from({ length: 9 }, (_, i) => { const q = p(0.56, Math.PI / 2 - s * i / 8 * 1.05); return [q[0], q[1] + 0.0001, q[2]]; }), 0.0005, 24, 6)); { const q = p(0.8, Math.PI / 2); M.put(griff, new THREE.CylinderGeometry(0.0108, 0.0108, 0.0066, 26).rotateZ(Math.PI / 2), 0, q[1] - 0.0072, q[2]); for (const s of [-1, 1]) M.put(rad, new THREE.TorusGeometry(0.0106, 0.0005, 6, 28).rotateY(Math.PI / 2), s * 0.0034, q[1] - 0.0072, q[2]); }
+    for (const u of [0.52, 0.68]) { const q = p(u, 0.62); M.put(griff, Q(0.0042, 0.006, 0.0165, 0.0018), q[0] - 0.0012, q[1] + 0.001, q[2]); } M.put(rad, Q(0.0008, 0.0016, 0.05, 0.0004), 0.0268, 0.0044, -0.006); M.put(rad, Q(0.0008, 0.0016, 0.05, 0.0004), -0.0268, 0.0044, -0.006); M.fertig(m); m.position.set(px + 0.012, Y + 0.0032, pz + 0.01); m.rotation.y = -0.16; g.add(m); }
+  S.fertig(g);
+  const A = buildLaptop("A"), B = buildLaptop("B"); A.position.set(-0.42, Y, 0.02); A.rotation.y = 0.08; B.position.set(0.42, Y, 0.0); B.rotation.y = -0.08; g.add(A, B);
+  g.userData.kind = "tisch"; g.name = "Laptop-Tisch"; return g;
 }
 
 // ---- Oberflaeche ----

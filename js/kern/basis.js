@@ -133,6 +133,11 @@ function collBuild() {
   for (const c of circles) if (c.dyn) COLL.dynC.push(c); else put(c, c[0] - c[2], c[0] + c[2], c[1] - c[2], c[1] + c[2], 1);
   COLL.nS = solids.length; COLL.nC = circles.length;
 }
+// Bewegter Kreis (Fahrzeug): kommt direkt in die eigene Liste, ohne das Raster neu aufzubauen (Review 2026-12-24: jedes neue Parkauto kostete 3-7 ms)
+function circDyn(r = 0) { const c = [0, 0, r, 0]; c.dyn = true; circles.push(c); if (COLL.nC === circles.length - 1) { COLL.dynC.push(c); COLL.nC++; } return c; }
+// Hoehenbereich eines Kreises [x, z, r, oben, unten] (Review 2026-12-24): ohne "oben" (Baumstaemme) bis r * 22 ueber dem Gelaende, etwas unter der Baumspitze (Laubbaum ca. 9,4 s, Nadelbaum 12,6 s hoch);
+// ohne "unten" 8 m unter die Oberkante. Fahrzeuge haben eine Unterkante, sonst sperrten sie das Stockwerk darunter
+const circHat = (c, y) => { if (c[3] === undefined) { const t = terrainH(c[0], c[1]); return y > t - 3 && y < t + c[2] * 22; } return y < c[3] && y > (c[4] ?? c[3] - 8); };
 // Zusatzraster (Baustellen 2026-11-14): Teile, die nur zeitweise gelten (Kollision nur in der Naehe des Spielers). Sie stehen NICHT in solids/circles
 // (kein collBuild), sondern nur in COLL.cellsX; collAdd legt an, collRemove entfernt dieselben Objekte wieder.
 function collAddX(o, x0, x1, z0, z1, t, add) { const cs = COLL.cs, X = COLL.cellsX;

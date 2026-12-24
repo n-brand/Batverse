@@ -29,7 +29,7 @@ function dayApply() {
   DAY_DIR.set(Math.cos(a), alt, 0.35).normalize();                             // Sonne: Osten (+x) -> oben -> Westen, leicht nach Sueden
   const day = alt > 0, L = day ? DAY_DIR.clone() : DAY_DIR.clone().negate();   // Licht: Sonne oder Mond (gegenueber)
   if (L.y < 0.15) { L.y = 0.15; L.normalize(); } SUN_DIR.copy(L);
-  const n = 1 - THREE.MathUtils.smoothstep(alt, -0.12, 0.16); nightTarget = n; night = n; applyNight();
+  const n = 1 - THREE.MathUtils.smoothstep(alt, -0.12, 0.16); nightTarget = n; night = n; daemmer = THREE.MathUtils.smoothstep(Math.abs(alt), 0.004, 0.13); applyNight();
   // Morgen-/Abendrot: nahe am Horizont, tagsueber und in der Daemmerung
   const w = Math.max(0, 1 - Math.abs(alt) / 0.28) * (1 - under);
   if (w > 0) { scene.background.lerp(DAY_SUNSET, w * 0.45); scene.fog.color.copy(scene.background); if (day) sun.color.lerp(DAY_SUNSET, w * 0.5); }

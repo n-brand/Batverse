@@ -30,10 +30,10 @@ function pushOut(p, feet) {
   // Kreise mehrmals aufloesen (Kreisketten an Waenden: genau zwischen zwei Kreisen schob einer Durchgang fast nur seitlich, beim Rennen rutschte man durch; Untergrund-Pruefung 2026-11-16)
   let rmTop; const roomTop = () => rmTop ?? (rmTop = typeof dkInRoom === "function" ? (dkInRoom(p.x, feet + 0.5, p.z) || { y1: Infinity }).y1 : Infinity);   // Decke des Raums unter der Erde, in dem man steht
   for (let it = 0; it < 4; it++) { let moved = false;
-  for (const [cx, cz, r, top] of nC) {
-    if (top !== undefined && (feet >= top || feet < top - 8 || roomTop() < top - 1.5)) continue;   // Hindernis mit Hoehe gilt nur auf seiner Ebene; nicht in einem Raum darunter (U-Bahn-Gang unter Laternen, 2026-11-20)
+  for (const [cx, cz, r, top, unten] of nC) {
+    if (top !== undefined && (feet >= top || (unten !== undefined ? feet + BODY <= unten : feet < top - 8) || roomTop() < top - 1.5)) continue;   // Hindernis mit Hoehe gilt nur auf seiner Ebene; nicht in einem Raum darunter (U-Bahn-Gang unter Laternen, 2026-11-20)
     const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), min = r + RADIUS;
-    if (d < min - 1e-4 && d > 1e-6 && !(top === undefined && feet < terrainH(cx, cz) - 3)) { p.x = cx + dx / d * min; p.z = cz + dz / d * min; moved = true; }
+    if (d < min - 1e-4 && d > 1e-6 && (top !== undefined || circHat([cx, cz, r], feet))) { p.x = cx + dx / d * min; p.z = cz + dz / d * min; moved = true; }
   }
   if (!moved) break; }
 
@@ -65,8 +65,7 @@ function groundAt0(x, z, feet = 0) {
   { const w = wfNear(x, z, 3); if (w && w.s > WFT.sG1 && feet > w.y - 2) return w.yf + 0.14; }   // Kiesstrasse am Westufer (Sackgasse)   // A8: Waterfall-Exit-Tunnel: glatt nach dem Strassenverlauf (15 %, Quader waeren Stufen)
   if (feet < -20 && waterCaveAt(x, z)) return BED;                          // E2: Grund in den Wasserhoehlen
   if (inPoly(HOUSE, x, z)) return BED - 20;                              // im Haus traegt nur der Boden (Quader), darunter Garage/Schacht
-  const ca = caveAt(x, z);
-  if ((feet < HILL - 1 && inPoly(GARAGE, x, z)) || (feet < -1 && (ca === 1 || ca === 2 || ca === 4 || caveUpAt(x, z)))) return BED - 20;   // unter der Erde: Boden nur aus Quadern
+  if (unterTage(x, z, feet)) return BED - 20;                            // unter der Erde: Boden nur aus Quadern
   if (feet > HILL - 3) {                                                 // Becken: Brunnen (Rand begehbar) und Pool (auf dem Plateau)
     const fd = Math.hypot(x - FOUNT.x, z - FOUNT.z);
     if (fd < FOUNT.r - 0.4) return FOUNT.floor + HILL;
@@ -98,7 +97,12 @@ function waterAt(x, z) {
 }
 // Klippenkante: Schritt nach (nx, nz) verboten, wenn er naeher als m Meter an die Kuestenlinie fuehrt und nicht landeinwaerts geht
 const coastEdge = (nx, nz, x0, z0, m) => { if (inGothamG(nx, nz)) return false; const s1 = seaD(nx, nz); return s1 > -m && s1 > seaD(x0, z0) - 0.01; };   // Gotham hat eigene Ufer (G1c)
-function updatePlayer(dt, moveX, moveZ, run, speedOv) {   // speedOv: eigene Geschwindigkeit (Skateboard, skateboard.js)
+// unter der Erde (Garage, Hoehlen): Boden nur aus Quadern, das Gelaende darueber zaehlt weder als Boden noch als Hang
+const unterTage = (x, z, feet) => { if (feet < HILL - 1 && inPoly(GARAGE, x, z)) return true; if (feet >= -1) return false; const ca = caveAt(x, z); return ca === 1 || ca === 2 || ca === 4 || !!caveUpAt(x, z); };
+// Schneller als 25 cm je Bild (Rennen, Gleiten, Fallen bei wenig Bildern): in Teilschritten, sonst springt man durch duenne Waende (Review 2026-12-24)
+function updatePlayer(dt, moveX, moveZ, run, speedOv) { const v = Math.max(Math.hypot(moveX, moveZ) > 0.01 ? speedOv || (run ? RUN : WALK) : 0, typeof GLEIT !== "undefined" && GLEIT.on ? GLEIT.v : 0), n = Math.max(1, Math.min(8, Math.ceil(v * dt / 0.25)));
+  for (let i = 0; i < n; i++) schrittZuFuss(dt / n, moveX, moveZ, run, speedOv); }
+function schrittZuFuss(dt, moveX, moveZ, run, speedOv) {   // speedOv: eigene Geschwindigkeit (Skateboard, skateboard.js)
   const len = Math.hypot(moveX, moveZ);
   if (len > 1) { moveX /= len; moveZ /= len; }
   const surf = waterAt(player.pos.x, player.pos.z), swim = surf !== null && player.pos.y < surf - 0.3;
@@ -112,14 +116,21 @@ function updatePlayer(dt, moveX, moveZ, run, speedOv) {   // speedOv: eigene Ges
   // Klippenkante weiter innen (Nicolas): das Gelaende faellt 4-5 m vor der Kuestenlinie ab, davor steht die Felswand; 5 m Abstand, landeinwaerts geht immer
   if (player.pos.y > -3 && !swim && coastEdge(next.x, next.z, player.pos.x, player.pos.z, 5)) { next.x = player.pos.x; next.z = player.pos.z; }
   // Steile Haenge sperren: nur das Gelaende zaehlt (Stufen wie der Brunnenrand regelt supportAt)
-  const slopeG = (x, z) => dkSlope(x, z, player.pos.y, gothamBridgeAt(x, z, player.pos.y) ?? gothamDeckAt(x, z, player.pos.y) ?? slopeG0(x, z));   // Gotham-Bruecken (G2c)
-  const slopeG0 = (x, z) => GRAMP.inF(x, z) ? GRAMP.y(z) : hfCap(x, z) !== null && player.pos.y > (x > HF_XP ? HF_Y + 5.3 : hfCap(x, z) - 2) ? Math.max(terrainH(x, z), hfCap(x, z)) + 0.04 : (player.pos.y < HILL - 0.2 && GRAMP.inP(x, z)) || inHfTun(x, z, player.pos.y) || (player.pos.y < HILL - 3 && inRect(CSH_OUT, x, z)) || (player.pos.y < terrainH(x, z) - 1.5 && wfInTunnel(x, z)) || (player.pos.y < 3 && inRect(WF_PORTAL, x, z)) || (player.pos.y < -20 && waterCaveAt(x, z)) || (player.pos.y < -8 && caveUpAt(x, z)) || inSilo(x, z, 0.5) ? -100 : terrainH(x, z);   // im Tunnel zaehlt der Hang darueber nicht
-  const g0 = slopeG(player.pos.x, player.pos.z), g1 = slopeG(next.x, next.z), moved = Math.hypot(next.x - player.pos.x, next.z - player.pos.z);
-  // auch im Sprung: liegt der Boden voraus mehr als 1 m ueber den Fuessen, ist es eine Wand (Nicolas 2026-11-12: vom Kies mit Springen auf den Kai)
-  if (moved > 1e-6 && g1 - g0 > 1.1 * moved && (player.pos.y < g0 + 0.15 || g1 > player.pos.y + 1)) { next.x = player.pos.x; next.z = player.pos.z; }
+  const PY = player.pos.y, bau = (x, z) => gothamBridgeAt(x, z, PY) ?? gothamDeckAt(x, z, PY);   // Gotham-Bruecken (G2c), zweistoeckige Strassen
+  const slopeG0 = (x, z) => GRAMP.inF(x, z) ? GRAMP.y(z) : hfCap(x, z) !== null && PY > (x > HF_XP ? HF_Y + 5.3 : hfCap(x, z) - 2) ? Math.max(terrainH(x, z), hfCap(x, z)) + 0.04 : (PY < HILL - 0.2 && GRAMP.inP(x, z)) || inHfTun(x, z, PY) || (PY < HILL - 3 && inRect(CSH_OUT, x, z)) || (PY < terrainH(x, z) - 1.5 && wfInTunnel(x, z)) || (PY < 3 && inRect(WF_PORTAL, x, z)) || (PY < -20 && waterCaveAt(x, z)) || (PY < -8 && caveUpAt(x, z)) || inSilo(x, z, 0.5) || unterTage(x, z, PY) ? -100 : terrainH(x, z);   // im Tunnel zaehlt der Hang darueber nicht
+  const slopeG = (x, z) => dkSlope(x, z, PY, bau(x, z) ?? slopeG0(x, z)), g0 = slopeG(player.pos.x, player.pos.z);
+  // auch im Sprung: liegt der Boden voraus mehr als 1 m ueber den Fuessen, ist es eine Wand (Nicolas 2026-11-12: vom Kies mit Springen auf den Kai). Gebaute Stufen (Bordstein unten, Treppen,
+  // Kanalrinne) bis STEP sind kein Hang (Review 2026-12-24: bei 60 Bildern/s kam man gehend auf keinen 15-cm-Bordstein, weil je Bild nur 8 cm Anstieg erlaubt waren)
+  const zu = (x, z) => { const g1 = slopeG(x, z), moved = Math.hypot(x - player.pos.x, z - player.pos.z); if (moved <= 1e-6 || g1 - g0 <= 1.1 * moved || (PY >= g0 + 0.15 && g1 <= PY + 1)) return false; return !(g1 <= PY + STEP && (dkInRoom(x, PY + 0.5, z) || bau(x, z) !== null)); };
+  if (zu(next.x, next.z)) {   // gesperrt: an Wand oder Hang entlanggleiten statt stehen bleiben (kleinste Abweichung zuerst, langsamer je schraeger)
+    const mx = next.x - player.pos.x, mz = next.z - player.pos.z, q = new THREE.Vector3(); let ok = false;
+    for (const w of [0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.3, -1.3]) { const c = Math.cos(w), sn = Math.sin(w), k = c * 0.95; q.set(player.pos.x + (mx * c - mz * sn) * k, PY, player.pos.z + (mx * sn + mz * c) * k); pushOut(q, PY);
+      if (!zu(q.x, q.z) && (q.x - player.pos.x) * mx + (q.z - player.pos.z) * mz > 0 && !(PY > -3 && !swim && coastEdge(q.x, q.z, player.pos.x, player.pos.z, 5))) { next.x = q.x; next.z = q.z; ok = true; break; } }
+    if (!ok) { next.x = player.pos.x; next.z = player.pos.z; } }
   player.pos.x = next.x; player.pos.z = next.z;
   const wasGround = player.onGround && !swim;
   if (swim) {
+    if (typeof GLEIT !== "undefined" && GLEIT.on) gleitAus();              // ins Wasser geglitten: Umhang zu
     // Schwimmen wie im Pool der Villa: langsam sinken, Leertaste halten = auftauchen, an der Oberflaeche hinausspringen
     const up = player.jump || jumpHeld || keys.has("Space");
     if (up && player.pos.y > surf - 0.8) player.vy = Math.max(player.vy, 5.6);
@@ -136,8 +147,8 @@ function updatePlayer(dt, moveX, moveZ, run, speedOv) {   // speedOv: eigene Ges
     if (edge) player.vy = Math.max(player.vy, 3.2);
   }
   player.jump = false;
-  player.pos.y += player.vy * dt;
-  const support = supportAt(player.pos, player.pos.y);
+  const yAlt = player.pos.y; player.pos.y += player.vy * dt;
+  const support = supportAt(player.pos, Math.max(yAlt, player.pos.y));   // Boden ab der alten Fusshoehe suchen (Review 2026-12-24: schnell fallend sprang man in einem Bild durch Daecher und Strassen)
   if (player.pos.y <= support || (wasGround && player.vy <= 0 && player.pos.y - support < 0.35)) { player.pos.y = support; player.vy = 0; player.onGround = true; } else player.onGround = false;
   for (const s of collNear(player.pos.x - 1, player.pos.x + 1, player.pos.z - 1, player.pos.z + 1)[0]) {
     if (!s.on || s.y0 <= player.pos.y + STEP || s.y0 >= player.pos.y + BODY) continue;
@@ -157,13 +168,16 @@ function stopDrag() {
 // Begehen startet auf dem Vorplatz vor dem Wayne Tower, Blick zum Turm (Nicolas 2026-11-15; vorher Rondell der Manor = START)
 const WALK_START = (() => { if (typeof WTO === "undefined" || !WTO.vorplatz) return START; const [ax, az] = WTO.toW(0, 0), d = WTO.vorplatz.dir;
   const [x, z] = WTO.toW(d[0] * (35 + WTO.vorplatz.tiefe / 2), d[1] * (35 + WTO.vorplatz.tiefe / 2)); return { x, z, yaw: Math.atan2(-(ax - x), -(az - z)) }; })();
+// Alles verlassen, bevor man anderswo zu Fuss weitergeht, zum Geist wird oder in die Uebersicht wechselt (Review 2026-12-24): Fahrzeug, Boot (zuerst leave: stellt den Motor ab), U-Bahn, Skateboard,
+// Gleitumhang, Figur der dritten Person
+function allesAus() { if (world.userData.car) world.userData.car.leave(); if (typeof BOATS !== "undefined") for (const b of BOATS) b.on = false; else if (world.userData.boat) world.userData.boat.on = false;
+  if (typeof ubAus === "function") ubAus(); if (typeof SKATE !== "undefined" && SKATE.on) skateOff(); if (typeof GLEIT !== "undefined" && GLEIT.on) gleitAus(); if (typeof DP !== "undefined" && DP.w) { DP.w.visible = false; DP.last = null; } }
 function startWalk(x = WALK_START.x, z = WALK_START.z, yaw = WALK_START.yaw) {
   if (!walking) { orbitView.pos.copy(camera.position); orbitView.target.copy(controls.target); }
   walking = true; ghost = false;
   document.body.classList.add("walk"); document.body.classList.remove("ghost"); hintEl.innerHTML = HINT_WALK;
   controls.enabled = false;
-  if (typeof BOATS !== "undefined") for (const b of BOATS) b.on = false; else if (world.userData.boat) world.userData.boat.on = false;
-  if (world.userData.car) world.userData.car.leave();
+  allesAus();
   player.pos.set(x, terrainH(x, z), z); player.pos.y = supportAt(player.pos, player.pos.y + 1); player.yaw = yaw; player.pitch = 0.05; player.vy = 0;
   camera.fov = 70; camera.near = 0.15; camera.updateProjectionMatrix();
   updatePlayer(0.001, 0, 0, false);
@@ -172,7 +186,7 @@ function startWalk(x = WALK_START.x, z = WALK_START.z, yaw = WALK_START.yaw) {
 function setWalk(on) {
   if (on) return startWalk();
   const wasGhost = ghost;
-  if (world.userData.car) world.userData.car.leave();
+  allesAus();
   walking = false; ghost = false;
   document.body.classList.remove("walk", "ghost"); hintEl.innerHTML = HINT_WALK;
   controls.enabled = true;
@@ -194,10 +208,10 @@ function setWalk(on) {
   camera.position.copy(orbitView.pos); controls.target.copy(orbitView.target); camera.lookAt(orbitView.target);
 }
 function startGhost() {
-  orbitView.pos.copy(camera.position); orbitView.target.copy(controls.target);
-  const dir = controls.target.clone().sub(camera.position).normalize();
-  if (BOAT.on) BOAT.on = false;
-  if (world.userData.car) world.userData.car.leave();
+  // aus dem Gehen: Blick bleibt, die gemerkte Uebersicht auch (vorher zeigte der Geist zum alten Orbit-Ziel und die Uebersicht stand danach mitten in der Szene, Review 2026-12-24)
+  const zuFuss = walking, dir = zuFuss ? camera.getWorldDirection(new THREE.Vector3()) : controls.target.clone().sub(camera.position).normalize();
+  if (!zuFuss) { orbitView.pos.copy(camera.position); orbitView.target.copy(controls.target); }
+  allesAus();
   walking = true; ghost = true;
   document.body.classList.add("walk", "ghost");
   hintEl.innerHTML = "Geist &middot; WASD fliegen (waagrecht) &middot; Leertaste hoch &middot; C runter &middot; Shift schneller &middot; G Begehen hier &middot; Esc Maus frei &middot; Esc zurück";

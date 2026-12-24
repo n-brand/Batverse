@@ -80,7 +80,8 @@ renderer.domElement.addEventListener("mousedown", e => {
   e.preventDefault();
   if (!dragging) grabMouse();                                              // gefangen: Linksklick frei fuer Aktionen
 });
-document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement || !dragging) return; stopDrag(); unlockT = performance.now(); });
+document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement && !dragging) return document.exitPointerLock();   // kam zu spaet, inzwischen ist ein Fenster offen (Menue T -> Einstellungen)
+  if (document.pointerLockElement || !dragging) return; stopDrag(); unlockT = performance.now(); });
 const MOUSE_SENS = 0.0025 * 0.5;                                          // fest 50 % (Wunsch von Nicolas, nicht einstellbar)
 document.addEventListener("mousemove", e => { if (dragging) { const k = zoomK() * (typeof aimK === "function" ? aimK() : 1); look(e.movementX * MOUSE_SENS / k, e.movementY * MOUSE_SENS / k); } });   // im Panzer-Zoom feiner (schiessen.js)
 // Strg+W schliesst den Tab, das kann eine Webseite nicht verhindern: beim Begehen/Geist/Fahren fragt der Browser wenigstens nach (Nicolas)
@@ -171,7 +172,8 @@ addEventListener("keydown", e => {
 });
 // Shift allein (ohne andere Taste dazwischen, ohne Win/Alt/Strg) = aussteigen; Win+Shift+S (Screenshot) loest es nicht aus
 let shiftTap = false;
-addEventListener("keydown", e => { shiftTap = (e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat ? !(e.metaKey || e.altKey || e.ctrlKey) : e.repeat && shiftTap && e.code.startsWith("Shift"); }, true);
+const sitztDrin = () => (typeof shipOn === "function" && shipOn()) || BOAT.on || FLY.on || JET.on || !!(CAR && CAR.on);   // schon beim Druecken im Fahrzeug (im Rennen eingestiegen und losgelassen stieg man sofort wieder aus, Review 2026-12-24)
+addEventListener("keydown", e => { shiftTap = (e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat ? !(e.metaKey || e.altKey || e.ctrlKey) && sitztDrin() : e.repeat && shiftTap && e.code.startsWith("Shift"); }, true);
 addEventListener("blur", () => { shiftTap = false; });
 addEventListener("keyup", e => { keys.delete(e.code); if (!e.code.startsWith("Shift") || !shiftTap || !walking || ghost || (window.skBigIsOpen && skBigIsOpen())) return; shiftTap = false; if (typeof shipOn === "function" && shipOn()) useShip(); else if (BOAT.on) useBoat(); else if (FLY.on) useFly(); else if (JET.on) useJet(); else if (CAR && CAR.on) useCar(); });
 addEventListener("blur", () => keys.clear());
@@ -192,11 +194,11 @@ function joystick(el) {
   return state;
 }
 const moveStick = joystick($("stick-move")), lookStick = joystick($("stick-look"));
-$("btn-jump").addEventListener("pointerdown", e => { e.preventDefault(); player.jump = true; jumpHeld = true; });
+$("btn-jump").addEventListener("pointerdown", e => { e.preventDefault(); player.jump = true; jumpHeld = true; if (typeof GLEIT !== "undefined") GLEIT.press = true; });   // im Fall: Gleitumhang wie die Leertaste
 for (const type of ["pointerup", "pointercancel", "pointerleave"]) $("btn-jump").addEventListener(type, () => { jumpHeld = false; });
 // Handy und Maus (Nicolas 2026-11-09): Knoepfe loesen dieselben Tasten aus wie die Tastatur (E, T, V, R, L, M)
 const pressKey = code => { window.dispatchEvent(new KeyboardEvent("keydown", { code })); window.dispatchEvent(new KeyboardEvent("keyup", { code })); };
-$("btn-act").addEventListener("click", e => { e.currentTarget.blur(); if (typeof shipOn === "function" && shipOn()) useShip(); else if (BOAT.on) useBoat(); else if (FLY.on) useFly(); else if (JET.on) useJet(); else if (CAR && CAR.on) useCar(); else if (!aimedGate && !useBoat() && !useFly() && !useJet() && !useCar()) pressKey("KeyE"); });   // Handy: Aktion = ein-/aussteigen oder Tor
+$("btn-act").addEventListener("click", e => { e.currentTarget.blur(); if (typeof shipOn === "function" && shipOn()) useShip(); else if (BOAT.on) useBoat(); else if (FLY.on) useFly(); else if (JET.on) useJet(); else if (CAR && CAR.on) useCar(); else if (aimedGate) toggleGate(aimedGate); else if (aimedVeh) enterVehicle(aimedVeh); else if (aimedBay) parkInBay(aimedBay); else if (!useBoat() && !useFly() && !useJet() && !useCar()) toast("Nichts zum Benutzen in der Nähe"); });   // Handy: Aktion = aussteigen, angezieltes Tor, angezieltes Fahrzeug (auch Heli, Schiff), sonst das naechste
 $("btn-tp").addEventListener("click", e => { e.currentTarget.blur(); toggleTp(); });
 for (const b of document.querySelectorAll("#veh-btns button")) b.addEventListener("click", () => { b.blur(); pressKey(b.dataset.key); });
 // Modus als Klasse am body (fuer die Handy-Knoepfe): car, boat, fly, drive; Sprung-Knopf heisst beim Fliegen "Hoch"
@@ -213,12 +215,12 @@ function syncModeClasses() {
 $("btn-down").addEventListener("pointerdown", e => { e.preventDefault(); downHeld = true; });
 for (const type of ["pointerup", "pointercancel", "pointerleave"]) $("btn-down").addEventListener(type, () => { downHeld = false; });
 function walkStep(dt) {
+  if (typeof DP !== "undefined" && DP.w && DP.w.visible && (ghost || sitztDrin() || (typeof UBR !== "undefined" && UBR.on) || (typeof SKATE !== "undefined" && SKATE.on))) DP.w.visible = false;   // eigene Figur bleibt nicht als Kopie stehen
   if (ghost) return ghostStep(dt);
   if (typeof shipOn === "function" && shipOn()) return shipStep(dt);
   if (BOAT.on) return boatStep(dt);
   if (FLY.on) return flyStep(dt);
   if (JET.on) return jetStep(dt);
-  if (FLY.landing) batLandStep(dt);                                       // The Bat landet nach dem Holen (siehe the-bat.js)
   if (CAR.on) return carStep(dt);
   let mx = 0, mz = 0;
   if (keys.has("KeyW") || keys.has("ArrowUp")) mz += 1;

@@ -28,12 +28,6 @@ function frame() {
   if (walking) walkStep(dt);
   else { controls.update(); const gy = terrainH(camera.position.x, camera.position.z) + 3; if (!belowView && camera.position.y < gy) camera.position.y = gy; }
   syncModeClasses();                                                         // Handy-Knoepfe je nach Modus (Fahrzeug, Boot, The Bat)
-  // Unter Wasser: blauer, dichter Nebel (wie im Pool der Villa)
-  {
-    const cw = walking && !ghost ? waterAt(camera.position.x, camera.position.z) : null, uw = cw !== null && camera.position.y < cw;
-    if (uw) { scene.fog.color.set(0x0c3d55); scene.background.set(0x0c3d55); scene.fog.near = 0.5; scene.fog.far = 12; }
-    else if (scene.fog.far < 100) { scene.fog.near = TILES.fogNear; scene.fog.far = TILES.fogFar; applyNight(); }   // K5: Nebel der Ladeweite
-  }
   updateLift(dt);
   updateLiftPanel();
   updateGates(dt);
@@ -47,6 +41,7 @@ function frame() {
     CAR_LIFT.update(dt);
     if (walking && !ghost && !CAR.on && CAR_LIFT.L.state === "moving" && CAR_LIFT.inCar(player.pos)) { player.pos.y = CAR_LIFT.L.y; player.vy = 0; player.onGround = true; camera.position.y = CAR_LIFT.L.y + EYE; }
   }
+  if (FLY.landing) batLandStep(dt);                                          // The Bat landet nach dem Holen (the-bat.js), auch wenn man inzwischen Geist ist
   carFrame(dt); if (typeof gpaFrame === "function") gpaFrame(dt);   // Parkautos nah echt, fern als Instanz (gotham-parkautos.js)
   shotsStep(dt); wasserFrame(dt);                                                             // Panzer: Schiessen, Granaten, Explosionen, Wracks (schiessen.js)
   if (typeof ggebCollStep === "function") ggebCollStep();   // Gebaeude: Kollision nur in der Naehe (gotham-gebaeude.js)
@@ -92,6 +87,12 @@ function frame() {
   if (ut !== under) { under = ut > under ? Math.min(ut, under + dt * 2) : Math.max(ut, under - dt * 2); applyNight(); }
   const rn = night < nightTarget ? Math.min(nightTarget, night + dt * 0.8) : Math.max(nightTarget, night - dt * 0.8);
   if (rn !== night) { night = rn; applyNight(); }
+  // Unter Wasser: blauer, dichter Nebel (wie im Pool der Villa); nach Tageszeit und Nacht, die sonst den Himmel wieder einfaerben (blitzte zweimal pro Sekunde blau, Review 2026-12-24)
+  {
+    const cw = walking && !ghost ? waterAt(camera.position.x, camera.position.z) : null, uw = cw !== null && camera.position.y < cw;
+    if (uw) { scene.fog.color.set(0x0c3d55); scene.background.set(0x0c3d55); scene.fog.near = 0.5; scene.fog.far = 12; }
+    else if (scene.fog.far < 100) { scene.fog.near = TILES.fogNear; scene.fog.far = TILES.fogFar; applyNight(); if (typeof DAY !== "undefined") DAY.last = -1; }   // K5: Nebel der Ladeweite
+  }
   const focus = walking ? player.pos : controls.target;
   sunFollow(focus, 90);                                                      // in ganzen Schatten-Texeln (basis.js, gegen Flimmern)
   tilesUpdate();                                                             // K3: Kacheln in der Ladeweite nachladen (Zeitbudget)

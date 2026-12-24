@@ -53,7 +53,9 @@ function handyLot(shop) { const o = shop.ort && typeof GOTHAM !== "undefined" ? 
   if (o) { const L = typeof GORT !== "undefined" && GORT.lots && GORT.lots[o.id], [x, z] = L || GOT.toGame(o.x, o.z); return { x, z, y: GOT.STR + 0.5 }; } const s = typeof WALK_START !== "undefined" ? WALK_START : { x: 0, z: 0, y: 0 }; return { x: s.x + 6, z: s.z, y: s.y }; }
 function handySpawn(o) { const K = HANDY_CAT[o.key]; if (!K || !K.spec()) return null; const c = o.c ?? K.cols[0] ?? 0x16181b;
   if (typeof addVehicle !== "function") return null;   // Werkstatt: keine Fahrzeuge aus dem Handy
-  o.C = addVehicle(K.spec(), () => K.build(c), o.x, o.z, o.y, o.h || 0, handyName(o.key) + " (gekauft)", c); return o.C; }
+  o.C = addVehicle(K.spec(), () => K.build(c), o.x, o.z, o.y, o.h || 0, handyName(o.key) + " (gekauft)", c);
+  if (typeof inGothamG === "function" && inGothamG(o.x, o.z) && Math.abs(o.y - GOT.STR) > 1) o.C.warten = () => (typeof GPK !== "undefined" && !GPK.done) || (typeof GCB !== "undefined" && !GCB.done);   // auf einem Parkhausdeck oder unter der Strasse: erst fallen lassen, wenn die Decks gebaut sind (stand nach dem Neuladen im Erdgeschoss, Review 2026-12-24)
+  return o.C; }
 function handySave() { try { localStorage.setItem("wm-gekauft", JSON.stringify(HANDY.owned.map(o => { const C = o.C; if (C && Number.isFinite(C.x)) { o.x = C.x; o.z = C.z; o.y = C.y; o.h = C.h; } return { key: o.key, c: o.c, x: +o.x.toFixed(2), z: +o.z.toFixed(2), y: +o.y.toFixed(2), h: +(o.h || 0).toFixed(3) }; }))); } catch (e) {} }
 function handyBuyWare(shopId, key) { const shop = HANDY_SHOPS[shopId], it = shop.waren.find(i => i[0] === key); if (!it || !INV_ITEMS[key]) return;
   if (!kontoKann(it[1])) return toast("Nicht genug Guthaben: " + kontoFmt(it[1]) + " nötig");

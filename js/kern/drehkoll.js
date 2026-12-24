@@ -11,14 +11,14 @@ const DK = { parts: [], grid: new Map(), q: 0, cs: 16, rooms: [], rgrid: new Map
 const dkKey = (i, k) => (i + 32768) * 65536 + (k + 32768);
 // Teil: Mitte cx/cy/cz, Laengsrichtung ux/uz (Einheitsvektor), halbe Laenge hl, halbe Breite hw (quer), halbe Hoehe hh.
 // floor = 0: kein Boden; chain = 1: Stueck einer Kette (Fahrbahnkasten, Seil): steckt etwas ganz darin, nur quer hinaus, nicht ins naechste Stueck;
-// ceil = 0: keine Decke; m: Rand nach aussen
+// ceil = 0: keine Decke; m: Rand nach aussen; fuss = 1: haelt nur Fussgaenger auf (Container-Aufzug: der Tumbler ist breiter als der Container)
 function dkCells(o, fn) {
   const cs = DK.cs, ex = Math.abs(o.ux) * o.hl + Math.abs(o.uz) * o.hw, ez = Math.abs(o.uz) * o.hl + Math.abs(o.ux) * o.hw;
   for (let i = Math.floor((o.cx - ex) / cs), i1 = Math.floor((o.cx + ex) / cs); i <= i1; i++) for (let k = Math.floor((o.cz - ez) / cs), k1 = Math.floor((o.cz + ez) / cs); k <= k1; k++) fn(dkKey(i, k));
 }
 // g: Neigung der Oberseite entlang (ux, uz) (m je m, ab der Mitte; Rampen ohne Stufen, Untergrund-Pruefung 2026-11-16: die Wayne-Wendel war eine Treppe aus 72 Stufen a 7,6 cm)
-function dkAdd({ cx, cy, cz, ux, uz, hl, hw, hh, floor = 1, chain = 0, ceil = 1, m = 0.3, g = 0 }) {
-  const o = { cx, cz, ux, uz, hl: hl + m, hw: hw + m, y0: cy - hh - m, y1: cy + hh + m, top: cy + hh, g, floor, chain, ceil, on: true, _q: 0 };
+function dkAdd({ cx, cy, cz, ux, uz, hl, hw, hh, floor = 1, chain = 0, ceil = 1, m = 0.3, g = 0, fuss = 0 }) {
+  const o = { cx, cz, ux, uz, hl: hl + m, hw: hw + m, y0: cy - hh - m, y1: cy + hh + m, top: cy + hh, g, floor, chain, ceil, fuss, on: true, _q: 0 };
   DK.parts.push(o);
   dkCells(o, key => { let c = DK.grid.get(key); if (!c) DK.grid.set(key, c = []); c.push(o); });
   return o;
@@ -39,16 +39,21 @@ function dkEach(x, z, R, fn) {
       if ((a - ca) ** 2 + (b - cb) ** 2 < R * R || (a === ca && b === cb)) fn(o, a, b, ca, cb); }
   }
 }
-// seitlich hinausschieben, wenn sich y0..y1 (Koerper ab Stufenhoehe) mit dem Teil ueberschneidet
-function dkPush(p, y0, y1, R) {
-  dkEach(p.x, p.z, R, (o, a, b, ca, cb) => {
-    if (o.y1 <= y0 || o.y0 >= y1) return;
-    const ea = a - ca, eb = b - cb, d = Math.hypot(ea, eb); let na, nb;
-    if (d > 1e-6) { na = ca + ea / d * R; nb = cb + eb / d * R; }
-    else if (!o.chain && o.hl - Math.abs(a) < o.hw - Math.abs(b)) { na = (a < 0 ? -1 : 1) * (o.hl + R); nb = b; }
-    else { na = a; nb = (b < 0 ? -1 : 1) * (o.hw + R); }
-    p.x = o.cx + na * o.ux - nb * o.uz; p.z = o.cz + na * o.uz + nb * o.ux;
-  });
+// seitlich hinausschieben, wenn sich y0..y1 (Koerper ab Stufenhoehe) mit dem Teil ueberschneidet. Jedes Teil rechnet mit der schon verschobenen Lage und das Ganze laeuft bis
+// zu dreimal (Review 2026-12-24: vorher schob jedes Teil vom Ausgangspunkt aus und das letzte gewann, darum kam man durch die Mittelsaeule der Parkhaus-Wendel)
+function dkPush(p, y0, y1, R, auto = false) {
+  for (let it = 0; it < 3; it++) { let weg = false;
+    dkEach(p.x, p.z, R, o => {
+      if (o.y1 <= y0 || o.y0 >= y1 || (auto && o.fuss)) return;
+      const dx = p.x - o.cx, dz = p.z - o.cz, a = dx * o.ux + dz * o.uz, b = -dx * o.uz + dz * o.ux, ca = Math.max(-o.hl, Math.min(o.hl, a)), cb = Math.max(-o.hw, Math.min(o.hw, b));
+      const ea = a - ca, eb = b - cb, d = Math.hypot(ea, eb); let na, nb;
+      if (d >= R - 1e-6 && d > 1e-6) return;
+      if (d > 1e-6) { na = ca + ea / d * R; nb = cb + eb / d * R; }
+      else if (!o.chain && o.hl - Math.abs(a) < o.hw - Math.abs(b)) { na = (a < 0 ? -1 : 1) * (o.hl + R); nb = b; }
+      else { na = a; nb = (b < 0 ? -1 : 1) * (o.hw + R); }
+      p.x = o.cx + na * o.ux - nb * o.uz; p.z = o.cz + na * o.uz + nb * o.ux; weg = true;
+    });
+    if (!weg) break; }
 }
 // Decke: tiefste Unterkante eines Teils ab Hoehe y im Kreis (x, z, R), sonst Infinity
 function dkCeil(x, z, R, y) { let c = Infinity; dkEach(x, z, R, o => { if (o.ceil && o.y0 >= y && o.y0 < c) c = o.y0; }); return c; }

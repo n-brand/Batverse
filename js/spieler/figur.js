@@ -139,7 +139,8 @@ function dpStep(dt, P, boden) { const an = dpAn(); if (!an) { if (DP.w) DP.w.vis
   // Kamera ueber der rechten Schulter, hinter der Figur; nicht durch Waende
   const cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), cp = Math.cos(P.pitch), sp = Math.sin(P.pitch), ziel3 = new THREE.Vector3(p.x + cy * DP.side, p.y + 1.62, p.z - sy * DP.side);
   const cam = ziel3.clone().add(new THREE.Vector3(sy * cp, -sp, cy * cp).multiplyScalar(DP.D));
-  if (typeof shotSeg === "function") { const h = shotSeg(ziel3, cam, null, 0.25); if (h) cam.copy(h.p).lerp(ziel3, 0.12); }
+  if (typeof shotSeg === "function") { const kopf = new THREE.Vector3(p.x, p.y + 1.62, p.z), hs = shotSeg(kopf, ziel3, null, 0.08); if (hs) { const f = ziel3.distanceTo(cam); ziel3.copy(hs.p).lerp(kopf, 0.45); cam.copy(ziel3).add(new THREE.Vector3(sy * cp, -sp, cy * cp).multiplyScalar(f)); }   // Wand rechts: Schulterpunkt naeher zum Kopf
+    const h = shotSeg(ziel3, cam, null, 0.25); if (h) cam.copy(h.p).lerp(ziel3, 0.12); }
   camera.position.copy(cam); camera.rotation.set(P.pitch, P.yaw, 0, "YXZ"); return true; }
 
 // ---- Fahrer sichtbar im Fahrzeug (F5, "Ja, weiter" 2026-11-19): im Auto (CAR, fahren.js) mit Aussenkamera sitzt Bruce bzw. Batman (Batsuit am Koerper) auf dem Fahrersitz:

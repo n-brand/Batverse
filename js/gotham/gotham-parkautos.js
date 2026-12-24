@@ -41,7 +41,8 @@ function gpaReal(S) {
   else { const K = HANDY_CAT[S.art]; C = addVehicle(K.spec(), K.build(S.farbe), S.x, S.z, S.y, S.h, K.art + " (" + S.ort + ")", S.farbe); C.idx = GPA.built++; }
   C.park = S; S.v = C; S.cache = null; gpaLodSet(S, false); return C;
 }
-function gpaPack(S) { const C = S.v, i = VEH.indexOf(C); if (i >= 0) VEH.splice(i, 1); scene.remove(C.g); S.cache = C; S.v = null; gpaLodSet(S, true); }
+function gpaPack(S) { const C = S.v, i = VEH.indexOf(C); if (i >= 0) VEH.splice(i, 1); scene.remove(C.g); for (const c of C.circ || []) c[2] = 0;   // eingepackt sperrt es nichts mehr (Review 2026-12-24)
+  S.cache = C; S.v = null; gpaLodSet(S, true); }
 function gpaRef() { if (typeof CAR !== "undefined" && CAR && CAR.on) return CAR; if (typeof walking !== "undefined" && walking && typeof player !== "undefined") return player.pos; return camera.position; }
 function gpaStep() {
   if (!GPA.slots.length) return;

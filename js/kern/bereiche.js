@@ -69,7 +69,7 @@ function areaStep() {
   for (const A of AREAS) { if (A.state === "done") continue; const d = Math.min(...pts.map(p => Math.hypot(p.x - A.x, p.z - A.z))); if (d < A.r && d < bd) { bd = d; best = A; } }
   if (!best) return;
   if (TILES.startup) { if (Math.hypot(camera.position.x - best.x, camera.position.z - best.z) < best.r) { areaRun(best, 1e9); areaFinish(best, true); } return; }
-  if (!areaReady(best)) areaRun(best, TILES.loading() ? TILES.slice() : 1);   // 1 ms: die letzte Portion geht darueber (bis ca. 4 ms), so bleibt das Bild unter +5 ms
+  if (!areaReady(best)) areaRun(best, TILES.laden() ? TILES.slice() : 1);   // 1 ms: die letzte Portion geht darueber (bis ca. 4 ms), so bleibt das Bild unter +5 ms
   else areaFinish(best, false);
 }
 // Netz aus [x, y, z, u, v, ...]-Folge in Portionen bauen (Leistung 2026-11-15: die Hoehlennetze kosteten am Stueck bis 40 ms in einem Bild):
@@ -102,7 +102,7 @@ function mergeWorldStatic(root, target = scene) {
     if (!g.attributes.uv) g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     g.applyMatrix4(o.matrixWorld);
     // Untergrund (Leistung 2026-11-13): ganz unter dem Gelaende liegende Teile (Hoehlen, Batcave) in eigene Netze, damit sie oben ausgeblendet werden koennen
-    g.computeBoundingBox(); const bb = g.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2, ug = bb.max.y < terrainH(cx, cz) - 1.5 && seaD(cx, cz) < -40;   // an der Kueste nie (Wasserhoehlen sieht man vom Boot; seaD an Land negativ)
+    g.computeBoundingBox(); const bb = g.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2, ug = bb.max.y < terrainH(cx, cz) - 1.5 && seaD(cx, cz) < -40 && !(cx > POOL.x0 && cx < POOL.x1 && cz > POOL.z0 && cz < POOL.z1);   // an der Kueste nie (Wasserhoehlen sieht man vom Boot; seaD an Land negativ), der Poolboden auch nicht (Review 2026-12-24: man sah durchs Wasser in die Hoehle)
     const key = m.uuid + (o.castShadow ? "c" : "") + (o.receiveShadow ? "r" : "") + (ug ? "u" : "");
     if (!groups.has(key)) groups.set(key, { m, cast: o.castShadow, recv: o.receiveShadow, ug, list: [] });
     groups.get(key).list.push(g);

@@ -31,6 +31,8 @@ function autoStep() {
 (function autoLoop(now) {
   requestAnimationFrame(autoLoop);
   if (!AUTO.on || AUTO.done) return;
+  if (typeof stadtFertig === "function" && !stadtFertig()) { AUTO.start = now; AUTO.t0 = 0; AUTO.n = 0; AUTO.prev = now; return; }   // erst messen, wenn die Stadt steht (Review 2026-12-24, E1: beim Kaltstart schaltete die Automatik
+  // waehrend des Aufbaus Aufloesung und Schatten dauerhaft herunter)
   if (now - AUTO.start > 180000) { AUTO.done = true; return; }
   const gap = now - (AUTO.prev || now); AUTO.prev = now;
   const busy = gap > 250 || now - AUTO.start < 10000 || document.hidden || TILES.queue.length > 0 || TERR.queue.length > 0 || (window.settingsOpen && settingsOpen());

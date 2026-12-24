@@ -250,7 +250,8 @@ function gothamRoadAt(x, z, feet) {
 // Leistung (Nicolas 2026-11-13): grosse Gotham-Netze (Strassen, Gehsteige, Bordsteine, Kai, untere Strasse) in Zellen von GCELL m teilen. Jede Zelle
 // wird nur gezeichnet, wenn sie im Blickfeld liegt (eigene Huelle) und naeher als die Sichtweite plus 200 m ist (gHideStep, jedes Bild aus start.js);
 // vorher war je Netz die ganze Insel ein Stueck und wurde immer ganz gezeichnet. free: Punktdaten nach dem Hochladen auf die Grafikkarte freigeben
-// (spart JS-Speicher; die Teile sind dann nicht mehr per Rechtsklick anwaehlbar, der Strahl trifft das Gelaende/die Fahrbahn darunter).
+// (spart JS-Speicher; die Teile sind dann nicht mehr per Rechtsklick anwaehlbar, der Strahl trifft das Gelaende/die Fahrbahn darunter). Freigegeben wird nur noch am Handy
+// (Review 2026-12-24, E8): am PC sind es 27 MB, ohne sie kann die Grafikkarte nach einem Kontextverlust nichts wiederherstellen (kern/kontext.js)
 const GCELL = 768, GHIDE = [], GHIDE_FAR = [];   // GHIDE_FAR: bis zur Kamera-Fernebene sichtbar (Gebaeude-Huellen, Skyline G3/G4)
 // 384 m getestet (2026-11-13): 5-9 % weniger Dreiecke, aber bis 37 Aufrufe mehr; bei G3 neu pruefen
 function freeAfterUpload() { this.array = null; }
@@ -263,10 +264,10 @@ function gsplit(g, m, name, opt = {}) {
   const v = new THREE.Vector3();
   for (const B of buckets.values()) { const sg = new THREE.BufferGeometry(); for (const [k, at] of Object.entries(g.attributes)) sg.setAttribute(k, at); sg.setIndex(B);
     const box = new THREE.Box3(); for (const i of B) box.expandByPoint(v.fromArray(pos, i * 3)); sg.boundingBox = box; sg.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    if (opt.free) sg.index.onUpload(freeAfterUpload);
+    if (opt.free && TILES.mobile) sg.index.onUpload(freeAfterUpload);
     const o = new THREE.Mesh(sg, m); o.name = name; o.receiveShadow = opt.recv !== false; o.castShadow = !!opt.cast; o.userData.keep = true; o.userData.noLift = true; if (opt.free) o.raycast = () => {};
     grp.add(o); (opt.far ? GHIDE_FAR : GHIDE).push(o); }
-  if (opt.free) for (const at of Object.values(g.attributes)) at.onUpload(freeAfterUpload);
+  if (opt.free && TILES.mobile) for (const at of Object.values(g.attributes)) at.onUpload(freeAfterUpload);
   scene.add(grp); return grp;
 }
 function gHideStep(cam) { const lim = typeof OVERVIEW !== "undefined" && OVERVIEW.on ? Infinity : (TILES.range * TILE + 150) + 200, p = cam.position;   // Mega-Orbit (Uebersicht): alle Strassen/Gehsteige zeigen (Nicolas 2026-11-16)

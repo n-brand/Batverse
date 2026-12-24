@@ -180,7 +180,7 @@
       "spieler/schusswaffen.js",
       "ui/handy.js", "gotham/gotham-parkautos.js", "ui/dating.js", "ui/kalender.js", "ui/aktien.js", "ui/vorschau.js", "ui/akte.js",
       "ui/bedienung.js",
-      "kern/schleife.js",
+      "kern/kontext.js", "kern/schleife.js",
       "gelaende/felsen.js",
       "strassen/serpentine-bau.js",
       "aussen/einfahrtstor.js",
@@ -214,7 +214,7 @@
     } catch (e) { console.warn("Gelaende-Zwischenspeicher nicht verfuegbar", e); }
     FILES.forEach((f, n) => {
       const el = document.createElement("script"); el.src = "js/" + f + "?v=" + BV_V;   /* ?v: immer der aktuelle Stand (der Python-Server schickt keine Cache-Angaben, der Browser hielt geaenderte Skripte sonst noch eine Weile fuer frisch) */ el.async = false;
-      el.onload = () => { const now = performance.now(); LD.times.push([f, Math.round(now - prev)]); prev = now; bar.style.width = Math.round(4 + (n + 1) / FILES.length * 92) + "%"; if (FILES[n + 1]) step.textContent = label(FILES[n + 1]); else LD.total = Math.round(now - LD.t0); };
+      el.onload = () => { const now = performance.now(); LD.times.push([f, Math.round(now - prev)]); prev = now; bar.style.width = Math.round(4 + (n + 1) / FILES.length * 44) + "%";   /* zweite Haelfte: Aufbau der Stadt (kern/start.js) */  if (FILES[n + 1]) step.textContent = label(FILES[n + 1]); else LD.total = Math.round(now - LD.t0); };
       el.onerror = () => { step.textContent = "Fehler beim Laden: " + f + " (Seite neu laden)"; };
       document.body.appendChild(el);
     });

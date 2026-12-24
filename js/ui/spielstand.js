@@ -49,6 +49,6 @@ document.getElementById("set-stand-load")?.addEventListener("click", e => { e.cu
 document.getElementById("set-stand-auto")?.addEventListener("change", e => { STAND.auto = e.currentTarget.checked; try { localStorage.setItem("wm-stand-auto", STAND.auto ? "1" : "0"); } catch (err) {} });
 standUI();
 // beim Start: nach dem Ladebildschirm fortsetzen (vorher nicht speichern, sonst ueberschreibt der Startzustand den Stand)
-{ const t0 = performance.now(), wait = () => { if (document.getElementById("loading") && performance.now() - t0 < 40000) return setTimeout(wait, 300);
+{ const t0 = performance.now(), wait = () => { if (document.getElementById("loading") && performance.now() - t0 < 80000) return setTimeout(wait, 300);
     if (STAND.auto) try { standLoad(false); } catch (e) {} STAND.restored = true; standUI(); };
   setTimeout(wait, 300); }

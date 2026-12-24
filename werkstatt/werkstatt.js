@@ -310,9 +310,10 @@ const pick = $("pick");
 MODELLE.forEach((m, i) => { const o = document.createElement("option"); o.value = i; o.textContent = m.name; pick.appendChild(o); });
 { const og = document.createElement("optgroup"); og.label = "Umbauprojekt"; const o = document.createElement("option"); o.value = "projekt"; o.textContent = "Aktuelles Projekt: " + PROJEKT.name; og.appendChild(o); const o2 = document.createElement("option"); o2.value = "casino2"; o2.textContent = "Casino (realistisch)"; og.appendChild(o2); const o3 = document.createElement("option"); o3.value = "figur"; o3.textContent = "Spielfiguren"; og.appendChild(o3); const o4 = document.createElement("option"); o4.value = "groesse"; o4.textContent = "Grössenvergleich (alle Fahrzeuge)"; og.appendChild(o4); pick.insertBefore(og, pick.firstChild); }
 { const og = document.createElement("optgroup"); og.label = "Gebäude-Vorlagen (kommen mit G3)"; const o = document.createElement("option"); o.disabled = true; o.textContent = "noch keine"; og.appendChild(o); pick.appendChild(og); }
-pick.onchange = () => pick.value === "projekt" ? projektZeigen() : pick.value === "casino2" ? casino2Zeigen() : pick.value === "figur" ? figurZeigen() : pick.value === "groesse" ? groesseZeigen() : pick.value.startsWith("geb:") ? gebZeigen(pick.value.slice(4)) : laden(+pick.value);
+pick.onchange = () => { if (typeof schauLicht === "function") schauLicht(null); pickZeigen(); };
+const pickZeigen = () => pick.value === "projekt" ? projektZeigen() : pick.value === "casino2" ? casino2Zeigen() : pick.value === "figur" ? figurZeigen() : pick.value === "groesse" ? groesseZeigen() : pick.value.startsWith("serp:") ? serpZeigen(pick.value.slice(5)) : pick.value.startsWith("geb:") ? gebZeigen(pick.value.slice(4)) : laden(+pick.value);
 let modus = "orbit";
-let setModus = m => { const war = modus; modus = m;   // let: person.js haengt das Aussteigen als Person an
+let setModus = m => { const war = modus; modus = m; if (m !== "orbit" && typeof schauLicht === "function") schauLicht(null);   // let: person.js haengt das Aussteigen als Person an
   if (AKT && AKT.g && !AKT.flug) scheibenAus(AKT, false);   // Scheiben nach der Fahrersicht wieder da (modelle.js)
   if (AKT && AKT.flug && war === "drive" && m !== "drive") world.userData.car.leave(); for (const [id, k] of [["m-orbit", "orbit"], ["m-drive", "drive"], ["m-spin", "spin"], ["m-person", "person"], ["m-geist", "geist"]]) $(id)?.setAttribute("aria-pressed", String(m === k));
   if (war === "person" && m !== "person" && typeof personEnd === "function") personEnd(); if (war === "geist" && m !== "geist" && typeof geistEnd === "function") geistEnd(); walking = m === "drive" || m === "person";   // Person-Modus (person.js)
@@ -388,7 +389,7 @@ function folgeKamera(A, s, dt) {
     camera.position.set(A.x + sx * c + sz * sn, sy + (A.y || 0), A.z - sx * sn + sz * c); camera.rotation.set(kPitch + TG.sy * 0.15, kYaw + TG.sx * 0.1, 0, "YXZ"); }
   else { const D = (s.camD || 8) * TG.dK, H = Math.max(0.9, Math.min(7, 2.2 - kPitch * 6)), tx = A.x, ty = (s.camH || 1.2) + (A.y || 0), tz = A.z;
     const ex = Math.sin(kYaw) * D, ey = Math.max(0.5, H - 1.3 + 0.9 + TG.hK), ez = Math.cos(kYaw) * D;
-    camera.position.set(tx + ex + TG.sx, Math.max(0.3, ty + ey + TG.sy), tz + ez); camera.up.set(0, 1, 0); camera.lookAt(tx, ty + 0.3, tz); }
+    camera.position.set(tx + ex + TG.sx, Math.max((typeof werkBoden === "function" ? werkBoden(tx + ex, tz + ez, (A.y || 0) + 4) : 0) + 0.3, ty + ey + TG.sy), tz + ez); camera.up.set(0, 1, 0); camera.lookAt(tx, ty + 0.3, tz); }
 }
 function fahren(dt) {
   const A = AKT, s = A.spec, vmax = (s.maxF || s.maxN || 30) * (A.towed ? TOW.slow : 1), gas = down("KeyW", "ArrowUp"), brems = down("KeyS", "ArrowDown"), links = down("KeyA", "ArrowLeft"), rechts = down("KeyD", "ArrowRight");
@@ -437,12 +438,13 @@ function fahren(dt) {
   if (boosting && A.v < vmax + 40 / 3.6) A.v = Math.min(vmax + 40 / 3.6, A.v + 80 * dt);
   if (s.jump && tap && !A.air && A.v >= 14) { A.air = true; A.vy = 7.5; A.v += A.jetM ? 6 : 3; A.jet = 0.9; toast("Sprung!"); if (A.jetM && typeof engineJet === "function") engineJet(); }
   if (A.air) { A.vy -= 14 * dt; A.y += A.vy * dt; const tp = Math.max(-0.12, Math.min(0.2, Math.atan2(A.vy, Math.max(8, Math.abs(A.v))) * 0.4)); A.pitch += (tp - A.pitch) * Math.min(1, dt * 2);
-    if (A.y <= 0) { A.y = 0; A.vy = 0; A.air = false; } }
+    const bo = A.boden || 0; if (A.y <= bo) { A.y = bo; A.vy = 0; A.air = false; } }   // Boden der Serpentinen (serpentinen.js), sonst 0
   else A.pitch += (0 - A.pitch) * Math.min(1, dt * 10);
   if (A.jetM) { A.jet = Math.max(0, A.jet - dt); A.jetM.emissiveIntensity = Math.min(2.5, A.jet * 4); }
   if (A.flame) { const k = A.boostOn ? 0.85 + 0.3 * Math.random() : Math.min(1, A.jet * 2); A.flame.visible = k > 0.02; A.flame.scale.set(0.8 + 0.3 * k, 0.8 + 0.3 * k, k); }
   A.v = Math.max(th < 0 ? -(s.revMax || 8) : -16, Math.min(vmax + (boosting ? 40 / 3.6 : 0) + (A.air ? 6 : 0), A.v));
-  A.x -= Math.sin(A.h) * A.v * dt; A.z -= Math.cos(A.h) * A.v * dt;   // vorne = -z im Modell
+  const ax0 = A.x, az0 = A.z; A.x -= Math.sin(A.h) * A.v * dt; A.z -= Math.cos(A.h) * A.v * dt;   // vorne = -z im Modell
+  if (typeof werkAuto === "function") werkAuto(A, s, ax0, az0, dt);     // Hoehe, Neigung und Mauern der Serpentinen (serpentinen.js)
   if (s.push && schieben(A)) A.v *= Math.max(0, 1 - dt * 1.2);           // Schaufel schiebt Zielfahrzeuge (wie vehPushStep in fahren.js)
   if (s.tow) abschleppen(A, tap);                                         // Abschleppwagen: Leertaste = Zielauto anhaengen / absetzen (wie towToggle in fahren.js)
   const lim = 580; A.x = Math.max(-lim, Math.min(lim, A.x)); A.z = Math.max(-lim, Math.min(lim, A.z));
@@ -565,7 +567,7 @@ function loop(t) {
     } else if (modus === "drive") fahren(dt);
     else { if (modus === "spin") { AKT.h += dt * 0.5; setze(); } controls.update(); }
     const px = F ? F.x : AKT.x, pz = F ? F.z : AKT.z, py = F ? Math.max(0, F.y - 10) : 0;
-    sunFollow(new THREE.Vector3(px, py, pz), 100);   // in ganzen Schatten-Texeln (basis.js, gegen Flimmern beim schnellen Fahren)
+    if (typeof SCHAU !== "undefined" && SCHAU) sunFollow(SCHAU.p, SCHAU.d); else sunFollow(new THREE.Vector3(px, py, pz), 100);   // in ganzen Schatten-Texeln (basis.js, gegen Flimmern beim schnellen Fahren)
   }
   zielGruppe.visible = !!(AKT && AKT.turret); feuerStep(dt);   // Zielscheiben nur im Panzer, Feuer nur mit Loeschfahrzeug
   schuesseStep(dt); autosStep(dt);

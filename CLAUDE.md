@@ -76,6 +76,7 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 | Dritte Person zu Fuss | **V** (Spiel und Werkstatt-Person): Kamera hinter der Figur über die rechte Schulter, nochmal V = Ich-Sicht; bleibt gespeichert |
 | U-Bahn | zu Fuss die Treppe neben dem U-Schild hinunter; auf dem Bahnsteig an eine offene Tür gehen = einsteigen; im Zug WASD gehen, Maus schauen; an einer offenen Tür zum Bahnsteig hinausgehen = aussteigen; wer beim Schliessen in der Tür steht, hält sie auf (Verspätung) |
 | Werkstatt-Modi | 1 Ansehen, 2 Fahren, 3 Drehteller, 4 Person, 5 Geist, Z Zeichnen |
+| Werkstatt: Serpentinen alt und neu | Auswahl oben "Serpentinen (alt und neu)"; Knöpfe "Fahren ab oben / unten" und "Zu Fuss" in der Infotafel, auch im Teleport-Menü (T) |
 | Werkstatt-Teleport und Einsteigen | **T** = Teleport-Menü (Orte und Fahrzeuge, immer als Person); vor dem Fahrzeug **Rechtsklick oder F** = einsteigen, im Fahrzeug **F oder E** (Fluggeräte Shift) = aussteigen, du stehst wieder als Person daneben |
 
 Neue Tasten (z. B. Drift) hier eintragen, sobald sie gebaut sind.

@@ -181,3 +181,6 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 
 69. **Glücksrad im Casino:** Im früheren Casino stand es mittig 7 m hinter dem Eingang; seit Casino v2 (2026-11-23) gibt es das Rad nur noch in der Werkstatt. Soll es wieder ins Casino, zum Beispiel an dieselbe Stelle?
    - *Bis dahin:* nur in der Werkstatt.
+
+70. **Serpentinen 2 ins Spiel übernehmen?** Die neue Fassung hat drei statt zwei Kehren und ist 78 m länger, Anfang und Ende liegen gleich. Gefällt sie dir, ersetze ich damit die alte im Spiel (Gelände, Laufen, Fahren und Wald müssen dann angepasst werden).
+   - *Bis dahin:* nur in der Werkstatt, im Spiel bleibt die alte.

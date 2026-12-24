@@ -101,6 +101,7 @@
     import { OrbitControls } from "three/addons/controls/OrbitControls.js";
     import { installOrbitPick, PICK_ICONS } from "../shared/orbit-pick.js";
     import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+    { const s = document.createElement("script"); s.src = "../js/gotham/geraete-bau.js?v=" + Date.now(); s.async = false; document.body.appendChild(s); }   // Bausatz fuer Automaten und Tresore (braucht beim Laden nichts)
     // Wie im Spiel: Grundgeruest (kern/basis.js) und Fahrzeugmodelle (fahrzeuge/modelle.js) als klassische Skripte, danach die Werkstatt (werkstatt.js).
     // ghost / teleportToPoint braucht das Rechtsklick-Menue aus basis.js; hier setzt "Hierhin teleportieren" das Fahrzeug an den Punkt.
     Object.assign(window, { THREE, OrbitControls, installOrbitPick, PICK_ICONS, mergeGeometries, mergeVertices, ghost: false, teleportToPoint: p => window.werkstattTeleport && window.werkstattTeleport(p) });

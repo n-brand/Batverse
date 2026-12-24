@@ -9,6 +9,14 @@ Nicolas 2026-11-17: "Die einarmigen Banditen sollen nochmal einen eigenen Bausch
 - **S3 Spielfenster** (gebaut): `js/ui/spielautomat.js` – Walzen (je 20 Felder), Gewinnlinie, Einsatz 10/50/100/500/1 000 in Jetons, Hebel ziehen, DREHEN oder Leertaste, Walzen halten nacheinander, Gewinnplan, letzte Ergebnisse.
 - **S4 Casino** (gebaut): alle Automaten im Casino als Instanzen des Modells (4 Gehäusefarben, 3 Bildschirm-Varianten), je Reihe ein Rechtsklick-Ziel "Spielautomat spielen".
 
+## Neues Modell (2026-12-24)
+
+Nicolas: "3D-Überarbeitung der Automaten, Tresore etc." – Bedienung und Gewinnplan unverändert.
+
+- `buildSpielautomat(farbe, { screen, sign })` und `spielautomatInstanzen(parent, liste)` wie bisher; `userData.screen` und `userData.hebel` ebenso. Masse 0,76 x 0,94 x 2,14 m mal `SLOT_SCALE` (1,25).
+- Vorlagen `slotVorlage("walzen" | "schirm")` fein, mit `"fern-"` davor schlank (Einzelgeräte ab `SLOT_FERN` = 9 m, Casino immer). Netze und Materialien sind geteilt, Lack- und Lichtfarbe kommen beim Aufstellen dazu (`SLOT_PL`).
+- Alle beleuchteten Flächen liegen in einem Bild je Spiel (`slotKunstMalen`, Lage in `SLOT_AT`); Farben und Titel in `SLOT_THEMA`, Zeichen in `slotZeichen`. Neues Spiel = dort je eine Zeile ergänzen.
+
 ## Gewinnplan (Einsatz x Faktor, Annahme, OFFENE-FRAGEN 32)
 
 | Linie | Faktor |

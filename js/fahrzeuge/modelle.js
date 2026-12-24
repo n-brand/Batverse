@@ -1184,7 +1184,7 @@ function buildHaulTruck() {
   D(-4.8, 4.8, 7.0, 7.3, zF + 0.1, -2.5, bodyM);                                                                                // Schutzdach
   for (let x = -4.4; x <= 4.41; x += 1.1) D(x - 0.08, x + 0.08, 6.6, 7.0, zF + 0.2, -2.6, steel);                              // Dachtraeger
   { const rr = rng(97), rock = M(0x8a857c, { roughness: 1, flatShading: true }), parts = [];
-    for (let i = 0; i < 70; i++) { const s = 0.5 + rr() * 0.7, geo = new THREE.IcosahedronGeometry(s, 0).toNonIndexed(); geo.scale(1, 0.75, 1); geo.rotateY(rr() * 6);
+    for (let i = 0; i < 70; i++) { const s = 0.5 + rr() * 0.7, geo = new THREE.IcosahedronGeometry(s, 0); geo.scale(1, 0.75, 1); geo.rotateY(rr() * 6);
       const z = -2.0 + rr() * (zR - 2.6), hz = 1 - Math.abs(z - (zR - 4.2)) / 6; geo.translate((rr() - 0.5) * 6.6, 3.8 + rr() * (1.6 + 1.6 * hz) + s * 0.4 - 3.7, z - (zR - 1.4)); parts.push(geo); }
     for (const p of parts) for (const k of Object.keys(p.attributes)) if (!["position", "normal"].includes(k)) p.deleteAttribute(k);
     dump.add(new THREE.Mesh(mergeGeometries(parts, false), rock)); }

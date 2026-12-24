@@ -42,6 +42,8 @@ function caveUpAt(x, z) { return cmuAt(Math.floor((x - UCX0) / CELL), Math.floor
       push(rock, [[ax, UY, az], [bx, UY, bz], [bx, ceilY(bx, bz), bz], [ax, ceilY(ax, az), az]], uvWall);
     }
   }
+  // Kragen um Aufzugschacht und Treppenhaus (Review 2026-12-24, A13): Boden und Decke sind aus 0,6-m-Zellen mit krummen Ecken, daneben blieben Spalte bis 0,9 m offen
+  schachtKragen((p, c) => { push(floor, p.map(([x, z]) => [x, UY - 0.012, z]), uvFlat); if (!c) push(rock, p.map(([x, z]) => [x, ceilY(x, z) + 0.2, z]), uvWall); });
   const mk = areaMesh;                                                     // in Portionen (kern/bereiche.js), vorher alles in einem Bild
   const grate = canvasTex(64, 64, (g, w, h) => { g.fillStyle = "#5d6168"; g.fillRect(0, 0, w, h); g.fillStyle = "#3b3e44"; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 3); });
   grate.repeat.set(1, 1);
@@ -74,7 +76,7 @@ function caveUpAt(x, z) { return cmuAt(Math.floor((x - UCX0) / CELL), Math.floor
       B(xw + i * tr, xw + (i + 1) * tr, ym, ym + (i + 1) * r, zB[0], zB[1], mat.floorStone);
     }
     B(STW.x0, xw, LY, ym, STW.z0, STW.z1, mat.floorStone);
-    B(xe, STW.x1, UY - 0.3, UY, STW.z0, STW.z1, mat.floorStone);
+    B(xe, STW.x1, UY - 0.3, UY + 0.012, STW.z0, STW.z1, mat.floorStone);
     // Schachtwaende des Treppenhauses zwischen den Ebenen (Fels), unten Eingang Spur A im Osten
     const rk = M(0x6f6b64, { map: texClone(rockTex, 1 / 2, 1 / 2), roughness: 1 });
     B(STW.x0 - 0.4, STW.x1, LY, UY, STW.z0 - 0.4, STW.z0, rk); B(STW.x0 - 0.4, STW.x1, LY, UY, STW.z1, STW.z1 + 0.4, rk); B(STW.x0 - 0.4, STW.x0, LY, UY, STW.z0, STW.z1, rk);
@@ -167,13 +169,14 @@ function caveUpAt(x, z) { return cmuAt(Math.floor((x - UCX0) / CELL), Math.floor
     B(cx - 8, cx + 8, UY, UY + 0.04, cz - 8, cz + 8, M(0x3a3d42, { roughness: 0.8 }), false);                                    // Landeplatz
     const ring = new THREE.Mesh(new THREE.TorusGeometry(5.5, 0.15, 6, 48).rotateX(Math.PI / 2), M(0xf2c230, { roughness: 0.6 })); ring.position.set(cx, UY + 0.06, cz); world.add(ring);
     { const l = new THREE.PointLight(0xdfe8ff, 0, 30, 1.4); l.position.set(cx, UY + 7, cz); l.userData.I = 30; scene.add(l); caveLights.push(l); }
-    // Rasenklappen: zwei Haelften, buendig mit dem Rand; oeffnen = erst 0,6 m absenken, dann nach Westen/Osten unter den Rasen gleiten
+    // Rasenklappen: zwei Haelften, buendig mit dem Rand; oeffnen = erst absenken (West 0,6 m, Ost 1,05 m), dann beide nach Westen unter den Rasen gleiten, die Osthaelfte unter der anderen
+    // (nach Osten faellt das Gelaende ab: dort schwebte die offene Klappe bis 3,5 m ueber der Wiese; Review 2026-12-24)
     const gc = new THREE.Color(0x5b8c3c).lerp(new THREE.Color(0x739c47), vnoise(cx / 40, cz / 40)).lerp(new THREE.Color(0x3b6430), forestD(cx, cz) * 0.8), grassM = M(gc.getHex(), { map: grassTex, roughness: 1 }), hatch = new THREE.Group(); hatch.userData.dynamic = true; world.add(hatch); const halves = [];
     for (const sd of [-1, 1]) { const h = new THREE.Group(), p = new THREE.Mesh(new THREE.BoxGeometry(R, 0.35, 2 * R), [concrete, concrete, grassM, concrete, concrete, concrete]); p.position.set(sd * R / 2, -0.175, 0); p.castShadow = p.receiveShadow = true; h.add(p); h.position.set(cx, rim, cz); hatch.add(h); halves.push({ h, sd }); }
     const hs = S(cx - R, cx + R, rim - 0.35, rim, cz - R, cz + R);
-    gates.push({ name: "Rasenklappe (Silo)", g: hatch, open: 0, target: 0, dur: 6,
+    gates.push({ name: "Rasenklappe (Silo)", g: hatch, open: 0, target: 0, dur: 8,
       solid: hs, a: [cx - R, cz], b: [cx + R, cz],
-      anim: f => { const sink = Math.min(1, f / 0.15) * 0.6, slide = Math.max(0, (f - 0.15) / 0.85) * (R + 0.3); for (const { h, sd } of halves) h.position.set(cx + sd * slide, rim - sink, cz); } });
+      anim: f => { const s = Math.min(1, f / 0.15), w = Math.max(0, (f - 0.15) / 0.85); for (const { h, sd } of halves) h.position.set(cx - w * (sd < 0 ? R + 0.3 : 2 * R + 0.3), rim - s * (sd < 0 ? 0.6 : 1.05), cz); } });
     // Rasenkragen um den Schacht (der Gelaendeausschnitt ist etwas groesser als der Schacht): feines Netz wie das Gelaende, am Rand auf Randhoehe
     { const E = R + 3.6, st = 0.5, n = Math.round(2 * E / st), pos = [], col = [], uv = [], idx = [], c = new THREE.Color(), cA = new THREE.Color(0x5b8c3c), cB = new THREE.Color(0x739c47), cL = new THREE.Color(0x6aa84a), cF = new THREE.Color(0x3b6430);
       for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = cx - E + i * st, z = cz - E + j * st, d = Math.max(Math.abs(x - cx), Math.abs(z - cz));

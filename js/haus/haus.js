@@ -11,6 +11,7 @@ const HOUSE_PX = [[394, 689], [423, 689], [423, 703], [466, 703], [466, 696], [5
   [228, 1023], [197, 1023], [197, 993], [203, 993], [203, 950], [197, 950], [197, 865], [203, 865], [203, 820], [195, 820], [195, 792], [223, 792], [223, 800],
   [297, 800], [297, 827], [398, 827], [398, 722], [394, 722]];
 const HOUSE = HOUSE_PX.map(([px, py]) => mp(px, py));                   // [x, z]
+terrainAus(HOUSE);                                                      // kein Rasen im Haus
 const TOWERS_PX = [[394, 423, 689, 722], [581, 610, 689, 722], [613, 643, 992, 1022], [197, 228, 993, 1023], [362, 390, 993, 1023], [195, 223, 792, 820]];
 const FL0 = 0.6, FLOOR_H = 4.7, FL1 = FL0 + FLOOR_H, ROOF_Y = FL0 + 2 * FLOOR_H, WT = 0.8, TILE_W = 6.25;
 function inPoly(poly, x, z) {
@@ -97,8 +98,8 @@ const THEATRE = rectW(tmp(287.5, 532.5), tmp(467.5, 630));             // Theatr
 const PARLOR = rectW(tmp(122.5, 610), tmp(215, 782.5));                // Parlor II + Martha's Garden (2. OG), darauf der Landeplatz
 const CORR = rectW(tmp(215, 610), tmp(315, 635));                      // Gang zwischen beiden
 const THEATRE_DIV = tmp(385, 0)[1], GARDEN_X = tmp(0, 697.5)[0];
-const TSTAIR = { x0: -37.4, x1: -31.3, z0: 8.9, z1: 13.1 };              // 1. OG -> 2. OG (rote Treppe im Theatre)
-const OSTAIR = { x0: -37.4, x1: -31.3, z0: 13.5, z1: 17.7 };             // 2. OG -> Observatory
+const TSTAIR = { x0: -38.2, x1: -32.1, z0: 8.9, z1: 13.1 };              // 1. OG -> 2. OG (rote Treppe im Theatre); beide Treppen 0,8 m weiter westlich als auf der Karte: am Austritt blieben nur 0,43 m bis zur Wand (Review 2026-12-24)
+const OSTAIR = { x0: -38.2, x1: -32.1, z0: 13.5, z1: 17.7 };             // 2. OG -> Observatory
 // Tiefgarage (Karte "Garage", gleiche Orientierung); Ein- und Ausfahrt sind seit A1 zu (nur Treppe und Aufzug)
 const gmp = (gx, gy) => mp(337 + (gx - 200) * 0.697, 827 + (gy - 166) * 0.697);
 // Nicolas 2026-11-10 (Skizze): vergroessert, Nord bis z 7,5 (kurz vor dem Brunnenbecken), Sued durchgehend bis z 61,5 (Nicolas: etwas laenger als der Spectre), Kerbe in der Mitte gefuellt; Ostwand x 4,7 mit Tor zur Garagenrampe
@@ -126,7 +127,7 @@ const GHOLE = [GSTAIR.x0, -40.2, GSTAIR.z0, GSTAIR.z1];                  // Deck
       const p = [L - s * out, L + s * WT].sort((u, v) => u - v);
       if (axis === "x") B(a0 - ext, a1 + ext, y0, y1, p[0], p[1], stoneLight, false); else B(p[0], p[1], y0, y1, a0 - ext, a1 + ext, stoneLight, false);
     };
-    band(0.12, 0, FL0, 0.12);
+    band(0.12, 0, FL0 - 0.012, 0.12);                                   // Sockel knapp unter dem Boden (in den Tueroeffnungen lagen beide gleich hoch)
     band(0.18, FL1 - 0.25, FL1 + 0.05, 0.18);
     band(0.45, ROOF_Y, ROOF_Y + 0.5, 0.45);
     // Balustrade auf dem Dachrand
@@ -159,7 +160,8 @@ const GHOLE = [GSTAIR.x0, -40.2, GSTAIR.z0, GSTAIR.z1];                  // Deck
     }
   }
   // Grosse Halle in der Mitte: Satteldach aus Glas (wie das Vorbild), Kamine auf dem Dach
-  { const [ga, gb] = [mp(470, 702), mp(534, 752)]; gableRoof(Math.min(ga[0], gb[0]), Math.max(ga[0], gb[0]), Math.min(ga[1], gb[1]), Math.max(ga[1], gb[1]), ROOF_Y + 0.3, 3.6, 0.2, M(0x9fc3d6, { roughness: 0.15, metalness: 0.4 })); }
+  { const [ga, gb] = [mp(470, 702), mp(534, 752)]; gableRoof(Math.min(ga[0], gb[0]), Math.max(ga[0], gb[0]), Math.min(ga[1], gb[1]), Math.max(ga[1], gb[1]), ROOF_Y + 0.3, 3.6, 0.2, M(0x9fc3d6, { roughness: 0.15, metalness: 0.4 }));
+    const x0 = Math.min(ga[0], gb[0]), x1 = Math.max(ga[0], gb[0]), z0 = Math.min(ga[1], gb[1]), z1 = Math.max(ga[1], gb[1]); for (let k = 0; k < 9; k++) { const e = (z1 - z0) / 2 * k / 9; S(x0, x1, ROOF_Y + 0.3 + k * 0.4, ROOF_Y + 0.7 + k * 0.4, z0 + e, z1 - e); } }   // Kollision in Stufen (man lief durch das Glasdach)
   for (const [cx, cz] of [[-47, 30], [-30, 47], [-12, 37], [-15, 17], [-40, -11], [-55, -2], [-8, -20], [-35, 15], [-50, 42]]) {
     if (!inPoly(HOUSE, cx, cz) || !inPoly(HOUSE, cx + 3, cz + 1)) continue;
     if ([THEATRE, PARLOR, CORR].some(r => cx > r.x0 - 4 && cx < r.x1 + 1 && cz > r.z0 - 1.5 && cz < r.z1 + 1.5)) continue;
@@ -325,7 +327,7 @@ const GHOLE = [GSTAIR.x0, -40.2, GSTAIR.z0, GSTAIR.z1];                  // Deck
     for (const [x0, x1, z0, z1] of box4({ x0: T.x0 + 0.5, x1: T.x1 - 0.5, z0: T.z0 + 0.5, z1: T.z1 - 0.5 }, [[OSTAIR.x0, OSTAIR.x1, OSTAIR.z0, OSTAIR.z1]])) B(x0, x1, TF2 - 0.3, TF2, z0, z1, floorMat);
     B(T.x0 - 0.3, T.x1 + 0.3, top2, top2 + 0.3, T.z0 - 0.3, T.z1 + 0.3, mat.slate);
     B(T.x0 - 0.4, T.x1 + 0.4, top2 - 0.4, top2, T.z0 - 0.4, T.z1 + 0.4, stoneLight, false);
-    wall("x", T.x0 + 0.5, T.x1 - 0.5, THEATRE_DIV, TF, TF2 - 0.3, [[T.x0 + 3, T.x0 + 4.6, TF, TF + 2.6]], mat.white, 0.25);
+    wall("x", T.x0 + 0.5, T.x1 - 0.5, THEATRE_DIV, TF, TF2 - 0.3, [[T.x1 - 7.2, T.x1 - 5.6, TF, TF + 2.6]], mat.white, 0.25);   // Tuer zum Lager neben der Leinwand (lag dahinter)
     stairU(TSTAIR, FL1, TF); stairU(OSTAIR, TF, TF2);
     // Kinosaal: Leinwand an der Trennwand, Sitzreihen; Lager: Regale
     B(T.x0 + 1, T.x0 + 9, TF + 0.8, TF + 3.6, THEATRE_DIV + 0.13, THEATRE_DIV + 0.18, new THREE.MeshBasicMaterial({ color: 0xe8ecf2 }), false, world, false);

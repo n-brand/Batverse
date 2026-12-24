@@ -78,7 +78,9 @@
   for (const f of [0.12, 0.38, 0.62, 0.88]) { const s = f * WFT.sP, p = WFT.curve.getPointAt(s / WFT.len), l = new THREE.PointLight(0xffe2b8, 0, 40, 1.6); l.position.set(p.x, WFT.y(s) + 4.4, p.z); l.userData.I = 40; scene.add(l); caveLights.push(l); }
   // Portal: Fels um die Oeffnung (das Gelaende ist dort ausgeschnitten), Saeulen im 0,8-m-Raster bis knapp uebers Gelaende
   const portalRock = M(0x8f8b84, { map: texClone(rockTex, 1 / 3, 1 / 3), roughness: 1 }), [px, pz] = [-107.8, -186], st = 0.8;
-  for (let x = WF_PORTAL.x0 + 1.4; x < WF_PORTAL.x1 + 2.4; x += st) for (let z = WF_PORTAL.z0 - 1.2; z < WF_PORTAL.z1 + 1.2; z += st) {
+  for (let x = WF_PORTAL.x0 + 1.4 - 5 * st; x < WF_PORTAL.x1 + 2.4; x += st) for (let z = WF_PORTAL.z0 - 1.2 - 3 * st; z < WF_PORTAL.z1 + 1.2 + 3 * st; z += st) {
+    const kern = x > WF_PORTAL.x0 + 1.3 && z > WF_PORTAL.z0 - 1.3 && z < WF_PORTAL.z1 + 1.2;   // ringsum nur, wo das Gelaendenetz wirklich offen ist (daneben klaffte ein Loch, Review 2026-12-24)
+    if (!kern && ![[0.1, 0.1], [0.7, 0.1], [0.1, 0.7], [0.7, 0.7], [0.4, 0.4]].some(([a, b]) => terrLoch(x + a, z + b))) continue;
     const top = Math.min(HILL + 0.1, Math.max(terrainH(x, z), terrainH(x + st, z), terrainH(x, z + st), terrainH(x + st, z + st)) + 0.1);
     const w = wfNear(x + st / 2, z + st / 2, WF_HW + 0.3), inTun = w && w.s < WFT.sP + 1.5, bot = inTun ? w.y + 5.7 : -2.8;
     if (w && !inTun) continue;                                              // draussen auf der Fahrbahn frei lassen

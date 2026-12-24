@@ -58,6 +58,11 @@ const CELL = 0.6, CX0 = -62, CZ0 = -38, CNX = Math.ceil(196 / CELL), CNZ = Math.
 for (let j = 0; j < CNZ; j++) for (let i = 0; i < CNX; i++) CM[j * CNX + i] = caveCell(CX0 + (i + 0.5) * CELL, CZ0 + (j + 0.5) * CELL);
 const cmAt = (i, j) => (i < 0 || j < 0 || i >= CNX || j >= CNZ) ? 0 : CM[j * CNX + i];
 function caveAt(x, z) { return cmAt(Math.floor((x - CX0) / CELL), Math.floor((z - CZ0) / CELL)); }
+// Streifen von 1,2 m um Aufzugschacht und Treppenhaus in 0,3-m-Feldern: f(vier Ecken). Beide Hoehlenebenen schliessen damit die Spalte zwischen Fels und Schachtwand
+function schachtKragen(f) { const R = [SHAFT_OUT, [STW.x0, STW.x1, STW.z0, STW.z1]], b = 1.2, q = 0.3, drin = (r, x, z) => x > r[0] && x < r[1] && z > r[2] && z < r[3], X0 = Math.min(R[0][0], R[1][0]) - b, Z0 = Math.min(R[0][2], R[1][2]) - b, X1 = Math.max(R[0][1], R[1][1]) + b, Z1 = Math.max(R[0][3], R[1][3]) + b;
+  const lin = (a, b, fest) => { const v = [...fest]; for (let x = a; x < b; x += q) v.push(x); return v.filter(x => x >= a && x <= b).sort((m, n) => m - n).filter((x, i, l) => !i || x - l[i - 1] > 1e-4); }, xs = lin(X0, X1, [R[0][0], R[0][1], R[1][0], R[1][1], X1]), zs = lin(Z0, Z1, [R[0][2], R[0][3], R[1][2], R[1][3], Z1]);
+  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { const x = (xs[i] + xs[i + 1]) / 2, z = (zs[j] + zs[j + 1]) / 2; if (R.some(r => drin(r, x, z)) || !R.some(r => drin([r[0] - b, r[1] + b, r[2] - b, r[3] + b], x, z))) continue;
+    f([[xs[i], zs[j]], [xs[i + 1], zs[j]], [xs[i + 1], zs[j + 1]], [xs[i], zs[j + 1]]], !caveUpAt(x, z) && !caveAt(x, z)); } }
 // Wendeplatz: niedrige Steinbruestung am Seeufer (Zellen mit Wasser daneben), sonst rutscht man beim Wenden in den See
 {
   const stoneM = M(0x7a756c, { map: texClone(rockTex, 1 / 2, 1 / 2), roughness: 0.95 });
@@ -139,6 +144,7 @@ const caveLights = [], gates = [];
       else if (t === 1 && nt === 2) push(G.rock, [[ax, BED, az], [bx, BED, bz], [bx, LY, bz], [ax, LY, az]], uvWall);
     }
   }
+  schachtKragen((p, c) => { if (!c) push(G.rock, p.map(([x, z]) => [x, ceilY(x, z) + 0.2, z]), uvWall); });   // Decke dicht an Schacht und Treppenhaus (Review 2026-12-24, A13)
   const mk = areaMesh;                                                     // in Portionen (kern/bereiche.js), vorher alles in einem Bild
   yield* mk(G.rock, M(0x77736c, { map: texClone(rockTex, 1 / 2, 1 / 2), roughness: 1, flatShading: true, side: THREE.DoubleSide }));
   yield* mk(G.floor, M(0x55575c, { map: texClone(rockTex, 1 / 3, 1 / 3), roughness: 0.95, side: THREE.DoubleSide }));
@@ -343,7 +349,8 @@ const caveLights = [], gates = [];
       const s = 0.8 + gr() * 1.8, m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), rockM);
       m.position.set((gr() - 0.5) * (len - 1), 0.5 + gr() * (h - 1), (k % 2 ? 1 : -1) * (0.5 + gr() * 0.4)); m.rotation.set(gr() * 6, gr() * 6, gr() * 6); m.scale.set(1, 1, 0.55); g.add(m);
     }
-    gates.push({ name, g, open: 0, target: 0, lift: h + 0.5, a: A, b: Bp });
+    const LU = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]) || 1;
+    gates.push({ name, g, open: 0, target: 0, lift: h + 0.5, a: A, b: Bp, solid: dkAdd({ cx: (A[0] + Bp[0]) / 2, cy: BED + h / 2, cz: (A[1] + Bp[1]) / 2, ux: (Bp[0] - A[0]) / LU, uz: (Bp[1] - A[1]) / LU, hl: len / 2, hw: 0.7, hh: h / 2, floor: 0, ceil: 0, m: 0.1 }) });   // Sperre auch fuer Fussgaenger
   }
   // (B2: der alte Felsbogen ueber dem Wassertunnel ist weg; der Batcave-Eingang ist jetzt eine Oeffnung in der Felshaut der Kueste)
   // Checkpoint I am Lake Exit

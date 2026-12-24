@@ -39,8 +39,9 @@ const wfInTunnel = (x, z) => { const w = wfNear(x, z, WF_HW + 4.6); return w && 
 // Gelaende draussen an die Fahrbahn angleichen (Damm durch den Teich, Rampe aufs Ufer)
 function wfBlend(x, z) {
   const e = WFT.end, de = Math.hypot(x - e[0], z - e[1]);
-  if (de < 10) return { y: WFT.y(WFT.len) - 0.08, w: 1 - sst(7.2, 10, de) };   // Wendeplatte der Sackgasse (Westufer)
+  const P = de < 10 ? { y: WFT.y(WFT.len) - 0.08, w: 1 - sst(7.2, 10, de) } : null;   // Wendeplatte der Sackgasse (Westufer)
   const w = wfNear(x, z, 9.5);
-  if (!w || w.s < WFT.sP - 1 || (w.s > WFT.sG0 + 0.5 && w.s < WFT.sG1 - 0.5)) return null;   // ueber dem Teich keine Strasse
-  return { y: w.y - 0.1, w: 1 - sst(w.s > WFT.sG1 ? 5 : 3.6, 9.5, w.d) };   // Westufer breiter flach (grobes Gelaende-Raster)
+  if (!w || w.s < WFT.sP - 1 || (w.s > WFT.sG0 + 0.5 && w.s < WFT.sG1 - 0.5)) return P;   // ueber dem Teich keine Strasse
+  const R = { y: w.y - 0.1, w: 1 - sst(w.s > WFT.sG1 ? 5 : 3.6, 9.5, w.d) };   // Westufer breiter flach (grobes Gelaende-Raster)
+  return P && P.w > R.w ? P : R;   // das staerkere von beiden (Review 2026-12-24: am Rand der Platte galt nur sie, das Gras lag bis 0,9 m ueber der Kiesstrasse)
 }

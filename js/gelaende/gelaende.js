@@ -42,7 +42,14 @@ const TB = 64, TBN = T_N / TB;                                           // 64 Z
 const TERR = { blocks: [], detail: (() => { try { const v = localStorage.getItem("wm-detail"); if (v === "niedrig" || v === "mittel" || v === "hoch") return v; } catch (e) {} return TILES.mobile ? "niedrig" : "mittel"; })(), queue: [], tris: 0 };
 const TERR_F = { niedrig: 0.03, mittel: 0.015, hoch: 0.008 };
 function setTerrainDetail(v) { if (!TERR_F[v]) return; TERR.detail = v; try { localStorage.setItem("wm-detail", v); } catch (e) {} TILES.cx = NaN; }
-function terrainBlocks(pos, nrm, col, cut, colAt, mtl) {
+// Netz im Innern eines Vielecks weglassen: nur Punkte, deren acht Nachbarn auch darin liegen, damit am Rand kein Spalt entsteht (haus.js; Review 2026-12-24: der Rasen lag quer
+// im Treppenloch zur Tiefgarage und im Aufzugschacht). Vor dem Bau der Bloecke aufrufen
+function terrainAus(poly) { const xs = poly.map(p => p[0]), zs = poly.map(p => p[1]), ix = v => TX.findIndex(t => t >= v), i0 = ix(Math.min(...xs)), i1 = ix(Math.max(...xs)), j0 = ix(Math.min(...zs)), j1 = ix(Math.max(...zs)), drin = (i, j) => inPoly(poly, TX[i], TX[j]);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { let ok = true; for (let a = -1; a <= 1 && ok; a++) for (let b = -1; b <= 1 && ok; b++) ok = drin(i + a, j + b); if (!ok) continue; TERR.cut[j * TN1 + i] = 1;
+    for (const b of TERR.blocks) if (i >= b.i0 && i <= b.i0 + TB && j >= b.j0 && j <= b.j0 + TB) { b.hasCut = true; b.S = 0; } } }
+// liegt (x, z) in einem ausgeschnittenen Dreieck des Netzes?
+const terrLoch = (x, z) => { const cell = v => { const i = Math.max(0, Math.min(T_N - 1, Math.floor((unwarp(v) + 1) * T_N / 2))); return [i, (v - TX[i]) / (TX[i + 1] - TX[i])]; }, [i, fx] = cell(x), [j, fz] = cell(z), k = j * TN1 + i, c = TERR.cut; return !!(fx + fz <= 1 ? c[k] || c[k + 1] || c[k + TN1] : c[k + 1] || c[k + TN1] || c[k + TN1 + 1]); };
+function terrainBlocks(pos, nrm, col, cut, colAt, mtl) { TERR.cut = cut;
   for (let bj = 0; bj < TBN; bj++) for (let bi = 0; bi < TBN; bi++) {
     const i0 = bi * TB, j0 = bj * TB; let hasCut = false, y0 = 1e9, y1 = -1e9;
     for (let j = j0; j <= j0 + TB; j++) for (let i = i0; i <= i0 + TB; i++) { const k = j * TN1 + i; if (cut[k]) hasCut = true; y0 = Math.min(y0, TH[k]); y1 = Math.max(y1, TH[k]); }
@@ -257,7 +264,7 @@ mat.sea = new THREE.MeshPhysicalMaterial({ color: 0x1d5f80, roughness: 0.3, meta
 {
   function treeGeo(parts) {
     return mergeGeometries(parts.map(([geo, hex]) => {
-      const g = geo.toNonIndexed(), cc = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+      const g = geo.index ? geo.toNonIndexed() : geo, cc = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) a.set([cc.r, cc.g, cc.b], i * 3);
       g.setAttribute("color", new THREE.BufferAttribute(a, 3));
       return g;

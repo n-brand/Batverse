@@ -14,7 +14,7 @@
   wall("z", CSH.z0, CSH.z1, CSH.x0 - 0.15, LY - 0.3, top, [[CSH.z0, CSH.z1, HF_Y, HF_Y + 4.0]], concrete, 0.3);   // Batcave: Westtor entfernt (Nicolas), dahinter das Versteck
   wall("z", CSH.z0, CSH.z1, CSH.x1 + 0.12, LY - 0.3, top, [[CSH.z0, CSH.z1, GY + HILL, GY + HILL + 3.6], [CSH.z0, CSH.z1, LY, LY + 4.0]], concrete, 0.24);   // E5: auch unten nach Osten offen
   B(CSH_OUT.x0 - 0.2, CSH_OUT.x1 + 0.2, top, HILL + 0.14, CSH_OUT.z0 - 0.2, CSH_OUT.z1 + 0.2, roofM);
-  for (const y of [HF_Y, GY + HILL, LY]) { const ly = Math.min(y + 4.3, HILL - 0.5); B(CSH.x0 + 0.3, CSH.x1 - 0.3, ly, ly + 0.08, cz - 0.15, cz + 0.15, mat.glow, false, world, false); }   // Garage: unter der Rasenflaeche (ragte durch)
+  for (const y of [HF_Y, GY + HILL, LY]) { const ly = Math.min(y + 4.3, HILL - 0.5); for (const z of [CSH.z0 + 0.06, CSH.z1 - 0.06]) B(CSH.x0 + 0.3, CSH.x1 - 0.3, ly, ly + 0.08, z - 0.04, z + 0.04, mat.glow, false, world, false); }   // an den Laengswaenden (hingen quer im Schacht, die Plattform fuhr hindurch; Review 2026-12-24); Garage: unter der Rasenflaeche (ragte durch)
   // E5: Batcave-Tor nach Osten zum Hoehlentunnel. Die Plattform dreht sich nicht (Nicolas); wer von der Garage kommt, faehrt unten rueckwaerts hinaus.
   // Das fruehere Westtor (Geheimgang) ist zu; der Raum dahinter ist ein Versteck mit einem schwarzen Tumbler hinter der getarnten Felswand.
   // Plattform (faehrt), gelb-schwarze Kanten, Gelaender an den Laengsseiten
@@ -90,7 +90,7 @@
   B(HF_TUN.x0, HF_TUN.x1, HF_Y + 4.8, HF_Y + 5.2, HF_TUN.z0 - 0.4, HF_TUN.z1 + 0.4, concrete);
   B(CSH.x0 - 0.35, CSH.x0 + 0.1, HF_Y - 0.4, HF_Y + 5.2, HF_TUN.z0 - 0.4, CSH.z0 + 0.05, concrete); B(CSH.x0 - 0.35, CSH.x0 + 0.1, HF_Y - 0.4, HF_Y + 5.2, CSH.z1 - 0.05, HF_TUN.z1 + 0.4, concrete);   // Tunnel breiter als der Schacht: Ecken zur Schachtwand schliessen (Nicolas: Luecken)
   for (let x = HF_TUN.x0 + 2; x < HF_TUN.x1 - 1; x += 4) B(x - 0.8, x + 0.8, HF_Y + 4.72, HF_Y + 4.8, cz - 0.12, cz + 0.12, mat.glow, false, world, false);
-  // Getarntes Felstor (faehrt nach oben in den Fels), hier fuer den Geheimgang in der Batcave
+  // Getarntes Felstor (faehrt nach unten in den Boden; nach oben stiess es durch den Hangarboden der oberen Hoehle, Review 2026-12-24), hier fuer den Geheimgang in der Batcave
   const rockGate = (name, gx, gz, along, len, h, y0, rotY) => {
     const g = new THREE.Group(); g.position.set(gx, y0, gz); g.rotation.y = rotY; g.userData.dynamic = true; world.add(g);
     const rockM = M(0x77736c, { map: texClone(rockTex, 1 / 2, 1 / 2), roughness: 1, flatShading: true });
@@ -99,7 +99,7 @@
     for (let k = 0; k < 22; k++) { const s = 0.5 + gr() * 1.2, m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), rockM); m.position.set((gr() - 0.5) * (len - 0.6), 0.4 + gr() * (h - 0.8), (k % 2 ? 1 : -1) * (0.35 + gr() * 0.25)); m.rotation.set(gr() * 6, gr() * 6, gr() * 6); m.scale.set(1, 1, 0.5); g.add(m); }
     const solid = along === "z" ? S(gx - 0.5, gx + 0.5, y0, y0 + h, gz - len / 2, gz + len / 2) : S(gx - len / 2, gx + len / 2, y0, y0 + h, gz - 0.5, gz + 0.5);
     const a = along === "z" ? [gx, gz - len / 2] : [gx - len / 2, gz], b = along === "z" ? [gx, gz + len / 2] : [gx + len / 2, gz];
-    gates.push({ name, g, open: 0, target: 0, lift: h + 0.3, y0, solid, a, b });
+    gates.push({ name, g, open: 0, target: 0, y0, solid, a, b, anim: k => { g.position.y = y0 - (h + 0.9) * k; g.visible = k < 0.999; } });
   };
   // Westweg (Nicolas 2026-11-09, statt Felstor im Einschnitt): Natursteinportal am Tunnelende HF_XP, Stuetzmauern am Einschnitt, Kiesstrasse HFR
   // bis durch das Westtor; Lampen im verlaengerten Tunnel
@@ -131,7 +131,7 @@
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, d = a + nx + 1, e = d + 1; if (lift[a] && lift[b] && lift[d] && lift[e]) idx.push(a, d, b, b, d, e); }   // nur wo alle Ecken ueber dem Raster liegen (sonst gruene Wand im Portalmund)
       const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
       geo.setIndex(idx); geo.computeVertexNormals(); const patch = new THREE.Mesh(geo, M(0xffffff, { map: grassTex, vertexColors: true, roughness: 1 })); patch.receiveShadow = true; world.add(patch); }
-    B(X - 1.0, X - 0.8, HF_Y, HT + 0.4, Z0 - 0.4, Z0, capM, false); B(X - 1.0, X - 0.8, HF_Y, HT + 0.4, Z1, Z1 + 0.4, capM, false); B(X - 1.0, X - 0.8, HT, HT + 0.4, Z0, Z1, capM, false);   // Rahmen
+    B(X - 1.015, X - 0.8, HF_Y, HT + 0.415, Z0 - 0.4, Z0 + 0.012, capM, false); B(X - 1.015, X - 0.8, HF_Y, HT + 0.415, Z1 - 0.012, Z1 + 0.4, capM, false); B(X - 1.015, X - 0.8, HT - 0.012, HT + 0.415, Z0, Z1, capM, false);   // Rahmen, 1,5 cm vor dem Portal (flackerte)
     // Stuetzmauern am Einschnitt, schraeg mit dem urspruenglichen Gelaende, solange der Einschnitt tiefer als 0,4 m ist
     for (const sd of [-1, 1]) { const zw = sd < 0 ? Z0 - 0.6 : Z1 + 0.6, za = sd < 0 ? Z0 - 1.0 : Z1 + 0.2, zb = sd < 0 ? Z0 - 0.2 : Z1 + 1.0, h0 = x => genH0(x, zw) + 0.35;
       for (let x = X - 0.8; x > X - 40; x -= 1.5) { const rn = roadNear(HFR, x - 0.75, cz, 8); if (!rn || genH0(x - 0.75, zw) - rn.y < 0.4) break;

@@ -10,7 +10,7 @@
   // ---- Batcomputer: Podest an der Westwand, Bildschirmwand im Halbkreis, Pult, Sessel ----
   const PX = -61.0, PZ = -6, top = LY + 0.6;                                  // Hoehlenraster beginnt bei x -62 (Westwand dort)
   B(PX, PX + 7.5, LY, top, PZ - 8, PZ + 8, steel);                                        // Podest
-  for (let k = 0; k < 3; k++) B(PX + 7.5 + k * 0.4, PX + 7.9 + k * 0.4, LY, top - (k + 1) * 0.2, PZ - 2.5, PZ + 2.5, steel);   // drei Stufen nach Osten
+  for (let k = 0; k < 2; k++) B(PX + 7.5 + k * 0.4, PX + 7.9 + k * 0.4, LY, top - (k + 1) * 0.2, PZ - 2.5, PZ + 2.5, steel);   // zwei Stufen nach Osten (die dritte lag genau im Boden und flackerte)
   B(PX + 7.4, PX + 7.5, top, top + 0.03, PZ - 8, PZ + 8, edge, false);                     // Leuchtkante
   const screenTex = seed => canvasTex(256, 160, (g, w, h) => {
     const r = rng(seed), bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#0e4a78"); bg.addColorStop(1, "#072a46"); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = "#5fd0ff"; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);

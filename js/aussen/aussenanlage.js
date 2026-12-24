@@ -118,9 +118,9 @@ const gravelMat = flatMat({ color: 0xc9bc9c });
   const { x0, x1, z0, z1 } = POOL, d = 3.2, tile = M(0x3d9fc9, { roughness: 0.4 });
   for (const [a, b, c, e] of [[x0 - d, x1 + d, z0 - d, z0], [x0 - d, x1 + d, z1, z1 + d], [x0 - d, x0, z0, z1], [x1, x1 + d, z0, z1]]) B(a, b, -0.2, 0.3, c, e, stoneLight);
   B(x0, x1, POOL.floor - 0.2, POOL.floor, z0, z1, tile);
-  B(x0, x1, POOL.floor, 0.3, z0 - 0.2, z0, tile); B(x0, x1, POOL.floor, 0.3, z1, z1 + 0.2, tile); B(x0 - 0.2, x0, POOL.floor, 0.3, z0, z1, tile); B(x1, x1 + 0.2, POOL.floor, 0.3, z0, z1, tile);
+  B(x0, x1, POOL.floor, 0.285, z0 - 0.2, z0 + 0.015, tile); B(x0, x1, POOL.floor, 0.285, z1 - 0.015, z1 + 0.2, tile); B(x0 - 0.2, x0 + 0.015, POOL.floor, 0.285, z0, z1, tile); B(x1 - 0.015, x1 + 0.2, POOL.floor, 0.285, z0, z1, tile);   // 1,5 cm vor der Terrasse (gleiche Ebene flackerte; Review 2026-12-24)
   const pm = (z0 + z1) / 2;
-  [-0.25, -0.7, -1.15].forEach((top, k) => B(x1 - (k + 1) * 0.45, x1 - k * 0.45, POOL.floor, top, pm - 1.2, pm + 1.2, tile));
+  for (let k = 0, top = -0.02; top > POOL.floor + 0.05; k++, top -= 0.3) B(x1 - (k + 1) * 0.35, x1 - k * 0.35 - (k ? 0 : 0.015), POOL.floor, top, pm - 1.2, pm + 1.2, tile);   // Stufen je 0,3 m (vorher 0,55 m: man kam nicht hinauf)
   { const w = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), mat.water); w.position.set((x0 + x1) / 2, POOL.water, (z0 + z1) / 2); w.userData.keep = true; scene.add(w); }
   // Poolhaus
   const [hx0, hz1] = mp(58, 975), [hx1, hz0] = mp(83, 1015);
@@ -148,7 +148,7 @@ const gravelMat = flatMat({ color: 0xc9bc9c });
   for (const s of [-1, 1]) {                                                                              // Koerbe
     const x = s < 0 ? x0 + 1.2 : x1 - 1.2, z = (z0 + zm) / 2;
     cyl(0.12, 0.12, 3.6, mat.dark, x, 1.8, z, world, 8); circles.push([x, z, 0.15]);
-    B(x + s * -0.6 - 0.05, x + s * -0.6 + 0.05, 2.9, 4.0, z - 0.9, z + 0.9, mat.white, false);
+    B(x + s * -0.6 - 0.05, x + s * -0.6 + 0.05, 2.9, 4.0, z - 0.9, z + 0.9, mat.white, false); for (const y of [3.1, 3.5]) B(Math.min(x, x - s * 0.56), Math.max(x, x - s * 0.56), y, y + 0.06, z - 0.03, z + 0.03, mat.dark, false);   // Brett mit Armen am Mast (schwebte 0,4 m davor)
     const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.02, 6, 16).rotateX(Math.PI / 2), mat.red); hoop.position.set(x + s * -0.95, 3.05, z); world.add(hoop);
   }
   // Zaun: Pfosten, Gitter (durchscheinend), Oeffnung an der Ostseite zum Weg

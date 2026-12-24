@@ -46,7 +46,7 @@
     const gy = terrainH(G.x, G.z);
     for (let k = 0; k < (G.kind === "ruin" ? 16 : 7); k++) {                  // Steine verstreut, flach im Boden (keine Kollision)
       const a = rnd() * 6.28, r = 0.6 + rnd() * 4, x = G.x + Math.cos(a) * r, z = G.z + Math.sin(a) * r, sz = 0.18 + rnd() * 0.32;
-      const g = new THREE.DodecahedronGeometry(sz, 0).toNonIndexed(); g.scale(1.3, 0.7, 1); g.rotateY(rnd() * 3).translate(x, terrainH(x, z) + sz * 0.3, z); add(g, k % 3 ? stoneM : capM);
+      const g = new THREE.DodecahedronGeometry(sz, 0); g.scale(1.3, 0.7, 1); g.rotateY(rnd() * 3).translate(x, terrainH(x, z) + sz * 0.3, z); add(g, k % 3 ? stoneM : capM);
     }
     if (G.kind !== "tree") continue;
     // Stamm quer durch die Luecke (ca. 35 Grad zur Mauer), Wurzelteller draussen hochgestellt, Krone innen am Boden
@@ -60,7 +60,7 @@
     for (let k = 0; k < 5; k++) { const u = 0.55 + k * 0.1, c = A.clone().lerp(Bv, u), side = k % 2 ? 1 : -1;                       // Aeste
       const br = new THREE.CylinderGeometry(0.05, 0.1, 2.2, 6).toNonIndexed(); br.rotateZ(side * 1.0).rotateY(-ta).translate(c.x, c.y + 0.5, c.z); add(br, barkM); }
     for (let k = 0; k < 6; k++) { const c = A.clone().lerp(Bv, 0.7 + rnd() * 0.35), s = 0.9 + rnd() * 0.8;                       // Krone (welkes Laub)
-      const lf = new THREE.IcosahedronGeometry(s, 0).toNonIndexed(); lf.scale(1, 0.6, 1).translate(c.x + (rnd() - 0.5) * 2.4, c.y + 0.4, c.z + (rnd() - 0.5) * 2.4); add(lf, leafM); }
+      const lf = new THREE.IcosahedronGeometry(s, 0); lf.scale(1, 0.6, 1).translate(c.x + (rnd() - 0.5) * 2.4, c.y + 0.4, c.z + (rnd() - 0.5) * 2.4); add(lf, leafM); }
   }
   for (const [m, list] of parts) { for (const g of list) for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k)) g.deleteAttribute(k);
     for (const g of list) if (!g.attributes.uv) g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));

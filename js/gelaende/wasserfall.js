@@ -78,6 +78,7 @@ waterAnim.push([mat.sea.normalMap, 0.05], [mat.water.normalMap, 0.04]);
     g.rotateY(-Math.atan2(dirZ, dirX)); g.translate(cx0 + outX * (o - dd * 0.45), y + h / 2, cz0 + outZ * (o - dd * 0.45));
     const P = g.attributes.position; for (let q = 0; q < P.count; q++) if (P.getY(q) > HILL + 0.3) P.setY(q, HILL + 0.3);
     g.computeVertexNormals(); geos.push(g);
+    dkAdd({ cx: cx0 + outX * (o - dd * 0.45), cy: y + h / 2, cz: cz0 + outZ * (o - dd * 0.45), ux: dirX, uz: dirZ, hl: w * 0.42, hw: dd * 0.4, hh: h * 0.45, floor: 0, ceil: 0, m: 0 });   // man lief durch die Felsplatten (Review 2026-12-24)
     along += w * (k % 2 ? 0.55 + wr() * 0.25 : 0.15);
   }
   if (geos.length) { const m = new THREE.Mesh(mergeGeometries(geos, false), M(0xffffff, { vertexColors: true, map: rockTex, roughness: 0.9 })); m.castShadow = m.receiveShadow = true; m.userData.keep = true; scene.add(m); }

@@ -4,6 +4,7 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **3D-Review** (Nicolas 2026-12-24: "komplett in 3d nochmal reviewst"): 109 Befunde mit Datei, Zeile und Prüf-Ausdruck in `docs/REVIEW-2026-12-24.md`, oben die 19 wichtigsten nach Schwere. 40 der 98 Code-Befunde im laufenden Spiel nachgeprüft, alle bestätigt. Behoben sind erst die, die beim Bauen im Weg waren (Kampfjet am Standplatz, Zielhilfe des Greifhakens, Pumpe der Schrotflinte, Waffen in den Läden).
 - **Werkstatt-Tisch neu modelliert, Teil 2: Waffen und Waffenwand** (Nicolas 2026-12-24, gleicher Auftrag): neue Datei `js/spieler/waffenmodelle.js` (Spiel und Werkstatt vor waffen.js), die alten Modelle in schusswaffen.js und waffen.js sind weg. Schaden, Magazine, Zielen, Töne und Mündungspunkte unverändert.
   - Alle elf Schusswaffen (`GUN_BAU`, `gunBuild(id)`): gefaste und gedrehte Teile, runde Schäfte, Holzmaserung, brünierter Stahl mit Spiegelung, Visiere mit Punkten, Auswurffenster mit Verschluss, Abzugsgruppe, Schienen, Mündungsbremsen. Besonderheiten: G36 mit durchscheinendem Magazin und sichtbaren Patronen, Scharfschützengewehr mit Lochschaft und Fernrohr auf Montageringen, Schrotflinte in Nussbaum mit beweglicher Pumpe, MG34 mit Lochmantel und Gurttrommel, EMP-Gewehr mit Kupferspulen. Statt 9 bis 56 Netzen je Waffe jetzt 5 bis 11.
   - Greifhaken, Rauchbombe, Granate und der fliegende Haken neu; geworfene Rauchbomben sehen jetzt aus wie die in der Hand.

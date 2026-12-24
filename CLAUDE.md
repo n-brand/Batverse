@@ -101,4 +101,5 @@ Neue Tasten (z. B. Drift) hier eintragen, sobald sie gebaut sind.
 ## Weitere Dateien
 
 - Änderungsprotokoll (alles, was gebaut wurde, mit Prüfungen): `docs\AENDERUNGEN-BATVERSE.md` (ab 2026-11-17 neueste zuerst; 2026-11-08 bis 11-16 älteste zuerst). Ältere Einträge vor dem Batverse: `C:\Source\random\docs\AENDERUNGEN.md`.
+- Review vom 2026-12-24 (Fehlerliste nach Schwere, mit Prüf-Ausdrücken): `docs\REVIEW-2026-12-24.md`.
 - Offene Fragen: `OFFENE-FRAGEN.md`. Pläne: `PLAN.md`, `PLAN-GOTHAM.md` und die übrigen `PLAN-*.md`. Ideen: `IDEEN-*.md`.

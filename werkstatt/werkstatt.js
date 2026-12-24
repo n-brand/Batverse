@@ -31,6 +31,7 @@ const MODELLE = [
   { name: "Gotham Transit (Bus)", spec: SPEC_BUS, bau: () => buildBus() },
   { name: "Gotham Construction (Grossmuldenkipper)", spec: SPEC_HAUL, bau: () => buildHaulTruck() },
   { name: "Panzer", spec: SPEC_TANK, bau: () => buildTank() },
+  { name: "Panzer 2 (neu)", spec: SPEC_PANZER2, bau: () => buildPanzer2() },
   { name: "Gemini Concept GT", spec: SPEC_GEMINI, bau: () => buildGemini() },
   { name: "ChatGPT GPT-6 Concept GT", spec: SPEC_CHATGPT, bau: () => buildChatGPT() },
   { name: "DeepSeek Concept Car", spec: SPEC_DEEPSEEK, bau: () => buildDeepSeek() },

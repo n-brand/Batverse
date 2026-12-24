@@ -30,6 +30,7 @@ Abweichung = Modell gegenüber echt, nur Länge und Karosseriehöhe (Breite mit 
 | Piranha I | 6,72 × 2,93 × (Dach 2,0) | 6,25 × 2,5 × 1,85 | Länge +7 % |
 | Duro IIIP | 7,66 × 3,38 × (Dach 2,95) | 6,9 × 2,16 × 2,9 | Länge +11 % |
 | Panzer | 9,10 × 3,57 × 2,68 | 9,97 × 3,75 × 3,0 | eher klein (−10 %) |
+| Panzer 2 (2026-12-24) | 10,79 × 3,88 × (Turmdach 2,40) | 10,97 × 3,75 × 3,0 (langes Rohr) | passt |
 | Motorrad, Streetfighter, Batpod | 2,2–3,8 × 0,8–1,2 × 1,1–1,2 | 2,1–3,8 × 0,8–1,2 × 1,1 | passt |
 
 ## Befund

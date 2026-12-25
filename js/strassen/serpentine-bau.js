@@ -74,7 +74,7 @@
       const p = MAIN.curve.getPointAt(s / MAIN.len), tg = MAIN.curve.getTangentAt(s / MAIN.len), nl = Math.hypot(tg.x, tg.z), nx = -tg.z / nl, nz = tg.x / nl, y = MAIN.y(s);
       if (Math.hypot(p.x - MAIN_J[0], p.z - MAIN_J[1]) < 14) continue;                     // Kreuzung frei
       for (const sd of [-1, 1]) {
-        const x = p.x + nx * sd * (MAIN.w / 2 + 1.1), z = p.z + nz * sd * (MAIN.w / 2 + 1.1), g = Math.min(y, terrainH(x, z));
+        const x = p.x + nx * sd * (MAIN.w / 2 + 1.1), z = p.z + nz * sd * (MAIN.w / 2 + 1.1), g = Math.min(y, terrainH(x, z)); if (JETPLATZ.drin(x, z, 1)) continue;   // am Abstellplatz der Jets frei
         B(x - 0.06, x + 0.06, g - 0.3, y + 1.0, z - 0.06, z + 0.06, postM, false);
         B(x - 0.065, x + 0.065, y + 0.72, y + 0.86, z - 0.065, z + 0.065, bandM, false, world, false);
         B(x - 0.07, x + 0.07, y + 0.76, y + 0.82, z - 0.07, z + 0.07, reflM, false, world, false);

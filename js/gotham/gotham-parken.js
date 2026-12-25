@@ -24,7 +24,7 @@ function* gpkGen() {
   const OT = GOTHAM.orte.find(o => o.id === "taxi");
   if (OT) { setAx(OT); const f = frameOf(OT), L1 = OT.w, L2 = OT.d, k = frontOf(f, L1, L2), [As, At, ds, dt, os, ot] = f.side(k), at = (u, w) => [As + ds * u - os * w, At + dt * u - ot * w], P = (u, w, y) => { const [s, t] = at(u, w); return f.W(s, t, y); };
     const D = k % 2 ? L1 : L2, Wd = k % 2 ? L2 : L1, nrm = (a, b) => { const U = f.dirW(ds, dt), V = f.dirW(-os, -ot); return [U[0] * a + V[0] * b, 0, U[2] * a + V[2] * b]; };   // u entlang der Front (0..Wd), w nach hinten (0..D)
-    const bx = (key, u, w, lu, lw, y0, y1, c) => { const [s, t] = at(u, w); gbvBox(out, key, f, s, t, ds ? lu : lw, ds ? lw : lu, y0, y1, c); }, dk = (u, w, lu, lw, y0, y1, o) => { const [s, t] = at(u, w); dkB(f, s, t, ds ? lu : lw, ds ? lw : lu, y0, y1, o); };
+    const bx = (key, u, w, lu, lw, y0, y1, c, bot = false) => { const [s, t] = at(u, w); gbvBox(out, key, f, s, t, ds ? lu : lw, ds ? lw : lu, y0, y1, c, true, bot); }, dk = (u, w, lu, lw, y0, y1, o) => { const [s, t] = at(u, w); dkB(f, s, t, ds ? lu : lw, ds ? lw : lu, y0, y1, o); };
     quadKey("asphalt", P(0, 0, Y + 0.05), P(Wd, 0, Y + 0.05), P(Wd, D, Y + 0.05), P(0, D, Y + 0.05), [0, 1, 0]);
     for (let u = 3; u < Wd - 3; u += 3.2) quadKey("linie", P(u, D - 21, Y + 0.07), P(u + 0.12, D - 21, Y + 0.07), P(u + 0.12, D - 15, Y + 0.07), P(u, D - 15, Y + 0.07), [0, 1, 0]);   // Stellplatzlinien im Hof
     // Zaun rundum (2,2 m), Tor vorne in der Mitte (8 m offen)
@@ -34,12 +34,12 @@ function* gpkGen() {
     fence(0.3, 0.3, Wd / 2 - 4, 0.3, nrm(0, -1)); fence(Wd / 2 + 4, 0.3, Wd - 0.3, 0.3, nrm(0, -1)); fence(Wd - 0.3, 0.3, Wd - 0.3, D - 0.3, nrm(1, 0)); fence(0.3, D - 0.3, 0.3, 0.3, nrm(-1, 0));
     // Wagenhalle hinten (Breite Wd - 6, 12 m tief, 6 m hoch, vorne offen): Rueckwand, Seiten, Blechdach, Stuetzen
     const hw0 = 3, hw1 = Wd - 3, hd0 = D - 13, hd1 = D - 1;
-    bx("blech", (hw0 + hw1) / 2, hd1 - 0.15, hw1 - hw0, 0.3, Y, Y + 6); bx("blech", hw0 + 0.15, (hd0 + hd1) / 2, 0.3, hd1 - hd0, Y, Y + 6); bx("blech", hw1 - 0.15, (hd0 + hd1) / 2, 0.3, hd1 - hd0, Y, Y + 6); bx("dach", (hw0 + hw1) / 2, (hd0 + hd1) / 2, hw1 - hw0 + 0.6, hd1 - hd0 + 1, Y + 6, Y + 6.4);
+    bx("blech", (hw0 + hw1) / 2, hd1 - 0.15, hw1 - hw0, 0.3, Y, Y + 6); bx("blech", hw0 + 0.15, (hd0 + hd1) / 2, 0.3, hd1 - hd0, Y, Y + 6); bx("blech", hw1 - 0.15, (hd0 + hd1) / 2, 0.3, hd1 - hd0, Y, Y + 6); bx("dach", (hw0 + hw1) / 2, (hd0 + hd1) / 2, hw1 - hw0 + 0.6, hd1 - hd0 + 1, Y + 6, Y + 6.4, null, true);   // Daecher mit Unterseite (Review 2026-12-24: von unten sah man den Himmel)
     for (let u = hw0 + 6; u < hw1 - 3; u += 6) bx("eisen", u, hd0 + 0.2, 0.3, 0.3, Y, Y + 6);
     dk((hw0 + hw1) / 2, hd1 - 0.15, hw1 - hw0, 0.3, Y, Y + 6, { floor: 0 }); dk(hw0 + 0.15, (hd0 + hd1) / 2, 0.3, hd1 - hd0, Y, Y + 6, { floor: 0 }); dk(hw1 - 0.15, (hd0 + hd1) / 2, 0.3, hd1 - hd0, Y, Y + 6, { floor: 0 }); dk((hw0 + hw1) / 2, (hd0 + hd1) / 2, hw1 - hw0, hd1 - hd0, Y + 6, Y + 6.4);
-    { const [s, t] = at((hw0 + hw1) / 2, hd0 - 0.05), p = f.W(s, t, Y + 5.2), n = nrm(0, -1), Rr = [n[2], 0, -n[0]], w = 14, h = 2.4, Pt = (a, b) => [p[0] + Rr[0] * a, p[1] + b, p[2] + Rr[2] * a]; quadKey("taxiSchild", Pt(-w / 2, -h / 2), Pt(w / 2, -h / 2), Pt(w / 2, h / 2), Pt(-w / 2, h / 2), n); }
+    { const [s, t] = at((hw0 + hw1) / 2, hd0 - 0.05), p = f.W(s, t, Y + 4.75), n = nrm(0, -1), Rr = [n[2], 0, -n[0]], w = 14, h = 2.4, Pt = (a, b) => [p[0] + Rr[0] * a, p[1] + b, p[2] + Rr[2] * a]; quadKey("taxiSchild", Pt(-w / 2, -h / 2), Pt(w / 2, -h / 2), Pt(w / 2, h / 2), Pt(-w / 2, h / 2), n); }
     // Buero (Container) und Zapfsaeule
-    bx("farbe", 4.5, 6, 6, 3, Y, Y + 2.8, col(0xe8e2d0)); bx("glas", 4.5, 4.48, 3, 0.05, Y + 1, Y + 2.2); dk(4.5, 6, 6, 3, Y, Y + 2.8); bx("farbe", Wd - 6, 7, 1, 0.6, Y, Y + 1.9, col(0xc0392b)); bx("dach", Wd - 6, 7, 5, 4, Y + 4.5, Y + 4.8); bx("eisen", Wd - 6, 7, 0.25, 0.25, Y, Y + 4.5);
+    bx("farbe", 4.5, 6, 6, 3, Y, Y + 2.8, col(0xe8e2d0)); bx("glas", 4.5, 4.48, 3, 0.05, Y + 1, Y + 2.2); dk(4.5, 6, 6, 3, Y, Y + 2.8); bx("farbe", Wd - 6, 7, 1, 0.6, Y, Y + 1.9, col(0xc0392b)); bx("dach", Wd - 6, 7, 5, 4, Y + 4.5, Y + 4.8, null, true); bx("eisen", Wd - 6, 7, 0.25, 0.25, Y, Y + 4.5);
     // Taxis: 6 in der Halle, 6 im Hof (fahrbar, spaet gebaut), Front zur Hofmitte
     if (typeof addVehicle === "function" && typeof SPEC_TAXI !== "undefined") { const n = nrm(0, -1), hFwd = Math.atan2(-n[0], -n[2]), n2 = nrm(0, 1), hBack = Math.atan2(-n2[0], -n2[2]);
       for (let i = 0; i < 6; i++) { const [s, t] = at(hw0 + 3 + i * (hw1 - hw0 - 6) / 5, hd0 + 6), p = f.W(s, t, 0); addVehicle(SPEC_TAXI, () => buildTaxi(), p[0], p[2], Y, hFwd, "Gotham Taxi (Depot)", 0xf2c200); }
@@ -58,10 +58,10 @@ function* gpkGen() {
       // Deck ohne Rampenschlitz: Hauptflaeche (t > lane), Spur vor und hinter der Rampe
       for (const [s0, s1, t0, t1] of [[0, L1, lane, L2], [0, rA0, 0, lane], [rA1, L1, 0, lane]]) { gbvBox(out, "beton", f, (s0 + s1) / 2, (t0 + t1) / 2, s1 - s0, t1 - t0, y - 0.3, y, null, true, true); dkB(f, (s0 + s1) / 2, (t0 + t1) / 2, s1 - s0, t1 - t0, y - 0.3, y); }
       // Bruestung 1 m (Beton) rundum, offen nur ... (keine Oeffnungen oben noetig)
-      for (const [s, t, ls, lt] of [[L1 / 2, 0.15, L1, 0.3], [L1 / 2, L2 - 0.15, L1, 0.3], [0.15, L2 / 2, 0.3, L2], [L1 - 0.15, L2 / 2, 0.3, L2]]) { gbvBox(out, "beton", f, s, t, ls, lt, y, y + 1); dkB(f, s, t, ls, lt, y, y + 1, { floor: 0 }); }
-      // Parklinien und geparkte Autos (zwei Reihen quer, Fahrgasse in der Mitte)
-      for (let s = 2.5; s < L1 - 2.5; s += 2.6) { for (const [t0, t1] of [[lane + 0.5, lane + 5.5], [L2 - 5.5, L2 - 0.5]]) { const p0 = f.W(s, t0, y + 0.02), p1 = f.W(s + 0.1, t0, y + 0.02), p2 = f.W(s + 0.1, t1, y + 0.02), p3 = f.W(s, t1, y + 0.02); quadKey("linie", p0, p1, p2, p3, [0, 1, 0]);
-          if (s + 2.6 < L1 - 2.5) { const c = f.W(s + 1.3, (t0 + t1) / 2, y), fw = f.dirW(0, t0 < L2 / 2 ? 1 : -1), h = Math.atan2(-fw[0], -fw[2]);   // Front zur Fahrgasse
+      for (const [s, t, ls, lt] of [[L1 / 2, 0.15, L1, 0.3], [L1 / 2, L2 - 0.15, L1, 0.3], [0.15, L2 / 2, 0.3, L2], [L1 - 0.15, L2 / 2, 0.3, L2]]) { gbvBox(out, "beton", f, s, t, ls, lt, y, y + 1, null, true, true); dkB(f, s, t, ls, lt, y, y + 1, { floor: 0 }); }
+      // Parklinien und geparkte Autos (zwei Reihen quer, Fahrgasse in der Mitte); in der hinteren Reihe steht ab L1 - 5 der Treppenturm (Review 2026-12-24: je Ebene steckte ein Auto darin)
+      for (let s = 2.5; s < L1 - 2.5; s += 2.6) { for (const [t0, t1] of [[lane + 0.5, lane + 5.5], [L2 - 5.5, L2 - 0.5]]) { const s1 = t0 > L2 / 2 ? L1 - 5 : L1 - 2.5; if (s + 0.1 > s1) continue; const p0 = f.W(s, t0, y + 0.02), p1 = f.W(s + 0.1, t0, y + 0.02), p2 = f.W(s + 0.1, t1, y + 0.02), p3 = f.W(s, t1, y + 0.02); quadKey("linie", p0, p1, p2, p3, [0, 1, 0]);
+          if (s + 2.6 < s1) { const c = f.W(s + 1.3, (t0 + t1) / 2, y), fw = f.dirW(0, t0 < L2 / 2 ? 1 : -1), h = Math.atan2(-fw[0], -fw[2]);   // Front zur Fahrgasse
             if (typeof gpaBay === "function") gpaBay(c[0], y, c[2], h, 2.5, 5, "Parkhaus Ebene " + lv);   // Stellplatz mit P (gotham-parkautos.js)
             if (((s * 7 + lv * 3 + t0) | 0) % 3 !== 0) { if (typeof gpaSlot === "function") cars.push(gpaSlot(c[0], y, c[2], h, null, null, "Parkhaus")); else cars.push([c[0], y, c[2], PAL[((s * 13 + lv * 5 + t0) | 0) % PAL.length]]); } } } } }
     // Rampen (je Ebene eine, uebereinander, alle in +s): dkAdd mit Neigung g entlang s
@@ -72,8 +72,8 @@ function* gpkGen() {
       for (let s0 = rA0; s0 < rA1 - 1e-6; s0 += SEG) { const s1 = Math.min(rA1, s0 + SEG), yc = y0 + g * ((s0 + s1) / 2 - rA0), pm = f.W((s0 + s1) / 2, (tA + tB) / 2, 0); dkAdd({ cx: pm[0], cy: yc - 0.15, cz: pm[2], ux: ax, uz: az, hl: (s1 - s0) / 2, hw: (tB - tA) / 2, hh: 0.15, g, m: 0, ceil: 0 }); } }
     // Stuetzen (nicht in Fahrgasse/Rampen), Treppenturm mit P-Schild
     for (let s = 8; s < L1 - 4; s += 8) for (const t of [lane + 5.7, L2 - 5.7]) { gbvBox(out, "beton", f, s, t, 0.5, 0.5, Y, Y + (NL - 1) * LH - 0.3); dkB(f, s, t, 0.5, 0.5, Y, Y + (NL - 1) * LH, { floor: 0 }); }
-    gbvBox(out, "stein", f, L1 - 2.5, L2 - 2.5, 5, 5, Y, Y + OP.h); dkB(f, L1 - 2.5, L2 - 2.5, 4.6, 4.6, Y, Y + OP.h);
-    for (const [k, nn] of [[0, f.dirW(0, -1)], [1, f.dirW(1, 0)]]) { const c = f.W(k ? L1 + 0.02 : L1 - 2.5, k ? L2 - 2.5 : L2 - 5.02, Y + OP.h - 2.2), Rr = [nn[2], 0, -nn[0]], P = (a, b) => [c[0] + Rr[0] * a, c[1] + b, c[2] + Rr[2] * a]; quadKey("pSchild", P(-1.6, -1.6), P(1.6, -1.6), P(1.6, 1.6), P(-1.6, 1.6), nn); }
+    gbvBox(out, "stein", f, L1 - 2.47, L2 - 2.47, 5.06, 5.06, Y, Y + OP.h); dkB(f, L1 - 2.5, L2 - 2.5, 4.6, 4.6, Y, Y + OP.h);
+    for (const [k, nn] of [[0, f.dirW(0, -1)], [1, f.dirW(1, 0)]]) { const c = f.W(k ? L1 + 0.09 : L1 - 2.5, k ? L2 - 2.5 : L2 - 5.03, Y + OP.h - 2.2), Rr = [nn[2], 0, -nn[0]], P = (a, b) => [c[0] + Rr[0] * a, c[1] + b, c[2] + Rr[2] * a]; quadKey("pSchild", P(-1.6, -1.6), P(1.6, -1.6), P(1.6, 1.6), P(-1.6, 1.6), nn); }
     bautAdd({ id: "GO-" + OP.id.toUpperCase(), name: "Parkhaus", art: "Gebäude", poly: [f.W(0, 0, 0), f.W(L1, 0, 0), f.W(L1, L2, 0), f.W(0, L2, 0)].map(p => [p[0], p[2]]), y0: Y - 1, y1: Y + OP.h, info: NL + " Ebenen, Rampen 15 %" });
     yield; }
   // ---------- V4 Tiefgaragen-Einfahrten an grossen Gebaeuden ----------

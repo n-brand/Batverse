@@ -42,7 +42,7 @@ function* gmarGen() {
   schwimm((sMin + sMax) / 2, TW, sMax - sMin, 3);
   const plaetze = [], lampen = [], poller = [];
   for (const [s, tb] of stege) { const len = Math.max(40, tb - TW - 1.5); schwimm(s, TW + 1.5 + len / 2, 2.4, len);
-    for (let t = TW + 8; t < TW + 1.5 + len - 6; t += 12) for (const sg of [-1, 1]) { schwimm(s + sg * (1.2 + 4), t, 8, 0.9); poller.push([s + sg * (1.2 + 8), t]); plaetze.push([s + sg * (1.2 + 4.2), t + 6, sg]); }
+    for (let t = TW + 8; t < TW + 1.5 + len - 6; t += 12) for (const sg of [-1, 1]) { schwimm(s + sg * (1.2 + 4), t, 8, 0.9); poller.push([s + sg * (1.2 + 8), t]); plaetze.push([s + sg * 1.2, t + 0.45, sg]); }   // Platz = Kante des Stegs und des Fingerstegs
     for (let t = TW + 6; t < TW + len; t += 24) lampen.push([s + 1.05, t]); }
   for (let s = sMin + 6; s < sMax; s += 24) lampen.push([s, TW - 1.3]);
   for (const [s, t] of lampen) { box("stahl", s, t, 0.12, 0.12, DY, DY + 3.2); box("licht", s, t, 0.35, 0.35, DY + 3.2, DY + 3.5); }
@@ -61,16 +61,17 @@ function* gmarGen() {
   // ---- Boote: Motorjachten und Segelboote (zwei Instanz-Listen je Teil), nur in gut 2/3 der Plaetze ----
   const rnd = (() => { let q = 7919; return () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; })(), boote = plaetze.filter(() => rnd() < 0.7);
   const rumpfForm = (() => { const sh = new THREE.Shape(); sh.moveTo(-0.5, -0.5); sh.lineTo(0.5, -0.5); sh.lineTo(0.5, 0.18); sh.quadraticCurveTo(0.45, 0.42, 0, 0.5); sh.quadraticCurveTo(-0.45, 0.42, -0.5, 0.18); sh.closePath();
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, -0.35, 0); return g; })();   // Grundriss: Bug in +z (nach Drehung), Hoehe 0..1 -> -0.35..0.65
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI); g.translate(0, -0.35, 0); return g; })();   // Grundriss: Bug in +z (Review 2026-12-24: ohne die zweite Drehung zeigte er nach -z, also zum Steg), Hoehe 0..1 -> -0.35..0.65
   const teile = [[rumpfForm, new THREE.MeshStandardMaterial({ roughness: 0.35 }), true], [new THREE.BoxGeometry(1, 1, 1), MM.weiss, false], [new THREE.BoxGeometry(1, 1, 1), MM.glas, false], [new THREE.CylinderGeometry(0.06, 0.08, 1, 6), MM.stahl, false]];
   const IM = teile.map(([g, m]) => { const im = new THREE.InstancedMesh(g, m, boote.length); im.castShadow = true; im.receiveShadow = true; grp.add(im); return im; });
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color(), FARBEN = [0xf4f4f2, 0xf4f4f2, 0x1d2b44, 0xe8e2d4, 0x8b1e24, 0x2f4f3a];
   const leer = new THREE.Matrix4().makeScale(0, 0, 0);
-  boote.forEach(([s, t, sg], i) => { const segel = rnd() < 0.35, L = 7 + rnd() * 4, B = 2.4 + rnd() * 0.8, p = f.W(s, t, 0), h = Math.atan2(e1[0] * sg, e1[1] * sg);   // Bug vom Steg weg
+  boote.forEach(([s, t, sg], i) => { const segel = rnd() < 0.35, L = 7 + rnd() * 4, B = 2.4 + rnd() * 0.8, p = f.W(s + sg * (0.5 + L / 2), t + 0.35 + B / 2, 0), h = Math.atan2(e1[0] * sg, e1[1] * sg);   // Bug vom Steg weg, Heck 0,5 m vor dem Steg, laengs am Fingersteg (Review 2026-12-24: lange Boote steckten im Steg)
     q.setFromAxisAngle(v.set(0, 1, 0), h); const put = (k, dx, y, dz, sx, sy, sz) => { const lx = Math.sin(h) * dz + Math.cos(h) * dx, lz = Math.cos(h) * dz - Math.sin(h) * dx; m4.compose(v.set(p[0] + lx, y, p[2] + lz), q, sc.set(sx, sy, sz)); IM[k].setMatrixAt(i, m4); };
-    put(0, 0, WY + 0.1 + 0.35 * 1.4, 0, B, 1.4, L); IM[0].setColorAt(i, col.set(FARBEN[Math.floor(rnd() * FARBEN.length)]));
+    put(0, 0, WY - 0.35 + 0.35 * 1.4, 0, B, 1.4, L); IM[0].setColorAt(i, col.set(FARBEN[Math.floor(rnd() * FARBEN.length)]));
     if (segel) { put(1, 0, WY + 1.1, -L * 0.12, B * 0.6, 0.6, L * 0.35); IM[2].setMatrixAt(i, leer); put(3, 0, WY + 1 + L * 0.65, L * 0.08, 1, L * 1.3, 1); }
-    else { put(1, 0, WY + 1.35, -L * 0.08, B * 0.75, 1.1, L * 0.45); put(2, 0, WY + 1.55, L * 0.15 - L * 0.08, B * 0.72, 0.5, 0.08); IM[3].setMatrixAt(i, leer); } });
+    else { put(1, 0, WY + 1.35, -L * 0.08, B * 0.75, 1.1, L * 0.45); put(2, 0, WY + 1.55, -L * 0.08, B * 0.75 + 0.03, 0.4, L * 0.45 + 0.03); IM[3].setMatrixAt(i, leer); } });
+  // Rumpf 35 cm im Wasser (schwebte 10 cm darueber), Fensterband rund um die Kajuete (die Scheibe lag unsichtbar darin)
   for (const im of IM) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   scene.add(grp);
   bautAdd({ id: "GO-MARINA", name: Hm.name, art: "Hafen", poly: [f.W(sMin, t0, 0), f.W(sMax, t0, 0), f.W(sMax, TW + 140, 0), f.W(sMin, TW + 140, 0)].map(p => [p[0], p[2]]), y0: WY, y1: Y, info: "4 Stege, " + boote.length + " Boote, Rampe 12 %" });

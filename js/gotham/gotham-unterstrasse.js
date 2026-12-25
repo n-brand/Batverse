@@ -56,7 +56,8 @@ function gdeckOpen(x, z) { const n = gdeckNear(x, z, 12); return !!n && n.s >= -
   const sub = (r, s0, s1) => { const out = [], P = r.pts, at = s => { let j = 1; while (j < P.length - 1 && r.s[j] < s) j++; const a = P[j - 1], b = P[j], l = r.s[j] - r.s[j - 1] || 1, t = Math.max(0, Math.min(1, (s - r.s[j - 1]) / l));
     let dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l;
     // an Eckpunkten Querrichtung gemittelt (Nicolas 2026-11-13, Park Row -1598/634: am Knick klaffte aussen ein Keil, innen ueberlappte alles)
-    const sideAvg = (k, m) => { if (k < 1 || k > P.length - 2) return; const c2 = P[k + 1], a2 = P[k - 1], l1 = Math.hypot(P[k][0] - a2[0], P[k][1] - a2[1]) || 1, l2 = Math.hypot(c2[0] - P[k][0], c2[1] - P[k][1]) || 1; const ex = (P[k][0] - a2[0]) / l1 + (c2[0] - P[k][0]) / l2, ez = (P[k][1] - a2[1]) / l1 + (c2[1] - P[k][1]) / l2, el = Math.hypot(ex, ez) || 1; dx = ex / el; dz = ez / el; };
+    // Ring: Anfang und Ende sind derselbe Punkt, dort die Nachbarn ueber die Naht hinweg (Review 2026-12-24: an der Naht klaffte unten ein Keil im Boden)
+    const sideAvg = k => { const n = P.length - 1, naht = k < 1 || k >= n; if (naht && !r.loop) return; const c2 = naht ? P[1] : P[k + 1], a2 = naht ? P[n - 1] : P[k - 1], l1 = Math.hypot(P[k][0] - a2[0], P[k][1] - a2[1]) || 1, l2 = Math.hypot(c2[0] - P[k][0], c2[1] - P[k][1]) || 1; const ex = (P[k][0] - a2[0]) / l1 + (c2[0] - P[k][0]) / l2, ez = (P[k][1] - a2[1]) / l1 + (c2[1] - P[k][1]) / l2, el = Math.hypot(ex, ez) || 1; dx = ex / el; dz = ez / el; };
     if (t > 0.999) sideAvg(j); else if (t < 0.001) sideAvg(j - 1);
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, -dz, dx, s]; };
     out.push(at(s0)); for (let i = 0; i < P.length; i++) if (r.s[i] > s0 + 0.2 && r.s[i] < s1 - 0.2) out.push(at(r.s[i])); out.push(at(s1)); return out; };
@@ -94,7 +95,7 @@ function gdeckOpen(x, z) { const n = gdeckNear(x, z, 12); return !!n && n.s >= -
     const cutR = (lo, hi, holes) => { const out = []; let c = lo; for (const [h0, h1] of holes.slice().sort((x, y) => x[0] - y[0])) { if (h1 <= c || h0 >= hi) continue; if (h0 > c) out.push([c, h0]); c = Math.max(c, h1); } if (c < hi) out.push([c, hi]); return out; };
     for (const [a, b] of cutR(f0, f1, mids.map(zoneL))) if (b - a > 0.5) flat(FL, subF(r, a, b), s => half(s), s => -half(s), LY + 0.03, 12, 0, "aus");
     // Kreuzungen unten (Nicolas 2026-11-12, Bild: Gehsteige und Linien liefen quer durch): dort schlichter Asphalt ueber die ganze Breite, ohne Linien
-    flat(FLX, inner, s => hw(s), s => -hw(s), LY + 0.034, 4, 4, "nur");
+    flat(FLX, inner, s => hw(s), s => -hw(s), LY + 0.034 + 0.009 * G.roads.indexOf(r), 4, 4, "nur");
     flat(FLB, inner, s => hw(s) + 0.3, s => -hw(s) - 0.3, LY + 0.004 + 0.002 * G.roads.indexOf(r), 4, 4);   // Bodenplatte darunter (Nicolas 2026-11-13, -1855/645: an der Muendung sah man durch Spalten zwischen den Bodennetzen auf das Gelaende)
     for (const [a, b] of [[r.sA, f0], [f1, r.sB]]) { if (b - a < 0.5) continue; const Q = subF(r, a, b);
       flat(FLT, Q, s => half(s), s => -half(s), LY + 0.03, 4, 4, "aus");
@@ -105,7 +106,7 @@ function gdeckOpen(x, z) { const n = gdeckNear(x, z, 12); return !!n && n.s >= -
       for (const [a, b] of cutR(r.sA, r.sB, sh)) flat(CE, subF(r, a, b), -HW, HW, DY, 3, 3);
       for (const [a, b] of sh) for (const sg of [1, -1]) flat(CE, subF(r, a, b), sg * (RW / 2 + 0.3), sg * HW, DY, 3, 3); }
     // Deckplatte ueber dem Gelaende-Ausschnitt (aussen neben den Gehsteigen, ganze Laenge)
-    for (const sg of [1, -1]) flat(CO, all, sg * HW, sg * (HW + G.COVER), S + 0.035 - 0.012 * (G.roads.indexOf(r) % 2), 2, 2);   // zwei Hoehen: Deckplatten verschiedener Strassen lagen genau aufeinander (Review 2026-12-24)
+    for (const sg of [1, -1]) flat(CO, all, sg * HW, sg * (HW + G.COVER), S + 0.011 + 0.011 * (G.roads.indexOf(r) % 2), 2, 2);   // zwei Hoehen: Deckplatten verschiedener Strassen lagen genau aufeinander (Review 2026-12-24); unter allen Lagen der Fahrbahnen (r.lage in gotham-strassen.js, bis +0,03)
     // Deckplatte auch unter der ganzen Breite (Nicolas 2026-11-13, -2063/1128: oben neben einer Kreuzungsflaeche sah man durch eine Luecke auf die untere
     // Strasse, weil das Gelaende ueber dem unteren Raum ausgeschnitten ist): 4 cm unter der Fahrbahn, ueber den Rampenoeffnungen frei; je Strasse etwas
     // andere Hoehe, damit sich zwei Platten an Kreuzungen nicht flimmernd ueberlagern

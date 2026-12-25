@@ -8,6 +8,9 @@
 // Gebaeude zusaetzlich zur Strecke (Nicolas 2026-11-17), darum aus GOT.toGame statt aus dreh. Auch von gotham-orte.js und gotham-parken.js benutzt.
 function gotAxis(x, z) { const a = GOT.toGame(x, z), b = GOT.toGame(x + 1, z), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
 const GCPD = { done: false, on: true, sig: null };
+// Vorplatz und Umlauf des Praesidiums (die zwei Betonflaechen unten, 1 m Rand): dort kein U-Bahn-Abgang (gotham-ubahn.js; Review 2026-12-24: einer lag halb unter der Platte)
+function gcpdPlatz(x, z) { const O = GOTHAM.orte.find(o => o.id === "gcpd"); if (!O) return false; const [ux, uz] = gotAxis(O.x, O.z), [cx, cz] = GOT.toGame(O.x, O.z), dx = x - cx, dz = z - cz, s = dx * ux + dz * uz + O.w / 2, t = dz * ux - dx * uz + O.d / 2 + 8;
+  return (s > -9 && s < O.w + 9 && t > -10 && t < O.d + 8) || (s > 8 && s < 52 && t > -30 && t < 1); }
 function* gcpdGen() {
   while (!GSTR.done || !GBV) yield "wait";
   const O = GOTHAM.orte.find(o => o.id === "gcpd"); if (!O) return;
@@ -16,7 +19,7 @@ function* gcpdGen() {
   const f = gbvFrame({ P0, e1: [ux, uz], e2, L1, L2 }), out = new Map(), GH = GBV.GH, sm = L1 / 2;   // s 0..80 entlang der Front, t 0..60 nach hinten (Front t = 0, zur Strasse im Norden)
   const wall4 = (key, s0, s1, t0, t1, y0, y1) => { const W = s1 - s0, D = t1 - t0, o = gbvFrame({ P0: f.W(s0, t0, 0).filter((_, i) => i !== 1), e1: [ux, uz], e2, L1: W, L2: D });
     for (let k = 0; k < 4; k++) gbvWall(out, key, o, k, 0, o.side(k)[6], y0, y1, 0, GH, 0, 0, Y);
-    gbvBox(out, "dach", f, (s0 + s1) / 2, (t0 + t1) / 2, W, D, y1 - 0.02, y1); for (let k = 0; k < 4; k++) gbvBoxSide(out, "kante", o, k, o.side(k)[6] / 2, -0.15, o.side(k)[6], 0.3, y1, y1 + 0.9); };
+    gbvBox(out, "dach", f, (s0 + s1) / 2, (t0 + t1) / 2, W - 0.04, D - 0.04, y1 - 0.02, y1); for (let k = 0; k < 4; k++) gbvBoxSide(out, "kante", o, k, o.side(k)[6] / 2, -0.15, o.side(k)[6], 0.3, y1, y1 + 0.9); };
   // Vorplatz (Granit) und Gruenstreifen
   gbvBox(out, "beton", f, sm, L2 / 2 - 1, L1 + 16, L2 + 16, Y, Y + 0.05);
   // Hauptblock (6 Geschosse), Obergeschoss zurueckgesetzt, Mittelturm
@@ -24,15 +27,15 @@ function* gcpdGen() {
   wall4("stein", 4, L1 - 4, 8, L2 - 4, Y, H1);
   wall4("stein", 12, L1 - 12, 14, L2 - 10, H1, H2);
   wall4("stein", sm - 11, sm + 11, 6, 22, Y, H3);
-  gbvBox(out, "kante", f, sm, 14, 24, 18, H3, H3 + 1.2); gbvBox(out, "kante", f, sm, 14, 14, 10, H3 + 1.2, H3 + 4); gbvBox(out, "eisen", f, sm, 14, 0.4, 0.4, H3 + 4, H3 + 12);   // Turmkrone, Fahnenmast
-  // Gesimse und Sockel (heller Stein)
-  for (const [y, w] of [[Y + 2 * GH, 0.5], [H1 - 0.4, 0.8]]) { gbvBox(out, "kante", f, sm, 8 - w / 2 + 0.1, L1 - 8 + 1, w, y, y + 0.45); gbvBox(out, "kante", f, sm, L2 - 4 + w / 2 - 0.1, L1 - 8 + 1, w, y, y + 0.45); gbvBox(out, "kante", f, 4 - w / 2 + 0.1, L2 / 2 + 2, w, L2 - 12, y, y + 0.45); gbvBox(out, "kante", f, L1 - 4 + w / 2 - 0.1, L2 / 2 + 2, w, L2 - 12, y, y + 0.45); }
+  gbvBox(out, "kante", f, sm, 14, 24, 18, H3, H3 + 1.2, null, true, true); gbvBox(out, "kante", f, sm, 14, 14, 10, H3 + 1.2, H3 + 4); gbvBox(out, "eisen", f, sm, 14, 0.4, 0.4, H3 + 4, H3 + 12);   // Turmkrone, Fahnenmast
+  // Gesimse und Sockel (heller Stein); alles, was man von unten sieht, hat eine Unterseite (Review 2026-12-24)
+  for (const [y, w] of [[Y + 2 * GH, 0.5], [H1 - 0.4, 0.8]]) for (const [s, t, ls, lt] of [[sm, 8 - w / 2 + 0.1, L1 - 8 + 1, w], [sm, L2 - 4 + w / 2 - 0.1, L1 - 8 + 1, w], [4 - w / 2 + 0.1, L2 / 2 + 2, w, L2 - 12], [L1 - 4 + w / 2 - 0.1, L2 / 2 + 2, w, L2 - 12]]) gbvBox(out, "kante", f, s, t, ls, lt, y, y + 0.45, null, true, true);
   gbvBox(out, "kante", f, sm, L2 / 2 + 2, L1 - 7.4, L2 - 11.4, Y, Y + 1.2, null, false);
   // Portal: Freitreppe, sechs Saeulen, Gebaelk mit Giebelfeld
   const step = i => [sm, (1.8 - i * 0.45 + 6) / 2, 26 + i * 0.8, 6 - 1.8 + i * 0.45, Y, Y + 1.2 - i * 0.24];   // i = 0: Podest t 1,8..6, darunter 4 Stufen
   for (let i = 0; i < 5; i++) gbvBox(out, "kante", f, ...step(i));
-  for (let i = 0; i < 6; i++) { gbvCyl(out, "kante", f, sm - 10 + i * 4, 3, 0.7, Y + 1.2, Y + 11, 14); gbvBox(out, "kante", f, sm - 10 + i * 4, 3, 1.8, 1.8, Y + 11, Y + 11.5); }
-  gbvBox(out, "kante", f, sm, 3.9, 24, 4.4, Y + 11.5, Y + 13.5); gbvBox(out, "kante", f, sm, 4, 20, 4, Y + 13.5, Y + 15.5); gbvBox(out, "eisen", f, sm, 5.9, 6, 0.2, Y + 1.2, Y + 6.5);   // Gebaelk, Attika, Tuer
+  for (let i = 0; i < 6; i++) { gbvCyl(out, "kante", f, sm - 10 + i * 4, 3, 0.7, Y + 1.2, Y + 11, 14); gbvBox(out, "kante", f, sm - 10 + i * 4, 3, 1.8, 1.8, Y + 11, Y + 11.5, null, true, true); }
+  gbvBox(out, "kante", f, sm, 3.9, 24, 4.4, Y + 11.5, Y + 13.5, null, true, true); gbvBox(out, "kante", f, sm, 4, 20, 4, Y + 13.5, Y + 15.5); gbvBox(out, "eisen", f, sm, 5.9, 6, 0.2, Y + 1.2, Y + 6.5);   // Gebaelk, Attika, Tuer
   // Nicolas 2026-11-16: Vorplatz bis an die Strasse (wo FB-0563 stand), Zufahrt mit Schranke an der Ostseite, Verwahrplatz fuer beschlagnahmte Fahrzeuge hinten
   gbvBox(out, "beton", f, 30, -14.5, 42, 29, Y, Y + 0.05);   // s 9..51, t -29..0
   for (const ss of [22, 30, 38]) { gbvBox(out, "eisen", f, ss, -22, 0.25, 0.25, Y, Y + 12); gbvBox(out, "farbe", f, ss + 1.1, -22, 2, 0.05, Y + 10.4, Y + 11.6, [0.12, 0.25, 0.6]); }   // Fahnenmasten
@@ -79,8 +82,9 @@ function* gcpdGen() {
     const roof = (s0, s1, t0, t1, tPost, hLow, hHigh, tiltSign) => { const L = s1 - s0, D = t1 - t0, sl = Math.hypot(D, hHigh - hLow), tex = solT.clone(); tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(L / 6, 1); tex.needsUpdate = true;
       const m = new THREE.Mesh(new THREE.BoxGeometry(L, 0.12, sl), [frameM, frameM, new THREE.MeshStandardMaterial({ map: tex, metalness: 0.45, roughness: 0.3 }), frameM, frameM, frameM]), c = f.W((s0 + s1) / 2, (t0 + t1) / 2, Y + (hLow + hHigh) / 2);
       m.position.set(c[0], c[1], c[2]); m.rotation.set(tiltSign * Math.atan2(hHigh - hLow, D), th, 0, "YXZ"); m.castShadow = true; m.receiveShadow = true; roofG.add(m);
+      const yP = (hLow + hHigh) / 2 + tiltSign * ((t0 + t1) / 2 - tPost) * (hHigh - hLow) / D - 0.04;   // bis in die Paneele: sie sind geneigt und liegen bei der Stuetze hoeher als in der Mitte (Review 2026-12-24: schwebten 17 cm darueber)
       for (let ss = s0; ss <= s1 + 0.01; ss += 9) {   // Stuetzen auf den Trennlinien, nicht mitten im Feld
-        gbvBox(out, "farbe", f, ss, tPost, 0.3, 0.3, Y, Y + (hLow + hHigh) / 2, col(0xdcdcd6)); gbvBox(out, "beton", f, ss, tPost, 0.7, 0.7, Y, Y + 0.45);
+        gbvBox(out, "farbe", f, ss, tPost, 0.3, 0.3, Y, Y + yP, col(0xdcdcd6)); gbvBox(out, "beton", f, ss, tPost, 0.7, 0.7, Y, Y + 0.45);
         const q = f.W(ss, tPost, 0); dkAdd({ cx: q[0], cy: Y + 1.5, cz: q[2], ux, uz, hl: 0.35, hw: 0.35, hh: 1.5, m: 0.1 }); } };
     roof(0, 78, 61.5, 67.5, 62.2, 3.1, 3.7, 1); roof(0, 72, 72, 78, 77.3, 3.1, 3.7, -1); roof(24, 72, 78, 84, 78.7, 3.1, 3.7, 1); roof(24, 72, 89.5, 95.5, 94.8, 3.1, 3.7, -1);
     scene.add(roofG); }

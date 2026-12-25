@@ -63,17 +63,17 @@ function* ghafGen() {
   // Containerbruecken: Beine auf t TA (Wasserseite, hinter der Kaikante) und TA + 26, Portal 18 m frei, Hauptträger auf 40 m von t -48 (Ausleger) bis +40, A-Bock bis 62 m
   const KR = col(0xc0392b), KW = col(0xeeeeea), cranes = [];
   const nC = Math.max(2, Math.min(4, Math.floor(L / 45)));
-  for (let c = 0; c < nC; c++) { const s = 22 + c * (L - 44) / (nC - 1);
-    for (const ds of [-8, 8]) { for (const t of [TA, TB]) gbvBox(out, "farbe", f, s + ds, t, 1.4, 1.4, Y, Y + 40, KR); gbvBox(out, "farbe", f, s + ds, TM, 1.2, 27.4, Y + 18, Y + 19.4, KR); gbvBox(out, "farbe", f, s + ds, TM, 2.2, 28, Y, Y + 1.2, col(0x333333)); }
-    for (const t of [TA, TB]) gbvBox(out, "farbe", f, s, t, 17.4, 1.2, Y + 38, Y + 40, KR);
-    for (const ds of [-3.5, 3.5]) gbvBox(out, "farbe", f, s + ds, -4, 1.1, 88, Y + 40, Y + 42.2, KW);   // Haupttraeger t -48..40
-    gbvBox(out, "farbe", f, s, 32, 9, 10, Y + 42.2, Y + 47, KW);   // Maschinenhaus
+  for (let c = 0; c < nC; c++) { const s = 22 + c * (L - 44) / (nC - 1);   // Traeger, Riegel und Maschinenhaus mit Unterseite: man steht darunter (Review 2026-12-24)
+    for (const ds of [-8, 8]) { for (const t of [TA, TB]) gbvBox(out, "farbe", f, s + ds, t, 1.4, 1.4, Y, Y + 40, KR); gbvBox(out, "farbe", f, s + ds, TM, 1.2, 27.4, Y + 18, Y + 19.4, KR, true, true); gbvBox(out, "farbe", f, s + ds, TM, 2.2, 28, Y, Y + 1.2, col(0x333333)); }
+    for (const t of [TA, TB]) gbvBox(out, "farbe", f, s, t, 17.4, 1.2, Y + 38, Y + 40, KR, true, true);
+    for (const ds of [-3.5, 3.5]) gbvBox(out, "farbe", f, s + ds, -4, 1.1, 88, Y + 40, Y + 42.2, KW, true, true);   // Haupttraeger t -48..40
+    gbvBox(out, "farbe", f, s, 32, 9, 10, Y + 42.2, Y + 47, KW, true, true);   // Maschinenhaus
     for (const ds of [-3.5, 3.5]) { gbvBox(out, "farbe", f, s + ds, 8, 1, 1, Y + 42.2, Y + 62, KR); gbvBox(out, "farbe", f, s + ds, 20, 1, 1, Y + 42.2, Y + 58, KR); }
-    gbvBox(out, "farbe", f, s, 8, 8, 1.2, Y + 61, Y + 63, KR);
+    gbvBox(out, "farbe", f, s, 8, 8, 1.2, Y + 61, Y + 63, KR, true, true);
     for (const ds of [-3.5, 3.5]) { ghafBeam(out, f, s + ds, 8, Y + 62, -46, Y + 42.2, 0.45, KR); ghafBeam(out, f, s + ds, 8, Y + 62, 38, Y + 42.2, 0.45, KR); ghafBeam(out, f, s + ds, 20, Y + 58, 8, Y + 42.2, 0.5, KR); }   // Abspannung zu Ausleger und Rueckarm, Strebe
     cranes.push(s);
-    const [cx, cz] = Wp(s, TM); for (const ds of [-8, 8]) for (const t of [TA, TB]) { const [x, z] = Wp(s + ds, t); dkAdd({ cx: x, cy: Y + 9, cz: z, ux: dx, uz: dz, hl: 0.7, hw: 0.7, hh: 9, m: 0.3 }); }
-    void cx; void cz; }
+    for (const ds of [-8, 8]) { for (const t of [TA, TB]) { const [x, z] = Wp(s + ds, t); dkAdd({ cx: x, cy: Y + 9, cz: z, ux: dx, uz: dz, hl: 0.7, hw: 0.7, hh: 9, m: 0.3 }); }
+      const [x, z] = Wp(s + ds, TM); dkAdd({ cx: x, cy: Y + 0.6, cz: z, ux: dx, uz: dz, hl: 1.1, hw: 14, hh: 0.6, m: 0.05 }); } }   // Sockel fest (Review 2026-12-24)
   // Lichtmasten: alle ca. 45 m auf t 32 und am hinteren Rand
   const lampM = new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xffe2a8, emissiveIntensity: 0.1 }), heads = [];
   for (let s = 10; s < L - 5; s += 45) for (const t of [32, Math.max(40, tMax - 4)]) { if (!onPlate(s, t)) continue; gbvBox(out, "eisen", f, s, t, 0.6, 0.6, Y, Y + 30); heads.push(f.W(s, t, Y + 30.6)); }

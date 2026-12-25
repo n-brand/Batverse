@@ -15,12 +15,13 @@ function werkKreis(x, z, r, oben, unten) { const Z = WKB.Z, c = [x, z, r, oben, 
 // Punkt p (Halbmesser R, Hoehe y0 .. y1) aus den Kreisen schieben
 function werkStoss(p, R, y0, y1) { if (!WKB.kreise.size) return false; const Z = WKB.Z; let hit = false; for (let i = Math.floor((p.x - R) / Z); i <= Math.floor((p.x + R) / Z); i++) for (let k = Math.floor((p.z - R) / Z); k <= Math.floor((p.z + R) / Z); k++) for (const c of WKB.kreise.get(i + "," + k) || []) { if (c[3] < y0 || c[4] > y1) continue; const dx = p.x - c[0], dz = p.z - c[1], d = Math.hypot(dx, dz), m = c[2] + R; if (d >= m || d < 1e-6) continue; p.x = c[0] + dx / d * m; p.z = c[1] + dz / d * m; hit = true; } return hit; }
 // Auto nach dem Fahrschritt (x0, z0 = Lage davor): an Mauern und Planken entlang, auf dem Boden halten, ueber Kanten fallen, vor Waenden stehen bleiben
-function werkAuto(A, s, x0, z0, dt) { if (!WKB.felder.length) return; const sn = Math.sin(A.h), c = Math.cos(A.h);
+function werkAuto(A, s, x0, z0, dt) { if (!WKB.felder.length) { A.boden = 0; if (!A.air && !A.flying && A.y > 0) A.y = Math.max(0, A.y - Math.abs(A.v) * dt * 0.12); return; }   // aus dem Autohaus (15 cm hoch) auf die Strasse hinunter
+  const sn = Math.sin(A.h), c = Math.cos(A.h);
   for (let it = 0; it < 2; it++) { let sx = 0, sz = 0; for (const lz of s.pts || [0]) { const p = { x: A.x + sn * lz, z: A.z + c * lz }, q = { x: p.x, z: p.z }; if (werkStoss(q, (s.R || 1) * 0.92, A.y + 0.35, A.y + 1.4)) { sx += q.x - p.x; sz += q.z - p.z; } } if (!sx && !sz) break; const l = Math.hypot(sx, sz), k = Math.min(1, (Math.abs(A.v) * dt + 0.3) / l); A.x += sx * k; A.z += sz * k; const w = Math.hypot(A.x - x0, A.z - z0) / dt; if (w < Math.abs(A.v)) A.v = Math.sign(A.v) * Math.max(w, Math.abs(A.v) * (1 - 3 * dt)); }
   const y = A.y || 0, b = werkBoden(A.x, A.z, y + 1); A.boden = b; if (A.air) return;
   if (b > y + 1.1) { A.x = x0; A.z = z0; A.v *= -0.15; A.boden = werkBoden(x0, z0, y + 1); return; }
   if (b < y - 0.75) { A.air = true; A.vy = 0; return; }
-  A.y = b; const L = (s.wb || 2.7) / 2, B = (s.track || 1.4) / 2, h = (lx, lz) => { const t = werkBoden(A.x + lx * c + lz * sn, A.z - lx * sn + lz * c, y + 1.2); return Math.max(b - 0.9, Math.min(b + 0.9, t)); };
+  A.y = b === 0 && y > 0 && y < 0.3 ? Math.max(0, y - Math.abs(A.v) * dt * 0.12) : b; const L = (s.wb || 2.7) / 2, B = (s.track || 1.4) / 2, h = (lx, lz) => { const t = werkBoden(A.x + lx * c + lz * sn, A.z - lx * sn + lz * c, y + 1.2); return Math.max(b - 0.9, Math.min(b + 0.9, t)); };
   const pi = Math.atan2(h(0, -L) - h(0, L), 2 * L), ro = s.track ? Math.atan2(h(B, 0) - h(-B, 0), 2 * B) : 0, k = Math.min(1, dt * 12); A.pitch = (A.pitch || 0) + (pi - (A.pitch || 0)) * k; A.roll = (A.roll || 0) + (ro - (A.roll || 0)) * k; A.v -= 9.81 * Math.sin(pi) * dt * 0.6; }
 
 // ---------- Licht fuer grosse Modelle ----------

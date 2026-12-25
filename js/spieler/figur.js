@@ -60,7 +60,9 @@ function figurPose(F, dt, tempo = 0, sprung = false) { const U = F.userData; U.p
 // Die Figur steht an der Spielerposition, dreht sich weich in Laufrichtung (mit Waffe in der Hand oder beim Zielen in Blickrichtung), Animation aus dem Tempo (figurPose),
 // in der Luft Sprunghaltung. Gehaltener Gegenstand sitzt in der rechten Hand (Schusswaffen ueber gunBuild, Werkzeuge ueber HAND3D); beim Zielen hebt sie den Arm in
 // Blickrichtung. Die Hand-Anzeigen der Ich-Sicht (2D-Bild, 3D-Waffe, Batarang, Jeton, Werkzeug) sind dann aus (dpAn()). Stand in localStorage wm-dritte.
-const DP = { on: false, F: null, w: null, h: 0, last: null, item: null, itemId: null, cam: new THREE.Vector3(), D: 3.2, side: 0.45 };
+const DP = { vorrat: new Map(), on: false, F: null, w: null, h: 0, last: null, item: null, itemId: null, cam: new THREE.Vector3(), D: 3.2, side: 0.45 };
+// Reichweite eines Zielstrahls aus der Kamera, m Meter ab den Augen: in der dritten Person steht die Kamera weiter hinten (Review 2026-12-24: Koffer, Automaten, Beute und Fahrzeuge waren dort nicht erreichbar)
+const griffWeite = m => m + (typeof player !== "undefined" && dpAn() ? Math.hypot(camera.position.x - player.pos.x, camera.position.y - player.pos.y - 1.62, camera.position.z - player.pos.z) : 0);
 const dpAn = () => DP.on && typeof walking !== "undefined" && walking && !(typeof ghost !== "undefined" && ghost) && !(typeof SKATE !== "undefined" && SKATE.on) && !document.body.classList.contains("drive");
 try { DP.on = localStorage.getItem("wm-dritte") === "1"; } catch (e) {}
 // ---- Schritt F3: Batman-Figur (Nicolas 2026-11-19 "Ja, weiter"). Gleiche Gelenke wie buildFigur. Anzug dunkelgrau mit schwarzen Panzerplatten (Brust, Bauch in Segmenten,
@@ -120,10 +122,10 @@ document.body.classList.toggle("dritte", DP.on);
 addEventListener("keydown", e => { if (e.code !== "KeyV" || e.repeat || e.ctrlKey || e.metaKey) return; const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
   if (typeof walking === "undefined" || !walking || (typeof ghost !== "undefined" && ghost) || document.body.classList.contains("drive") || (typeof SKATE !== "undefined" && SKATE.on)) return;
   if (typeof modus !== "undefined" && modus !== "person") return; dpToggle(); });
-// Gegenstand in der rechten Hand der Figur (nur bei Wechsel neu gebaut)
-function dpItem() { const id = typeof invHeld === "function" ? invHeld() : null; if (id === DP.itemId) return DP.item; DP.itemId = id; if (DP.item) DP.hand.remove(DP.item); DP.item = null;
+// Gegenstand in der rechten Hand der Figur (je Gegenstand einmal gebaut und aufgehoben; Review 2026-12-24: jeder Wechsel baute neu, 81 Netze blieben je Runde im Speicher)
+function dpItem() { const id = typeof invHeld === "function" ? invHeld() : null; if (id === DP.itemId) return DP.item; DP.itemId = id; if (DP.item) DP.hand.remove(DP.item); DP.item = DP.vorrat.get(id) || null; if (DP.item) { DP.hand.add(DP.item); return DP.item; }
   let m = null; try { if (id && typeof GUN_SPEC !== "undefined" && GUN_SPEC[id] && typeof gunBuild === "function") m = gunBuild(id); else if (id && typeof HAND3D !== "undefined" && HAND3D[id]) { m = HAND3D[id](); m.position.set(0, 0, 0); } } catch (e) { m = null; }
-  if (m) { m.traverse(o => { if (o.isMesh) o.castShadow = true; }); const g = new THREE.Group(); g.add(m); DP.hand.add(g); DP.item = g; } return DP.item; }
+  if (m) { m.traverse(o => { if (o.isMesh) o.castShadow = true; }); const g = new THREE.Group(); g.add(m); DP.hand.add(g); DP.item = g; DP.vorrat.set(id, g); } return DP.item; }
 // je Bild nach der Bewegung zu Fuss: P = Spieler (pos, yaw, pitch), boden = steht auf dem Boden
 function dpStep(dt, P, boden) { const an = dpAn(); if (!an) { if (DP.w) DP.w.visible = false; return false; } dpEnsure();
   const p = P.pos, F = DP.F, U = F.userData; let tempo = 0, mx = 0, mz = 0;

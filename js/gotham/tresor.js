@@ -272,11 +272,11 @@ const HAND3D = {
     t.position.y = 0.038; g.add(b, t); g.scale.setScalar(2); g.rotation.set(0.1, -0.3, -0.15); return g; },
 };
 if (typeof HAND3D_VOR !== "undefined") Object.assign(HAND3D, HAND3D_VOR);   // vorher geladene Hand-Modelle (Handys, handy.js)
-const HAND3D_S = { id: null, sc: null, g: null };
+const HAND3D_S = { id: null, sc: null, g: null, vorrat: new Map() };   // vorrat: je Gegenstand ein Modell, beim Wechsel wieder benutzt
 function hand3dRender() { const id = typeof INV !== "undefined" && typeof INV_SEL_BAR !== "undefined" && INV.sel === INV_SEL_BAR ? "geld-bar" : typeof INV !== "undefined" && typeof INV_SEL_KARTE !== "undefined" && INV.sel === INV_SEL_KARTE ? "geld-karte" : typeof invHeld === "function" ? invHeld() : null, foot = typeof onFoot === "function" ? onFoot() : true;
   if (!id || !HAND3D[id] || !foot || (typeof dpAn === "function" && dpAn()) || (typeof invIsOpen === "function" && invIsOpen()) || tresorPadIsOpen() || (typeof SKATE !== "undefined" && SKATE.on)) return;   // auf dem Skateboard nichts in der Hand
   const H = HAND3D_S; if (!H.sc) { H.sc = new THREE.Scene(); H.sc.add(new THREE.HemisphereLight(0xffffff, 0x404040, 1.3)); H.g = new THREE.Group(); const pl = new THREE.PointLight(0xffffff, 3, 0, 0); pl.position.set(-0.15, 0.25, 0.35); H.g.add(pl); H.sc.add(H.g); }
-  if (H.id !== id) { H.id = id; for (const c of [...H.g.children]) if (!c.isLight) H.g.remove(c); H.g.add(HAND3D[id]()); }
+  if (H.id !== id) { H.id = id; for (const c of [...H.g.children]) if (!c.isLight) H.g.remove(c); if (!H.vorrat.has(id)) H.vorrat.set(id, HAND3D[id]()); H.g.add(H.vorrat.get(id)); }
   H.g.position.copy(camera.position); H.g.quaternion.copy(camera.quaternion); { const zz = 0.45, th = Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2); H.g.translateX(0.66 * th * camera.aspect * zz); H.g.translateY(-0.4 * th * zz); H.g.translateZ(-zz); }
   const ac = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth(); renderer.render(H.sc, camera); renderer.autoClear = ac; }
 // ---- weitere 3D-Modelle in der Hand (N8, "Ja, weiter" 2026-11-19): Gullihaken, Munition (vier Sorten), Batsuit, Mantel ----

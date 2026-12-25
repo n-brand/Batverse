@@ -1,5 +1,4 @@
-# Batverse – - **Parkautos, Einparken, Autohaus und Granate geprüft, drei Fehler behoben** (Nicolas 2026-11-23 "das prüfen"): im Spiel mit Tasten-, Maus- und Touch-Ereignissen (ohne Mausfang) und Handy-Grösse 375 x 812. Geht: Parkauto per Rechtsklick bzw. Tippen einsteigen und mit W bzw. Joystick fahren, Einparken mit P per Rechtsklick bzw. Tippen auf den Hinweis, Granate (Linksklick bzw. Knopf Benutzen) macht Parkautos zum Wrack (Rolls-Royce, DeLorean, Spectre halten wie bisher 2 Treffer), Theke im Showroom öffnet den Shop, Kauf bucht ab und liefert vor einen. Behoben: (1) Ausstellungsautos standen schräg nach aussen zur Glaswand und kamen kaum hinaus; jetzt schräg zur Mittelgasse (gotham-orte.js, Winkel -sx * 0,45). Prestige Motors 7 von 7 mit einfachem Manöver hinaus (vorher 3), Budget Cars 7 von 8 (äusserster Platz braucht mehr Rangieren). (2) Handy hochkant: die Knopfleiste oben war 470 px breit, "Aktion" (Aussteigen) lag links ausserhalb; unter 520 px kleinere Knöpfe und seitlich wischbar (style.css). (3) Meldung nach Kauf/Holen sagt am Handy "Tippen: einsteigen" statt "Rechtsklick" (fahren.js). Hinweis: "Rechtsklick: einsteigen" erscheint schon ab 14 m, einsteigen geht aber erst ab ca. 3,6-5 m ("Näher hingehen"), wie bei allen Fahrzeugen.
-Regeln und wichtige Infos
+# Batverse – Regeln und wichtige Infos
 
 Eigene Datei für das Batverse (Nicolas 2026-11-18: "eine eigene md für das Batverse, da das Projekt relativ gross wird").
 Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
@@ -78,6 +77,7 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 | Werkstatt-Modi | 1 Ansehen, 2 Fahren, 3 Drehteller, 4 Person, 5 Geist, Z Zeichnen |
 | Werkstatt: Serpentinen alt und neu | Auswahl oben "Serpentinen (alt und neu)"; Knöpfe "Fahren ab oben / unten" und "Zu Fuss" in der Infotafel, auch im Teleport-Menü (T) |
 | Werkstatt: Gebäude alt und neu | Auswahl oben "Gebäude (alt und neu)"; Knopf "Zu Fuss davor" in der Infotafel |
+| Werkstatt: Figuren alt und neu | Auswahl oben "Figuren (alt und neu)"; Knopf "Zu Fuss davor" in der Infotafel, auch im Teleport-Menü (T) |
 | Werkstatt-Teleport und Einsteigen | **T** = Teleport-Menü (Orte und Fahrzeuge, immer als Person); vor dem Fahrzeug **Rechtsklick oder F** = einsteigen, im Fahrzeug **F oder E** (Fluggeräte Shift) = aussteigen, du stehst wieder als Person daneben |
 
 Neue Tasten (z. B. Drift) hier eintragen, sobald sie gebaut sind.

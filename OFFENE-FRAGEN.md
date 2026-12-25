@@ -187,3 +187,6 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 
 71. **Gebäude 2 ins Spiel übernehmen?** Ein neues Haus braucht 50- bis 900-mal so viele Dreiecke wie das alte (7 000 bis 143 000 statt 100 bis 370). In Gotham stehen über 2000 Häuser, darum ginge es nur mit zwei Stufen: nah die neue Fassung, fern die alte. Soll ich das bauen, und für alle Vorlagen oder nur für einzelne?
    - *Bis dahin:* nur in der Werkstatt.
+
+72. **Figuren 2 ins Spiel übernehmen?** In der Werkstatt stehen die 51 neuen Figuren aus dem Casino Tycoon neben den alten (Auswahl "Figuren (alt und neu)"). Sollen sie die alten im Spiel ersetzen, und wo zuerst: Casino-Personal und Polizei (stehen nur, geht schnell), Passanten (brauchen noch Telefonieren und eine einfache Fassung für die Ferne) oder die eigene Figur in der dritten Person (braucht Rennen, Springen, Gleiten, Sitzen)?
+   - *Bis dahin:* nur in der Werkstatt.

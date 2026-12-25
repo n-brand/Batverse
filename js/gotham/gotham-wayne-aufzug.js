@@ -24,13 +24,13 @@ const WLIFT = (() => {
   const geo = () => ({ P: [], U: [], I: [] });
   const quad = (g, p, uv) => { const n = g.P.length / 3; for (const q of p) g.P.push(...q); for (const t of uv) g.U.push(...t); g.I.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   const flat = (g, a0, a1, b0, b1, y, sc = 4) => quad(g, [[a0, y, b1], [a1, y, b1], [a1, y, b0], [a0, y, b0]], [[a0 / sc, b1 / sc], [a1 / sc, b1 / sc], [a1 / sc, b0 / sc], [a0 / sc, b0 / sc]]);
-  const wallQ = (g, a0, b0, a1, b1, y0, y1, su = 3, sv = 3) => { const Ln = Math.hypot(a1 - a0, b1 - b0); quad(g, [[a0, y0, b0], [a1, y0, b1], [a1, y1, b1], [a0, y1, b0]], [[0, y0 / sv], [Ln / su, y0 / sv], [Ln / su, y1 / sv], [0, y1 / sv]]); };
+  const wallQ = (g, a0, b0, a1, b1, y0, y1, su = 3, sv = 3, s0 = 0) => { const s1 = s0 + Math.hypot(a1 - a0, b1 - b0); quad(g, [[a0, y0, b0], [a1, y0, b1], [a1, y1, b1], [a0, y1, b0]], [[s0 / su, y0 / sv], [s1 / su, y0 / sv], [s1 / su, y1 / sv], [s0 / su, y1 / sv]]); };
   const box = (g, a0, a1, b0, b1, y0, y1) => { wallQ(g, a0, b0, a1, b0, y0, y1); wallQ(g, a1, b0, a1, b1, y0, y1); wallQ(g, a1, b1, a0, b1, y0, y1); wallQ(g, a0, b1, a0, b0, y0, y1); flat(g, a0, a1, b0, b1, y1); };
   const mesh = (g, m, parent, name) => { if (!g.I.length) return null; const b = new THREE.BufferGeometry(); b.setAttribute("position", new THREE.Float32BufferAttribute(g.P, 3)); b.setAttribute("uv", new THREE.Float32BufferAttribute(g.U, 2)); b.setIndex(g.I); b.computeVertexNormals();
     const o = new THREE.Mesh(b, m); o.name = name; o.userData.keep = true; o.userData.noLift = true; parent.add(o); return o; };
-  // Wand mit Tueroeffnung in der Mitte (Seite side des Kerns), y0..y1
-  const coreWalls = (g, y0, y1, doorSide) => { const H = Math.min(D.h, y1 - y0);
-    for (const s of ["-b", "+b", "-a", "+a"]) { const along = s.endsWith("b"), c = s === "-b" ? K.b0 : s === "+b" ? K.b1 : s === "-a" ? K.a0 : K.a1, lo = along ? K.a0 : K.b0, hi = along ? K.a1 : K.b1, m = (lo + hi) / 2;
+  // Wand mit Tueroeffnung in der Mitte (Seite side des Kerns), y0..y1; ohne: Seite weglassen
+  const coreWalls = (g, y0, y1, doorSide, ohne) => { const H = Math.min(D.h, y1 - y0);
+    for (const s of ["-b", "+b", "-a", "+a"]) { if (s === ohne) continue; const along = s.endsWith("b"), c = s === "-b" ? K.b0 : s === "+b" ? K.b1 : s === "-a" ? K.a0 : K.a1, lo = along ? K.a0 : K.b0, hi = along ? K.a1 : K.b1, m = (lo + hi) / 2;
       const W = (p0, p1, q0, q1) => along ? wallQ(g, p0, c, p1, c, q0, q1) : wallQ(g, c, p0, c, p1, q0, q1);
       if (s === doorSide) { W(lo, m - D.w / 2, y0, y1); W(m + D.w / 2, hi, y0, y1); W(m - D.w / 2, m + D.w / 2, y0 + H, y1); } else W(lo, hi, y0, y1); } };
   // dk-Teile der Kernwaende (relativ zu y0) mit Tueroeffnung
@@ -38,10 +38,17 @@ const WLIFT = (() => {
     for (const s of ["-b", "+b", "-a", "+a"]) { const along = s.endsWith("b"), c = s === "-b" ? K.b0 : s === "+b" ? K.b1 : s === "-a" ? K.a0 : K.a1, lo = along ? K.a0 : K.b0, hi = along ? K.a1 : K.b1, m = (lo + hi) / 2;
       const P = (p0, p1, q0, q1) => out.push(along ? wtPartU(p0, p1, c - t, c + t, q0, q1) : wtPartU(c - t, c + t, p0, p1, q0, q1));
       if (s === doorSide) { P(lo, m - D.w / 2, y0, y1); P(m + D.w / 2, hi, y0, y1); P(m - D.w / 2, m + D.w / 2, y0 + H, y1); } else P(lo, hi, y0, y1); } return out; };
-  // ---------- Tueren je Halt (zwei Fluegel, schieben zur Seite) ----------
+  // Zwischen Schachtwand und Kabinenwand liegen 0,3 m (Review 2026-12-24: dort sah man seitlich und durch den Boden ins Leere): Tiefe t ab der Schachtwand nach innen,
+  // Zarge 0-0,075, Tuer am Halt 0,08-0,14, Kabinentuer 0,17-0,23, Kabinenrahmen bis 0,3. Fluegel je 3 cm breiter als die halbe Oeffnung
+  const tiefe = (side, t) => side === "-b" ? K.b0 + t : side === "+b" ? K.b1 - t : K.a1 - t, FW = D.w / 2 + 0.03;
+  // Rahmen: Schwelle (Hoehe y, t s0-s1), Seiten (t-Bereiche tw, y..yo), Sturz (yo, t o0-o1), u: Schuerze unter der Schwellenkante (Kabine, 2 cm hoeher als der Flur)
+  const zarge = (g, side, y, yo, s0, s1, tw, o0, o1, u = 0) => { const along = side.endsWith("b"), m = along ? (K.a0 + K.a1) / 2 : (K.b0 + K.b1) / 2, P = (p, t, q) => along ? [m + p, q, tiefe(side, t)] : [tiefe(side, t), q, m + p], E = [[0, 0], [1, 0], [1, 1], [0, 1]], w = D.w / 2;
+    quad(g, [P(-w, s0, y), P(w, s0, y), P(w, s1, y), P(-w, s1, y)], E); quad(g, [P(-w, o0, yo), P(w, o0, yo), P(w, o1, yo), P(-w, o1, yo)], E); if (u) quad(g, [P(-w, s0, y - u), P(w, s0, y - u), P(w, s0, y), P(-w, s0, y)], E);
+    for (const p of [-w, w]) for (const [t0, t1] of tw) quad(g, [P(p, t0, y), P(p, t1, y), P(p, t1, yo), P(p, t0, yo)], E); };
+  // ---------- Tueren je Halt (zwei Fluegel, schieben hinter der Schachtwand zur Seite) ----------
   const doorG = new THREE.Group(); grp.add(doorG);
-  const mkDoor = (side, y) => { const g = new THREE.Group(), along = side.endsWith("b"), c = side === "-b" ? K.b0 - 0.08 : side === "+b" ? K.b1 + 0.08 : K.a1 + 0.08, m = along ? (K.a0 + K.a1) / 2 : (K.b0 + K.b1) / 2;
-    const leaves = [-1, 1].map(sg => { const b = new THREE.Mesh(new THREE.BoxGeometry(along ? D.w / 2 : 0.08, D.h, along ? 0.08 : D.w / 2), mats.door); b.userData.base = m + sg * D.w / 4; b.userData.sg = sg; b.userData.along = along;
+  const mkDoor = (side, y) => { const g = new THREE.Group(), along = side.endsWith("b"), c = tiefe(side, 0.11), m = along ? (K.a0 + K.a1) / 2 : (K.b0 + K.b1) / 2;
+    const leaves = [-1, 1].map(sg => { const b = new THREE.Mesh(new THREE.BoxGeometry(along ? FW : 0.06, D.h, along ? 0.06 : FW), mats.door); b.userData.base = m + sg * FW / 2; b.userData.sg = sg; b.userData.along = along;
       if (along) b.position.set(b.userData.base, y + D.h / 2, c); else b.position.set(c, y + D.h / 2, b.userData.base); g.add(b); return b; });
     g.userData.leaves = leaves; doorG.add(g); return g; };
   for (const st of stops) if (!st.floor) st.door = mkDoor(st.side, st.y);
@@ -60,20 +67,30 @@ const WLIFT = (() => {
       W(lo, m - D.w / 2, 0, 3.2); W(m + D.w / 2, hi, 0, 3.2); W(m - D.w / 2, m + D.w / 2, D.h, 3.2); }
     quad(gl, [[-1.2, 3.17, -19.2], [1.2, 3.17, -19.2], [1.2, 3.17, -16.8], [-1.2, 3.17, -16.8]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
     wallQ(go, AI.a0 + 0.02, AI.b0 + 0.6, AI.a0 + 0.02, AI.b1 - 0.6, 1.0, 1.08);                       // Handlauf
+    for (const s of ["-b", "+b", "+a"]) zarge(g, s, 0.02, D.h, 0.16, 0.3, [[0.235, 0.3]], 0.165, 0.3, 0.2);
     mesh(g, mats.cab, cab, "Wayne-Aufzug Kabine"); mesh(gl, mats.light, cab, "Wayne-Aufzug Licht"); mesh(go, mats.gold, cab, "Wayne-Aufzug Handlauf"); }
+  // Kabinentueren (Review 2026-12-24: die drei Tuerseiten der Kabine waren immer offene Loecher): je Seite zwei Fluegel, offen nur die Seite des Halts; ein Netz mit 6 Instanzen
+  const cabD = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mats.door, 6), cabM = new THREE.Matrix4(); cabD.name = "Wayne-Aufzug Kabinentueren"; cabD.userData.keep = true; cabD.userData.noLift = true; cab.add(cabD);
+  const cabDoor = (side, o) => { const along = side.endsWith("b"), c = tiefe(side, 0.2), m = along ? (K.a0 + K.a1) / 2 : (K.b0 + K.b1) / 2, j = ["-b", "+b", "+a"].indexOf(side) * 2;
+    for (const sg of [-1, 1]) { const v = m + sg * (FW / 2 + o * (D.w / 2 - 0.05)); cabM.makeScale(along ? FW : 0.06, D.h, along ? 0.06 : FW).setPosition(along ? v : c, D.h / 2 + 0.01, along ? c : v); cabD.setMatrixAt(j + (sg > 0 ? 1 : 0), cabM); } cabD.instanceMatrix.needsUpdate = true; };
+  for (const s of ["-b", "+b", "+a"]) cabDoor(s, 0);
   const cabParts = { floor: wtPartU(AI.a0, AI.a1, AI.b0, AI.b1, -0.3, 0.02, { chain: 1, m: 0.05 }), "-a": wtPartU(AI.a0 - 0.15, AI.a0 + 0.15, AI.b0, AI.b1, 0.02, 3.2),
     "-b": wtPartU(AI.a0, AI.a1, AI.b0 - 0.15, AI.b0 + 0.15, 0.02, 3.2), "+b": wtPartU(AI.a0, AI.a1, AI.b1 - 0.15, AI.b1 + 0.15, 0.02, 3.2), "+a": wtPartU(AI.a1 - 0.15, AI.a1 + 0.15, AI.b0, AI.b1, 0.02, 3.2) };
   let cabY = 0;                                                                                   // Hoehe, auf der die Kabinen-Teile gerade liegen
   // ---------- Dach: Aufzugshaus auf der Terrasse, Tuer nach +a ----------
-  { const g = geo(), y0 = lv.dach, y1 = lv.dach + 4; coreWalls(g, y0, y1, "+a"); flat(g, K.a0, K.a1, K.b0, K.b1, y1); mesh(g, mats.core, grp, "Wayne-Aufzug Dachhaus"); coreParts(y0, y1, "+a"); wtPartU(K.a0, K.a1, K.b0, K.b1, y1 - 0.3, y1); }
+  { const g = geo(), y0 = lv.dach, y1 = lv.dach + 4; coreWalls(g, y0, y1, "+a"); flat(g, K.a0, K.a1, K.b0, K.b1, y1);
+    for (const st of stops) if (!st.floor) zarge(g, st.side, st.y, st.name === "Lobby" ? D.h : st.y + D.h, 0, 0.17, [[0, 0.075], [0.145, 0.165]], 0, 0.165);   // Zargen der festen Halte im selben Netz (Lobby: Sturz bei 3 m)
+    mesh(g, mats.core, grp, "Wayne-Aufzug Dachhaus"); coreParts(y0, y1, "+a"); wtPartU(K.a0, K.a1, K.b0, K.b1, y1 - 0.3, y1); }
   stops[stops.length - 1].part = wtPartU(K.a1 - 0.15, K.a1 + 0.05, (K.b0 + K.b1) / 2 - D.w / 2, (K.b0 + K.b1) / 2 + D.w / 2, lv.dach, lv.dach + D.h);
   // ---------- Geschoss-Netze (je Turmbreite eines) ----------
   const tierOf = k => lv.g(k) < WTO.tiers[0].y1 - 0.1 ? 0 : lv.g(k) < WTO.tiers[1].y1 - 0.1 ? 1 : 2;
   const FL = WTO.tiers.map((T, ti) => { const h = T.h - 0.35, G = new THREE.Group(), gf = geo(), gc = geo(), gw = geo(), gk = geo(), gx = geo(), gl = geo(), parts = [];
-    for (const [a0, a1, b0, b1] of [[-h, h, -h, K.b0], [-h, h, K.b1, h], [-h, K.a0, K.b0, K.b1], [K.a1, h, K.b0, K.b1]]) { flat(gf, a0, a1, b0, b1, 0.02, 6);
+    // oberste Stufe (h 21,65): die Nordwand liegt im Kern (b -22), also ohne Streifen dahinter und ohne Fensterwand im Kern (Review 2026-12-24: sie stand ab Geschoss 42 in der Kabine; die Kernwand lag dort genau in der Fassade)
+    const imKern = -h > K.b0, bN = Math.max(-h, K.b0), nord = imKern ? [[-h, -h, K.a0, -h], [K.a1, -h, h, -h, K.a1 + h]] : [[-h, -h, h, -h]];
+    for (const [a0, a1, b0, b1] of [[-h, h, -h, K.b0], [-h, h, K.b1, h], [-h, K.a0, bN, K.b1], [K.a1, h, bN, K.b1]]) { if (b1 < b0) continue; flat(gf, a0, a1, b0, b1, 0.02, 6);
       quad(gc, [[a0, 4.65, b0], [a1, 4.65, b0], [a1, 4.65, b1], [a0, 4.65, b1]], [[0, 0], [1, 0], [1, 1], [0, 1]]); parts.push(wtPartU(a0, a1, b0, b1, -0.3, 0.02, { chain: 1, m: 0.05 })); }
-    for (const [a0, b0, a1, b1] of [[-h, -h, h, -h], [h, -h, h, h], [h, h, -h, h], [-h, h, -h, -h]]) wallQ(gw, a0, b0, a1, b1, 0, 4.7, 3, 4.7);
-    coreWalls(gk, 0, 4.65, "+b"); parts.push(...coreParts(0, 4.65, "+b"), sill("+b", 0.02));
+    for (const [a0, b0, a1, b1, s0] of [...nord, [h, -h, h, h], [h, h, -h, h], [-h, h, -h, -h]]) wallQ(gw, a0, b0, a1, b1, 0, 4.7, 3, 4.7, s0);
+    coreWalls(gk, 0, 4.65, "+b", imKern ? "-b" : ""); zarge(gk, "+b", 0.015, D.h, 0, 0.17, [[0, 0.075], [0.145, 0.165]], 0, 0.165); parts.push(...coreParts(0, 4.65, "+b"), sill("+b", 0.02));
     const q = Math.round(h * 0.5); for (const a of [-q, q]) for (const b of [-q, q]) if (!(b < K.b1 + 2 && Math.abs(a) < K.a1 + 2)) { box(gx, a - 0.5, a + 0.5, b - 0.5, b + 0.5, 0, 4.65); parts.push(wtPartU(a - 0.5, a + 0.5, b - 0.5, b + 0.5, 0, 4.65)); }
     for (let a = -h + 6; a < h - 4; a += 9) for (let b = -h + 6; b < h - 4; b += 9) if (!(a > K.a0 - 2 && a < K.a1 + 2 && b > K.b0 - 2 && b < K.b1 + 2)) quad(gl, [[a - 1.5, 4.6, b - 0.25], [a + 1.5, 4.6, b - 0.25], [a + 1.5, 4.6, b + 0.25], [a - 1.5, 4.6, b + 0.25]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
     mesh(gf, mats.floor, G, "Geschoss Boden"); mesh(gc, mats.ceil, G, "Geschoss Decke"); mesh(gw, mats.win, G, "Geschoss Fenster"); mesh(gk, mats.core, G, "Geschoss Kern"); mesh(gx, mats.col, G, "Geschoss Stuetzen"); mesh(gl, mats.light, G, "Geschoss Licht");
@@ -101,6 +118,7 @@ const WLIFT = (() => {
   }
   // Tuer i auf Oeffnung o setzen (Fluegel, Kollision, Kabinenwand der Tuerseite)
   function applyDoor(i) { const st = stops[i], o = L.open[i], d = st.floor ? floorDoor : st.door; if (d) for (const l of d.userData.leaves) { const v = l.userData.base + l.userData.sg * o * (D.w / 2 - 0.05); if (l.userData.along) l.position.x = v; else l.position.z = v; }
+    if (i === L.at) cabDoor(st.side, o);
     const part = st.floor ? fDoorPart : st.part; if (part) part.on = o < 0.7 && (!st.floor || L.shown === st.floor); }
   function frame(dt) {
     if (L.state === "idle" && L.target !== L.at) L.state = "closing";

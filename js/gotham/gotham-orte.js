@@ -5,8 +5,9 @@
 // nachts mit den anderen), dazu je Ort ein Schild (ein Atlas fuer alle, leuchtet nachts) und Sonderformen: Saeulenportal (Gericht, Museen),
 // Kathedrale (Schiff, Querhaus, zwei Tuerme mit Helm, Rosette), Stadion (Tribuenen in Stufen 0,4/0,8 m, blaue Sitze, Spielfeld, Flutlicht),
 // Krankenhaus (rotes Kreuz, Notaufnahme-Vordach), Luxushotel (Vordach in Gold). Kollision je Baukoerper (dkAdd, Daecher begehbar).
+// Orte unter der Strasse (ebene < 0) bekommen oben kein Haus; der Club des Pinguins hat unten einen Eingang (gortClub).
 "use strict";
-const GORT = { done: false, list: [], mats: null };
+const GORT = { done: false, list: [], mats: null, club: null }, GORT_NAH = 60, GORT_ATM_NAH = 160;   // Einrichtung der Laeden bzw. Bankautomaten nur bis zu diesem Abstand zeichnen (Review 2026-12-24)
 // Schildtexte (fiktive Namen, keine echten Marken) und Bauart je Ort
 const GORT_SIGN = {
   "gericht": "GOTHAM COUNTY COURTHOUSE", "kirche": "", "kh-1": "GOTHAM GENERAL HOSPITAL", "kh-2": "ST. MARY'S HOSPITAL", "kh-3": "EAST END MEDICAL CENTER",
@@ -39,11 +40,14 @@ function gortWayneAtm() { if (typeof buildBankautomat !== "function" || typeof W
   dkAdd({ cx: x, cy: y + 1.18, cz: z, ux: Math.cos(h), uz: -Math.sin(h), hl: 0.42, hw: 0.5, hh: 1.18, m: 0.05 });
   const hm = new THREE.Mesh(new THREE.BoxGeometry(1, 2.4, 1.1), new THREE.MeshBasicMaterial({ visible: false })); hm.position.set(x, y + 1.2, z); scene.add(hm);
   gates.push({ name: "Bankautomat (Wayne Tower)", g: hm, call: () => typeof kontoOpen === "function" && kontoOpen(), verbs: ["benutzen", "benutzen"], a: [x, z], b: [x, z], near: 4 }); }
+// Laengsachse eines Bankautomaten: entlang der naechsten Fahrbahn, die zweite Achse zeigt von ihr weg (Front genau zur Strasse statt zur naechsten Kartenachse)
+function gortAtmAchse(x, z) { let best = null, bd = 25; for (const r of GSTR.roads) for (let j = 1; j < r.pts.length; j++) { const a = r.pts[j - 1], b = r.pts[j]; if (Math.abs(a[0] - x) > 40 || Math.abs(a[1] - z) > 40) continue; const dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L)), qx = x - a[0] - dx * t, qz = z - a[1] - dz * t, d = Math.hypot(qx, qz) - r.w / 2;
+    if (d < bd) { bd = d; const l = Math.sqrt(L), sg = -dz * qx + dx * qz > 0 ? 1 : -1; best = [dx / l * sg, dz / l * sg]; } } return best; }
 function* gortGen() {
   while (!GSTR.done || !GGEB.done || !GBST.done) yield "wait";
   gbvInit();
   const rt = GOTHAM.manorLage.dreh * Math.PI / 180, ax = Math.cos(rt), az = -Math.sin(rt), e2 = [-az, ax], Y = GOT.STR, GH = GBV.GH, out = new Map();
-  const list = GOTHAM.orte.filter(o => !GORT_SKIP.has(o.id) && !/^(parkhaus|container|bunker|schurken|drogen|BS-)/.test(o.id) && !o.aussen);
+  const list = GOTHAM.orte.filter(o => !GORT_SKIP.has(o.id) && !(o.ebene < 0) && !/^(parkhaus|container|bunker|schurken|drogen|BS-)/.test(o.id) && !o.aussen);
   // Schild-Atlas: 2 Spalten zu 512 px, Zeilen zu 64 px
   const signs = list.map(o => ({ o, text: o.id.startsWith("atm") ? "ATM" : (GORT_SIGN[o.id] ?? o.name.split(" (")[0].toUpperCase()), kind: gortKind(o) })).filter(s => s.text);
   const rows = Math.ceil(signs.length / 2), AW = 1024, AH = 64 * rows;
@@ -59,9 +63,9 @@ function* gortGen() {
   yield;
   const col = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
   for (const o of list) {
-    const [ax, az] = gotAxis(o.x, o.z), e2 = [-az, ax];   // Achse je Ort (Werkstatt dreht einzeln)
-    const [cx, cz] = GOT.toGame(o.x, o.z), L1 = o.w, L2 = o.d, P0 = [cx - ax * L1 / 2 - e2[0] * L2 / 2, cz - az * L1 / 2 - e2[1] * L2 / 2];
-    const f = gbvFrame({ P0, e1: [ax, az], e2, L1, L2 }), kind = gortKind(o), H = Math.max(4.2, o.h || 6), seed = (o.id.length * 37 + o.x * 7 + o.z * 3) & 255;
+    const [cx, cz] = GOT.toGame(o.x, o.z), kind = gortKind(o), [ax, az] = kind === "atm" && gortAtmAchse(cx, cz) || gotAxis(o.x, o.z), e2 = [-az, ax];   // Achse je Ort (Werkstatt dreht einzeln)
+    const YA = kind === "atm" && GSTR.walkAt && GSTR.walkAt(cx, cz) ? Y + GSTR.RAISE : Y, L1 = o.w, L2 = o.d, P0 = [cx - ax * L1 / 2 - e2[0] * L2 / 2, cz - az * L1 / 2 - e2[1] * L2 / 2];
+    const f = gbvFrame({ P0, e1: [ax, az], e2, L1, L2 }), H = Math.max(4.2, o.h || 6), seed = (o.id.length * 37 + o.x * 7 + o.z * 3) & 255;
     const Wp = (s, t) => { const p = f.W(s, t, 0); return [p[0], p[2]]; };
     // Front: Seite mit der naechsten Fahrbahn (Probe bis 30 m)
     const out4 = [[0, -1], [1, 0], [0, 1], [-1, 0]]; let front = 0, bd = 1e9;
@@ -76,14 +80,14 @@ function* gortGen() {
     const sideLen = k => f.side(k)[6];
     // Muelleimer im Spiel (N26, "weiter mit den Bauideen aus dem Plan", 2026-11-20): neben jedem Strassen-Bankautomaten und neben dem Eingang von Fast Food, Bars und Restaurants; Inhalt wie in der Werkstatt
     if (typeof muellAdd === "function" && (kind === "atm" || /^(fastfood|bar)-/.test(o.id))) { const [As, At, ds, dt, os, ot, len] = f.side(front), atm = kind === "atm", u = len / 2 + Math.min(4, len / 2 - 2);
-      const s = atm ? L1 / 2 + ds * 1.25 + os * 0.15 : As + ds * u - os * 0.7, t = atm ? L2 / 2 + dt * 1.25 + ot * 0.15 : At + dt * u - ot * 0.7, y = atm ? Y : Y + 0.05, p = f.W(s, t, y), ow = f.dirW(os, ot);
+      const s = atm ? L1 / 2 + ds * 1.25 + os * 0.15 : As + ds * u - os * 0.7, t = atm ? L2 / 2 + dt * 1.25 + ot * 0.15 : At + dt * u - ot * 0.7, y = atm ? YA : Y + 0.05, p = f.W(s, t, y), ow = f.dirW(os, ot);
       const U = muellAdd(scene, "eimer", "gotham-" + o.id, new THREE.Vector3(p[0], p[1], p[2]), Math.atan2(-ow[0], -ow[2])); U.weit = 120; box(s, t, 0.45, 0.45, y, y + 0.9); }
     const shell = (type, glas, N, Hh, ins = 0) => { const P = ins ? (() => { const p = f.W(ins, ins, 0); return [p[0], p[2]]; })() : P0;
       gbvShell({ P0: P, e1: [ax, az], e2, L1: L1 - 2 * ins, L2: L2 - 2 * ins, front, type, N, H: Hh, glas, seed, fire: [0, 0, 0, 0], y: Y }, out); return ins; };
     if (kind !== "atm" && kind !== "stadion") gbvBox(out, "beton", f, L1 / 2, L2 / 2, L1, L2, Y, Y + 0.05);
     if (kind === "atm" && typeof buildBankautomat === "function") { const [x, z] = Wp(L1 / 2, L2 / 2), [, , , , os, ot] = f.side(front), ow = f.dirW(os, ot), h = Math.atan2(-ow[0], -ow[2]), am = buildBankautomat();   // echtes Modell statt Saeule (PLAN-BANKAUTOMAT A4, 2026-11-23): aufbrechbar, Granate
-      am.position.set(x, Y, z); am.rotation.y = h; scene.add(am); dkAdd({ cx: x, cy: Y + 1.18, cz: z, ux: Math.cos(h), uz: -Math.sin(h), hl: 0.42, hw: 0.5, hh: 1.18, m: 0.05 });
-      if (typeof kontoOpen === "function") { const hm = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, 1.2), new THREE.MeshBasicMaterial({ visible: false })); hm.position.set(x, Y + 1.2, z); scene.add(hm); gates.push({ name: "Bankautomat", g: hm, call: () => kontoOpen(), verbs: ["benutzen", "benutzen"], a: [x, z], b: [x, z], near: 4 }); } }
+      const lod = new THREE.LOD(); lod.addLevel(am, 0); lod.addLevel(new THREE.Object3D(), GORT_ATM_NAH); lod.position.set(x, YA, z); lod.rotation.y = h; lod.name = "Bankautomat"; scene.add(lod); dkAdd({ cx: x, cy: YA + 1.18, cz: z, ux: Math.cos(h), uz: -Math.sin(h), hl: 0.42, hw: 0.5, hh: 1.18, m: 0.05 });
+      if (typeof kontoOpen === "function") { const hm = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, 1.2), new THREE.MeshBasicMaterial({ visible: false })); hm.position.set(x, YA + 1.2, z); scene.add(hm); gates.push({ name: "Bankautomat", g: hm, call: () => kontoOpen(), verbs: ["benutzen", "benutzen"], a: [x, z], b: [x, z], near: 4 }); } }
     else if (kind === "atm") { gbvBox(out, "farbe", f, L1 / 2, L2 / 2, 1.3, 0.9, Y, Y + 2.1, col(0x23415e)); gbvBox(out, "farbe", f, L1 / 2, L2 / 2, 1.4, 1.0, Y + 2.1, Y + 2.3, col(0xd9dde2)); sign(front, sideLen(front) / 2, Y + 1.75, 1.1, 0.12, L1 / 2 - 0.45 - (front % 2 ? L1 / 2 - 0.45 : 0)); box(L1 / 2, L2 / 2, 1.3, 0.9, Y, Y + 2.1);
       if (typeof kontoOpen === "function") { const hm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 1.6), new THREE.MeshBasicMaterial({ visible: false })), hp = Wp(L1 / 2, L2 / 2); hm.position.set(hp[0], Y + 1.2, hp[1]); scene.add(hm);   // S3: Rechtsklick/E oeffnet den Bankautomaten
         gates.push({ name: "Bankautomat", g: hm, call: () => kontoOpen(), verbs: ["benutzen", "benutzen"], a: hp, b: hp, near: 4 }); } }
@@ -94,22 +98,26 @@ function* gortGen() {
     else {
       const ins = kind === "laden" || kind === "krippe" || kind === "atm" ? 1.5 : 4, type = { portal: "buero", kh: "kratzer", turm: "kratzer", laden: "laden", miet: "miet", halle: "lager", krippe: "laden", fabrik: "fabrik" }[kind];
       const glas = kind === "turm" || kind === "kh" || kind === "halle", N = Math.max(1, Math.round(H / GH)), Hb = kind === "halle" || kind === "fabrik" ? H : N * GH;
-      if (kind === "halle") { gbvBox(out, "glas", f, L1 / 2, L2 / 2, L1 - 2 * ins, L2 - 2 * ins, Y, Y + Hb); gbvBox(out, "kante", f, L1 / 2, L2 / 2, L1 - 2 * ins + 2, L2 - 2 * ins + 2, Y + Hb, Y + Hb + 0.8); }
-      else if (kind === "krippe") { const c = col([0xf2b134, 0x6cc3d5, 0xe86f68][seed % 3]); gbvBox(out, "farbe", f, L1 / 2, L2 / 2, L1 - 2 * ins, L2 - 2 * ins, Y, Y + Hb, c); gbvBox(out, "dach", f, L1 / 2, L2 / 2, L1 - 2 * ins + 1, L2 - 2 * ins + 1, Y + Hb, Y + Hb + 0.4);
+      if (kind === "halle") { gbvBox(out, "glas", f, L1 / 2, L2 / 2, L1 - 2 * ins, L2 - 2 * ins, Y, Y + Hb); gbvBox(out, "kante", f, L1 / 2, L2 / 2, L1 - 2 * ins + 2, L2 - 2 * ins + 2, Y + Hb, Y + Hb + 0.8, null, true, true); }
+      else if (kind === "krippe") { const c = col([0xf2b134, 0x6cc3d5, 0xe86f68][seed % 3]); gbvBox(out, "farbe", f, L1 / 2, L2 / 2, L1 - 2 * ins, L2 - 2 * ins, Y, Y + Hb, c); gbvBox(out, "dach", f, L1 / 2, L2 / 2, L1 - 2 * ins + 1, L2 - 2 * ins + 1, Y + Hb, Y + Hb + 0.4, null, true, true);
         for (let i = 0; i < 4; i++) gbvBoxSide(out, "glas", f, front, ins + 2.5 + i * (sideLen(front) - 2 * ins - 5) / 3, -ins + 0.04, 2.2, 0.1, Y + 1, Y + 3.2); }
       else shell(type, glas, N, Hb, ins);
       // Kollision: Huelle (Kratzer mit Ruecksprung: unten volle Flaeche bis 40 %)
       const yk = type === "kratzer" && L1 - 2 * ins >= 30 && L2 - 2 * ins >= 30 ? Y + Math.round(Hb * 0.4 / GH) * GH : Y + Hb;
       box(L1 / 2, L2 / 2, L1 - 2 * ins - 0.6, L2 - 2 * ins - 0.6, Y, yk); if (yk < Y + Hb - 0.1) box(L1 / 2, L2 / 2, L1 - 2 * ins - 8.6, L2 - 2 * ins - 8.6, yk, Y + Hb);
       const fl = sideLen(front) - 2 * ins;
+      // Vordach vor der Fassade auf zwei Pfosten (Review 2026-12-24: es lag um seine Tiefe nach innen versetzt im Haus, zu sehen war nur ein flackernder Streifen in der Wand); der Platz davor ist ueberall mindestens 10 m frei
+      const vordach = (br, tief, y0, y1, c, pk, pc) => { const [As, At, ds, dt, os, ot] = f.side(front), m = sideLen(front) / 2, teil = (u, w, lu, lw, ya, yb) => box(As + ds * u + os * w, At + dt * u + ot * w, ds ? lu : lw, ds ? lw : lu, ya, yb); gbvBoxSide(out, "farbe", f, front, m, -ins + tief / 2, br, tief, Y + y0, Y + y1, c, true); teil(m, -ins + tief / 2, br - 0.6, tief - 0.6, Y + y0 + 0.3, Y + y1);
+        for (const a of [-1, 1]) { const u = m + a * (br / 2 - 0.5); gbvBoxSide(out, pk, f, front, u, -ins + tief - 0.4, 0.3, 0.3, Y, Y + y0, pc); teil(u, -ins + tief - 0.4, 0.1, 0.1, Y, Y + y0); } };
       if (kind === "portal") gortPortal(out, f, front, ins, fl, Y, box, sign);
-      else if (kind === "kh") { gbvBoxSide(out, "farbe", f, front, sideLen(front) / 2, -ins - 4, 14, 8, Y + 4, Y + 4.6, col(0xe8e8e4), true); for (const a of [-6.5, 6.5]) gbvBoxSide(out, "eisen", f, front, sideLen(front) / 2 + a, -ins - 7.5, 0.3, 0.3, Y, Y + 4);
-        sign(front, sideLen(front) / 2, Y + 5.6, Math.min(fl * 0.8, 22), 0.12, ins); const cr = col(0xc8102e), [As, At, ds, dt, os, ot] = f.side(front), cs = As + ds * sideLen(front) / 2 - os * (ins + 3), ct = At + dt * sideLen(front) / 2 - ot * (ins + 3);
-        gbvBox(out, "farbe", f, cs, ct, 8, 2.4, Y + Hb + 1, Y + Hb + 3.4, cr); gbvBox(out, "farbe", f, cs, ct, 2.4, 2.4, Y + Hb + 1, Y + Hb + 9, cr); }
-      else if (kind === "turm") { gbvBoxSide(out, "farbe", f, front, sideLen(front) / 2, -ins - 3, 16, 6, Y + 4.4, Y + 5, col(0xc9a24a), true); for (const a of [-7.5, 7.5]) gbvBoxSide(out, "farbe", f, front, sideLen(front) / 2 + a, -ins - 5.7, 0.3, 0.3, Y, Y + 4.4, col(0xc9a24a));
-        sign(front, sideLen(front) / 2, Y + 6.2, Math.min(fl * 0.7, 20), 0.12, ins); sign(front, sideLen(front) / 2, yk - 3, Math.min(fl * 0.8, 26), 0.12, ins); }
+      else if (kind === "kh") { vordach(14, 8, 4, 4.6, col(0xe8e8e4), "eisen");
+        sign(front, sideLen(front) / 2, Y + 7, Math.min(fl * 0.8, 22), 0.12, ins); const cr = col(0xc8102e), [As, At, ds, dt, os, ot] = f.side(front), cs = As + ds * sideLen(front) / 2 - os * (ins + 3), ct = At + dt * sideLen(front) / 2 - ot * (ins + 3);
+        gbvBox(out, "farbe", f, cs, ct, ds ? 8 : 2.4, ds ? 2.4 : 8, Y + Hb + 3.8, Y + Hb + 6.2, cr, true, true); gbvBox(out, "farbe", f, cs, ct, 2.4, 2.4, Y + Hb, Y + Hb + 9, cr); }   // Kreuz auf dem Dach, breit zur Front (Review 2026-12-24: der Querbalken lag unten und zeigte in die Tiefe)
+      else if (kind === "turm") { vordach(16, 6, 4.4, 5, col(0xc9a24a), "farbe", col(0xc9a24a));
+        sign(front, sideLen(front) / 2, Y + 7, Math.min(fl * 0.7, 20), 0.12, ins); sign(front, sideLen(front) / 2, yk - 3, Math.min(fl * 0.8, 26), 0.12, ins); }
       else if (kind === "laden" || kind === "krippe") sign(front, sideLen(front) / 2, Y + (kind === "krippe" ? Hb - 0.9 : 4.1), Math.min(fl * 0.85, 12), 0.15, ins);
-      else if (kind === "miet") { sign(front, sideLen(front) / 2, Y + 4.1, Math.min(fl * 0.6, 10), 0.15, ins); gbvDetails({ P0, e1: [ax, az], e2, L1, L2, front, type: "miet", N, H: Hb, seed, fire: [0, 0, 0, 0], y: Y }, out); }
+      else if (kind === "miet") { const pi = f.W(ins, ins, 0), sg = sgOf.get(o.id); sign(front, sideLen(front) / 2, Y + 5.05, Math.min(fl * 0.6, 10, sg ? sg.ar * 0.8 : 4), 0.15, ins);   // Schild 1 m hoch ueber den Ladenschildern
+        gbvDetails({ P0: [pi[0], pi[2]], e1: [ax, az], e2, L1: L1 - 2 * ins, L2: L2 - 2 * ins, front, type: "miet", N, H: Hb, seed, fire: [0, 0, 0, 0], y: Y }, out); }   // Anbauten an der eingezogenen Fassade (Review 2026-12-24: Markisen und Feuertreppen schwebten 4 m davor)
       else sign(front, sideLen(front) / 2, Y + Hb - 2, Math.min(fl * 0.7, 24), 0.15, ins);
     }
     bautAdd({ id: "GO-" + o.id.toUpperCase(), name: o.name.split(" (")[0], art: "Gebäude", poly: [Wp(0, 0), Wp(L1, 0), Wp(L1, L2), Wp(0, L2)], y0: Y - 1, y1: Y + H + 10, info: (sgOf.get(o.id)?.text || o.name) + " · " + Math.round(H) + " m" });
@@ -121,6 +129,7 @@ function* gortGen() {
       gates.push({ name: (o.id === "auto-billig" ? "Budget Cars" : "Prestige Motors") + " (Shop)", g: hm, call: () => typeof handyShop === "function" && handyShop(o.id === "auto-billig" ? "billig" : "teuer"), verbs: ["Fahrzeuge ansehen", "Fahrzeuge ansehen"], a: hp, b: hp, near: 8 }); }
     GORT.list.push(o.id); yield;
   }
+  { const o = GOTHAM.orte.find(q => q.id === "pinguin"); if (o && typeof gdeckNear === "function") { gortClub(o); yield; } }
   const grp = new THREE.Group(); grp.name = "Gotham Orte"; grp.userData.keep = true; grp.userData.noLift = true; const GM = gbvInit();
   for (const [key, b] of out) { if (!b.p.length) continue; const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(b.n, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(b.uv, 2));
     if (b.c.length) geo.setAttribute("color", new THREE.Float32BufferAttribute(b.c, 3)); const m = new THREE.Mesh(geo, M[key] || GM[key]); m.name = "Orte " + key; m.castShadow = key !== "schild" && key !== "rasen"; m.receiveShadow = true; grp.add(m); }
@@ -129,7 +138,7 @@ function* gortGen() {
 // Saeulenportal vor der Front: Podest mit Stufen, Saeulen, Gebaelk mit Schild, Giebel
 function gortPortal(out, f, k, ins, fl, Y, box, sign) {
   const sd = f.side(k), L = sd[6], [As, At, ds, dt, os, ot] = sd, W = Math.min(fl * 0.6, 30), n = Math.max(4, Math.round(W / 4) & ~1 | 0) || 6, at = (u, w) => [As + ds * u + os * (w - ins), At + dt * u + ot * (w - ins)];
-  const bx = (u, w, lu, lw, y0, y1, key = "kante") => { const [s, t] = at(u, w); gbvBox(out, key, f, s, t, ds ? lu : lw, ds ? lw : lu, y0, y1); return [s, t, ds ? lu : lw, ds ? lw : lu]; };
+  const bx = (u, w, lu, lw, y0, y1, key = "kante") => { const [s, t] = at(u, w); gbvBox(out, key, f, s, t, ds ? lu : lw, ds ? lw : lu, y0, y1, null, true, y0 > Y + 5); return [s, t, ds ? lu : lw, ds ? lw : lu]; };
   for (let i = 0; i < 5; i++) { const b = bx(L / 2, 2.2 + i * 0.25, W + 2 + i * 0.8, 4.4 + i * 0.5, Y, Y + 1.2 - i * 0.24); box(b[0], b[1], b[2], b[3], Y, Y + 1.2 - i * 0.24); }
   for (let i = 0; i < n; i++) { const u = L / 2 - W / 2 + 1 + i * (W - 2) / (n - 1), [s, t] = at(u, 3); gbvCyl(out, "kante", f, s, t, 0.6, Y + 1.2, Y + 10, 12); box(s, t, 1, 1, Y + 1.2, Y + 10); }
   bx(L / 2, 2.6, W + 1, 5.2, Y + 10, Y + 12); sign(k, L / 2, Y + 11, W * 0.8, 5.25, ins);
@@ -143,7 +152,7 @@ function gortKirche(out, f, o, k, Y, box, sign, M, col) {
   const [As, At, ds, dt, os, ot, L] = f.side(k), D = k % 2 ? o.w : o.d, B = L, H = o.h || 60;
   const at = (u, w) => [As + ds * u - os * w, At + dt * u - ot * w], P = (u, w, y) => { const [s, t] = at(u, w); return f.W(s, t, y); };
   const U = f.dirW(ds, dt), Wd = f.dirW(-os, -ot), nrm = (a, b, y = 0) => [U[0] * a + Wd[0] * b, y, U[2] * a + Wd[2] * b];
-  const bx = (u, w, lu, lw, y0, y1, key = "kstein") => { const [s, t] = at(u, w); gbvBox(out, key, f, s, t, ds ? lu : lw, ds ? lw : lu, y0, y1); return [s, t, ds ? lu : lw, ds ? lw : lu]; };
+  const bx = (u, w, lu, lw, y0, y1, key = "kstein") => { const [s, t] = at(u, w); gbvBox(out, key, f, s, t, ds ? lu : lw, ds ? lw : lu, y0, y1, null, true, y0 > Y + 5); return [s, t, ds ? lu : lw, ds ? lw : lu]; };
   const coll = (u, w, lu, lw, y0, y1) => { const [s, t] = at(u, w); box(s, t, ds ? lu : lw, ds ? lw : lu, y0, y1); };
   if (!M.kstein) { const st = canvasTex(256, 256, (c, w, h) => { c.fillStyle = "#a9a291"; c.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let q = 0; q < 4; q++) { const v = 165 + Math.random() * 30, x = q * 64 + (r % 2) * 32;
       c.fillStyle = `rgb(${v},${v - 6},${v - 18})`; c.fillRect(x + 1, r * 32 + 1, 62, 30); c.fillRect(x + 1 - 256, r * 32 + 1, 62, 30); } c.fillStyle = "rgba(60,55,45,0.18)"; for (let i = 0; i < 300; i++) c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }); st.wrapS = st.wrapT = THREE.RepeatWrapping;
@@ -160,7 +169,7 @@ function gortKirche(out, f, o, k, Y, box, sign, M, col) {
       c.beginPath(); c.arc(r, r, r * 0.12, 0, 7); c.fillStyle = "#e0b030"; c.fill(); });
     const portal = canvasTex(128, 192, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 4; i++) { c.save(); arch(c, 8 + i * 8, 8 + i * 8, 112 - i * 16, 184 - i * 8); const v = 150 - i * 22; c.fillStyle = `rgb(${v},${v - 6},${v - 16})`; c.fill(); c.restore(); }
       c.save(); arch(c, 40, 40, 48, 152); c.fillStyle = "#3a2618"; c.fill(); c.restore(); c.fillStyle = "#c9c1ad"; c.fillRect(40, 66, 48, 30); c.fillStyle = "#2a1c12"; c.fillRect(63, 96, 2, 96); for (const y of [120, 150, 180]) c.fillRect(40, y, 48, 2); });
-    M.kstein = new THREE.MeshStandardMaterial({ map: st, roughness: 0.9 }); M.kdach = new THREE.MeshStandardMaterial({ color: 0x3d4a52, roughness: 0.8 });
+    M.kstein = new THREE.MeshStandardMaterial({ map: st, roughness: 0.9 }); M.kdach = new THREE.MeshStandardMaterial({ color: 0x3d4a52, roughness: 0.8, side: THREE.DoubleSide });   // Traufe von unten sichtbar
     M.fenster = new THREE.MeshStandardMaterial({ map: lan, emissiveMap: lan, emissive: 0xffffff, emissiveIntensity: 0.05, roughness: 0.4, alphaTest: 0.5 });   // ausserhalb des Bogens durchsichtig
     M.rose = new THREE.MeshStandardMaterial({ map: rose, emissiveMap: rose, emissive: 0xffffff, emissiveIntensity: 0.05, roughness: 0.4, alphaTest: 0.5 }); M.portal = new THREE.MeshStandardMaterial({ map: portal, roughness: 0.85, alphaTest: 0.5 }); }
   const q = (key, a, b, c, d, n, uv = [[0, 0], [1, 0], [1, 1], [0, 1]]) => gbvQuad(gbvBucket(out, key), a, b, c, d, n, uv), tri = (key, a, b, c, n) => gbvTri(gbvBucket(out, key), a, b, c, n, [0, 0], [1, 0], [0.5, 1]);
@@ -175,8 +184,8 @@ function gortKirche(out, f, o, k, Y, box, sign, M, col) {
     tri("kstein", P(u0, wc - hb, ye), P(u0, wc + hb, ye), P(u0, wc, yr), nrm(-1, 0)); tri("kstein", P(u1, wc - hb, ye), P(u1, wc + hb, ye), P(u1, wc, yr), nrm(1, 0)); };
   const pyr = (key, u, w, h, y0, y1) => { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]], T = P(u, w, y1); for (let i = 0; i < 4; i++) { const [a1, b1] = c[i], [a2, b2] = c[(i + 1) % 4]; tri(key, P(u + a1 * h, w + b1 * h, y0), P(u + a2 * h, w + b2 * h, y0), T, nrm((a1 + a2) / 2, (b1 + b2) / 2, h / (y1 - y0))); } };
   const nw = Math.min(22, B * 0.42), n0 = B / 2 - nw / 2, n1 = B / 2 + nw / 2, tw = Math.min(14, (B - nw) / 2 + 2), aw = Math.min(10, (B - nw) / 2 - 0.5), wT = D * 0.7, Ht = H * 0.62, wE = D - 6;
-  // Mittelschiff (Obergaden bis 26 m), Satteldach bis 36 m
-  bx(B / 2, (tw + wE) / 2, nw, wE - tw, Y, Y + 26); coll(B / 2, (tw + wE) / 2, nw, wE - tw, Y, Y + 26); roofW(B / 2, tw, wE, nw / 2 + 0.5, Y + 26, Y + 36);
+  // Mittelschiff (Obergaden bis 26 m), Satteldach bis 36 m; ab der Westfassade (Review 2026-12-24: dahinter lag zwischen den Tuermen ein offener Schacht, und man ging durch das Portal hinein)
+  bx(B / 2, (3 + wE) / 2, nw, wE - 3, Y, Y + 26); coll(B / 2, (3 + wE) / 2, nw, wE - 3, Y, Y + 26); coll(B / 2, 2.5, nw, 1, Y, Y + 30); roofW(B / 2, 3, wE, nw / 2 + 0.5, Y + 26, Y + 36);
   // Seitenschiffe mit Pultdach (aussen 13 m, an der Obergadenwand 17 m), Strebepfeiler mit Fialen, Fenster
   for (const sx of [-1, 1]) { const uo = sx < 0 ? n0 - aw : n1 + aw, um = sx < 0 ? n0 - aw / 2 : n1 + aw / 2, w0 = tw + 1, w1 = wE - 8;
     bx(um, (w0 + w1) / 2, aw, w1 - w0, Y, Y + 13); coll(um, (w0 + w1) / 2, aw, w1 - w0, Y, Y + 13);
@@ -184,7 +193,7 @@ function gortKirche(out, f, o, k, Y, box, sign, M, col) {
     q("kdach", P(uo - sx * 0.4, w0, Y + 13), P(uo - sx * 0.4, w1, Y + 13), P(ui, w1, Y + 17), P(ui, w0, Y + 17), nrm(nu, 0, ny));
     for (const ww of [w0, w1]) tri("kstein", P(uo, ww, Y + 13), P(ui, ww, Y + 13), P(ui, ww, Y + 17), nrm(0, ww === w0 ? -1 : 1));
     for (let w = w0 + 3; w < w1 - 2; w += 6) { if (Math.abs(w - wT) < 10) continue; pane("fenster", uo, w, sx, 0, 2.4, Y + 2.5, Y + 10.5);   // Seitenschiff-Fenster
-      bx(uo + sx * 0.7, w + 3, 1.4, 1.2, Y, Y + 14); pyr("kstein", uo + sx * 0.7, w + 3, 0.7, Y + 14, Y + 17.5);   // Strebepfeiler mit Fiale
+      bx(uo + sx * 0.7, w + 3, 1.4, 1.2, Y, Y + 14); coll(uo + sx * 0.7, w + 3, 1.4, 1.2, Y, Y + 14); pyr("kstein", uo + sx * 0.7, w + 3, 0.7, Y + 14, Y + 17.5);   // Strebepfeiler mit Fiale (fest, Review 2026-12-24)
       pane("fenster", ui, w, sx, 0, 2.2, Y + 18, Y + 24.5); } }   // Obergaden
   // Querhaus mit Satteldach, grosse Fenster an den Stirnseiten, Vierungsturm (Dachreiter)
   bx(B / 2, wT, B - 4, 16, Y, Y + 26); coll(B / 2, wT, B - 4, 16, Y, Y + 26); roofU(wT, 2, B - 2, 8.5, Y + 26, Y + 35);
@@ -207,7 +216,8 @@ function gortStadion(out, f, o, k, Y, box, sign, M) {
   const L1 = o.w, L2 = o.d, H = o.h || 14.1, n = Math.round(H / 0.8), step = 1.6, Dp = n * step, blue = [[0.12, 0.3, 0.62], [0.16, 0.38, 0.72], [0.1, 0.24, 0.5]];
   gbvBox(out, "beton", f, L1 / 2, L2 / 2, L1, L2, Y, Y + 0.05);
   // Mauer aussen (Fassade aus Beton mit Fensterbaendern: "stein"), Hoehe H
-  for (let kk = 0; kk < 4; kk++) gbvWall(out, "stein", f, kk, 0, f.side(kk)[6], Y, Y + H + 1.2, 0, GBV.GH, 0, 0, Y);
+  // 6 cm vor der aeussersten Tribuenenstufe (Review 2026-12-24: beide lagen genau in einer Ebene, die ganze Aussenwand flackerte blau), oben mit Bruestung, die man auch von innen sieht
+  for (let kk = 0; kk < 4; kk++) { const len = f.side(kk)[6]; gbvWall(out, "stein", f, kk, -0.06, len + 0.06, Y, Y + H + 1.2, -0.06, GBV.GH, 0, 0, Y); gbvBoxSide(out, "kante", f, kk, len / 2, -0.12, len + 0.06, 0.3, Y + 0.8 * n - 0.1, Y + H + 1.24); }
   // Tribuenen: je Stufe ein Rahmen aus 4 Quadern (aussen hoch, innen tief)
   for (let i = 0; i < n; i++) { const w = Dp - i * step, y1 = Y + 0.8 * (n - i), c = blue[i % 3], a0 = Dp - w, ls = L1 - 2 * a0, lt = L2 - 2 * a0;
     gbvBox(out, "farbe", f, L1 / 2, a0 + step / 2, ls, step, Y, y1, c, true); gbvBox(out, "farbe", f, L1 / 2, L2 - a0 - step / 2, ls, step, Y, y1, c, true);
@@ -217,8 +227,8 @@ function gortStadion(out, f, o, k, Y, box, sign, M) {
   const fo = gbvBucket(out, "rasen"), a = Dp + 4, P = (s, t) => f.W(s, t, Y + 0.08), lng = L1 >= L2;
   gbvQuad(fo, P(a, a), P(L1 - a, a), P(L1 - a, L2 - a), P(a, L2 - a), [0, 1, 0], lng ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[0, 1], [0, 0], [1, 0], [1, 1]]);
   // Flutlichtmasten an den Ecken (Lampenfeld leuchtet nachts ueber das Schild-Material: eigenes Feld im Atlas waere zu klein, darum hell "kante")
-  for (const [s, t] of [[3, 3], [L1 - 3, 3], [L1 - 3, L2 - 3], [3, L2 - 3]]) { gbvBox(out, "eisen", f, s, t, 1.2, 1.2, Y, Y + 40); gbvBox(out, "kante", f, s, t, 6, 6, Y + 40, Y + 43); box(s, t, 1.2, 1.2, Y, Y + 40); }
-  sign(k, f.side(k)[6] / 2, Y + H - 1.5, 40, 0.15, 0);
+  for (const [s, t] of [[3, 3], [L1 - 3, 3], [L1 - 3, L2 - 3], [3, L2 - 3]]) { gbvBox(out, "eisen", f, s, t, 1.2, 1.2, Y, Y + 40); gbvBox(out, "kante", f, s, t, 6, 6, Y + 40, Y + 43, null, true, true); box(s, t, 1.2, 1.2, Y, Y + 40); }
+  sign(k, f.side(k)[6] / 2, Y + H - 2.2, 40, 0.15, 0);
   // Eingang: Tor in der Front (Durchgang ohne Kollision waere aufwendig; Stadion vorerst nur von aussen und ueber die Tribuenen-Oberseite)
   box(L1 / 2, 0.6, L1 - 1.2, 1.2, Y, Y + H + 1.2); box(L1 / 2, L2 - 0.6, L1 - 1.2, 1.2, Y, Y + H + 1.2); box(0.6, L2 / 2, 1.2, L2 - 1.2, Y, Y + H + 1.2); box(L1 - 0.6, L2 / 2, 1.2, L2 - 1.2, Y, Y + H + 1.2);
 }
@@ -226,9 +236,54 @@ TILES.tasks.push({ gen: null, plan() {}, step() { if (GORT.done || TILES.startup
   if (!this.gen) this.gen = gortGen(); const t0 = performance.now();
   while (performance.now() - t0 < 3) { const r = this.gen.next(); if (r.done) { GORT.done = true; this.gen = null; gortWayneAtm(); return false; } if (r.value === "wait") return false; }
   return false; } });
-// je Bild (schleife.js): Schilder und Rosette leuchten nachts (nur bei Aenderung)
-function gortStep() { const M = GORT.mats; if (!M) return; const n = typeof night === "number" ? night : 0; if (GORT._n === n) return; GORT._n = n;
+// Club des Pinguins (Review 2026-12-24: er stand als Haus quer auf der Uferstrasse): der Club liegt unter der Erde, zu sehen ist nur sein Eingang in der Wand der unteren Uferstrasse, dort wo der Ort am
+// naechsten liegt: schwarzer Steinrahmen mit Messing, Doppeltuer mit Bullaugen, Oberlicht, Leuchtschild, zwei Wandlampen, Laeufer. Nur Optik, kein Innenraum. Lokal: x laengs der Wand, z zur Fahrbahn, y 0 = Gehsteig.
+function gortClub(o) {
+  const [cx, cz] = GOT.toGame(o.x, o.z), n = gdeckNear(cx, cz, 90); if (!n || typeof gbM === "undefined") return; const r = n.r;
+  let j = 1; while (j < r.pts.length - 1 && r.s[j] < n.s) j++; const a = r.pts[j - 1], b = r.pts[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;   // Mitte eines geraden Wandstuecks
+  const sg = -uz * (cx - mx) + ux * (cz - mz) > 0 ? 1 : -1, nx = uz * sg, nz = -ux * sg, HW = gdeckHW(r, (r.s[j - 1] + r.s[j]) / 2), y = GDECK.LY + 0.15, x0 = mx - nx * HW, z0 = mz - nz * HW;
+  const L = new THREE.LOD(), g = new THREE.Group(); L.addLevel(g, 0); L.addLevel(new THREE.Object3D(), 150); L.position.set(x0, y, z0); L.rotation.y = Math.atan2(nx, nz); L.name = "Club des Pinguins Eingang"; L.userData.keep = true; scene.add(L);
+  const S = mbSammler(), stein = gbM.schwarz(), mes = gbM.messing(), tuer = gbMat("club-tuer", () => gbStd(0x15323c, { roughness: 0.35, metalness: 0.3 }, 0.8)), lampe = new THREE.MeshBasicMaterial({ color: 0xffe9bd }), glas = new THREE.MeshBasicMaterial({ color: 0x8fd4ee });
+  const Q = (m, w, h, d, x, yy, z, f = 0.008) => S.put(m, mbQuader(w, h, d, f), x, yy, z);
+  Q(stein, 3.1, 3.05, 0.05, 0, 1.525, 0.025); for (const s of [-1, 1]) { Q(stein, 0.5, 3.05, 0.3, s * 1.75, 1.525, 0.15, 0.015); Q(stein, 0.6, 0.22, 0.36, s * 1.75, 0.11, 0.18, 0.012); for (const d of [-0.13, 0, 0.13]) Q(mes, 0.025, 2.55, 0.02, s * 1.75 + d, 1.6, 0.305, 0.003); }   // Rueckplatte, Pfeiler mit Sockel und Messinglinien
+  Q(stein, 4.2, 0.38, 0.38, 0, 3.24, 0.19, 0.02); Q(mes, 4.24, 0.05, 0.4, 0, 3.06, 0.2, 0.004); Q(mes, 4.24, 0.03, 0.4, 0, 3.4, 0.2, 0.004);   // Sturz (Messingleiste 1,5 cm tiefer als der Stein)
+  for (const s of [-1, 1]) { const x = s * 0.61; Q(tuer, 1.19, 2.34, 0.07, x, 1.18, 0.095, 0.012); Q(mes, 1.05, 0.2, 0.012, x, 0.15, 0.136, 0.003);   // Tuerfluegel mit Trittblech, Bullauge, Fuellung und Griffstange
+    S.put(mes, new THREE.TorusGeometry(0.245, 0.028, 10, 40), x, 1.62, 0.135); S.put(glas, new THREE.CircleGeometry(0.235, 36), x, 1.62, 0.134); for (const yy of [0.42, 1.02]) Q(mes, 0.8, 0.018, 0.012, x, yy, 0.136, 0.003); for (const d of [-0.4, 0.4]) Q(mes, 0.018, 0.6, 0.012, x + d, 0.72, 0.136, 0.003);
+    S.put(mes, mbStab([s * 0.1, 0.85, 0.2], [s * 0.1, 1.45, 0.2], 0.016, 14)); for (const yy of [0.92, 1.38]) S.put(mes, mbStab([s * 0.1, yy, 0.12], [s * 0.1, yy, 0.2], 0.01, 10));
+    Q(mes, 0.05, 2.4, 0.06, s * 1.24, 1.2, 0.1, 0.006); }
+  Q(mes, 2.53, 0.05, 0.06, 0, 2.39, 0.1, 0.006); Q(mes, 2.53, 0.05, 0.06, 0, 2.98, 0.1, 0.006); Q(stein, 4.5, 0.74, 0.14, 0, 3.8, 0.07, 0.015); Q(mes, 4.54, 0.03, 0.16, 0, 4.18, 0.08, 0.004);
+  for (const s of [-1, 1]) { const x = s * 2.45; Q(mes, 0.14, 0.62, 0.03, x, 2.2, 0.015, 0.006); for (const yy of [2.02, 2.38]) S.put(mes, mbStab([x, yy, 0.03], [x, yy, 0.16], 0.012, 10)); S.put(lampe, new THREE.CylinderGeometry(0.075, 0.075, 0.34, 20), x, 2.2, 0.16); for (const yy of [2.0, 2.4]) S.put(mes, new THREE.CylinderGeometry(0.095, 0.095, 0.05, 22), x, yy, 0.16); }   // Wandlampen
+  S.put(new THREE.MeshStandardMaterial({ color: 0x5e0f1c, roughness: 0.95 }), new THREE.BoxGeometry(2.5, 0.012, 1.7), 0, 0.006, 1.1); S.fertig(g, () => false);   // Laeufer
+  const pinguin = (c, x, yy, k) => { c.save(); c.translate(x, yy); c.scale(k, k); c.fillStyle = "#0b1218"; c.beginPath(); c.ellipse(0, 6, 17, 27, 0, 0, 7); c.fill(); c.beginPath(); c.arc(0, -25, 12, 0, 7); c.fill(); c.fillStyle = "#eef6fa"; c.beginPath(); c.ellipse(0, 10, 11, 20, 0, 0, 7); c.fill(); c.fillStyle = "#f0a030"; c.beginPath(); c.moveTo(6, -27); c.lineTo(24, -23); c.lineTo(6, -19); c.fill(); c.fillRect(-11, 31, 9, 4); c.fillRect(2, 31, 9, 4);
+    c.fillStyle = "#0b1218"; c.fillRect(-15, -37, 30, 4); c.fillRect(-9, -52, 18, 16); c.strokeStyle = "#f2d36b"; c.lineWidth = 1.6; c.beginPath(); c.arc(4, -27, 4.5, 0, 7); c.stroke(); c.strokeStyle = "#bfe9ff"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-24, 34); c.lineTo(-24, -20); c.stroke(); c.beginPath(); c.moveTo(-42, -18); c.quadraticCurveTo(-24, -46, -6, -18); c.stroke(); c.restore(); };   // mit Zylinder, Monokel und Schirm
+  const bild = (w, h, px, py, x, yy, z, malen) => { const m = new THREE.MeshBasicMaterial({ map: canvasTex(px, py, malen) }), q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); q.position.set(x, yy, z); g.add(q); return m; };
+  const schild = bild(4.3, 0.62, 1024, 148, 0, 3.8, 0.143, (c, w, h) => { c.fillStyle = "#071016"; c.fillRect(0, 0, w, h); c.strokeStyle = "#4fb7dd"; c.lineWidth = 4; c.strokeRect(9, 9, w - 18, h - 18); c.textAlign = "center"; c.textBaseline = "middle"; c.font = "bold 74px Georgia, serif"; c.shadowColor = "#46c4ff"; c.shadowBlur = 22; c.fillStyle = "#d8f3ff"; c.fillText(GORT_SIGN.pinguin, w / 2 + 30, h / 2 + 4, 800); c.shadowBlur = 0; pinguin(c, 92, h / 2 + 12, 1.25); });
+  const licht = bild(2.46, 0.54, 512, 112, 0, 2.685, 0.085, (c, w, h) => { const q = c.createRadialGradient(w / 2, h, 8, w / 2, h, w / 2); q.addColorStop(0, "#d9f4ff"); q.addColorStop(1, "#1d5a74"); c.fillStyle = q; c.fillRect(0, 0, w, h); c.strokeStyle = "#a9823e"; c.lineWidth = 5; for (let k = 0; k <= 10; k++) { const t = k / 10 * Math.PI; c.beginPath(); c.moveTo(w / 2, h); c.lineTo(w / 2 + Math.cos(t) * w, h - Math.sin(t) * w); c.stroke(); } c.beginPath(); c.arc(w / 2, h, 40, Math.PI, 0); c.stroke(); });   // Oberlicht als Faecher
+  const schein = new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c, w) => { const q = c.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2); q.addColorStop(0, "rgba(255,222,160,.75)"); q.addColorStop(0.35, "rgba(255,205,130,.28)"); q.addColorStop(1, "rgba(255,190,110,0)"); c.fillStyle = q; c.fillRect(0, 0, w, w); }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), sg2 = [];
+  for (const s of [-1, 1]) { const q = new THREE.PlaneGeometry(2.0, 2.6); q.translate(s * 2.45, 2.2, 0.012); sg2.push(q); } const sm = new THREE.Mesh(mergeGeometries(sg2, false), schein); g.add(sm);   // Lichtschein der Lampen an der Wand (ohne Punktlicht)
+  GORT.club = { aus: false, schein: sm, licht: [[lampe, 0xffe9bd], [glas, 0x8fd4ee], [schild, 0xffffff], [licht, 0xffffff]] };
+  const W = (u, w) => [x0 + nz * u + nx * w, z0 - nx * u + nz * w]; bautAdd({ id: "GO-PINGUIN", name: o.name.split(" (")[0], art: "Gebäude", poly: [W(-2.4, -1), W(2.4, -1), W(2.4, 0.6), W(-2.4, 0.6)], y0: y - 0.5, y1: y + 4.3, info: "Eingang an der unteren Uferstrasse" });
+}
+// je Bild (schleife.js): Schilder und Rosette leuchten nachts (nur bei Aenderung); faellt in den unteren Strassen der Strom aus, ist auch der Eingang des Clubs dunkel
+function gortStep() { const M = GORT.mats, cl = GORT.club, aus = !!(cl && typeof LICHT_AUS !== "undefined" && LICHT_AUS.B.unten && LICHT_AUS.B.unten.on); if (cl && cl.aus !== aus) { cl.aus = aus; cl.schein.visible = !aus; for (const [m, hex] of cl.licht) m.color.setHex(aus ? 0x15181a : hex); }
+  if (!M) return; const n = typeof night === "number" ? night : 0; if (GORT._n === n) return; GORT._n = n;
   M.schild.emissiveIntensity = 0.15 + 0.85 * n; if (M.rose) M.rose.emissiveIntensity = 0.05 + 0.9 * n; if (M.fenster) M.fenster.emissiveIntensity = 0.05 + 0.9 * n; }
+// ---- Einrichtung zusammenfassen (Review 2026-12-24: Gotham Arms bestand aus 2300 Einzelnetzen und brauchte noch aus 100 m rund 1500 Zeichenaufrufe) ----
+// Alle festen Netze unter g werden je Material zu einem Netz; Materialien mit gleichen Werten gelten als eines (gortMatKey). Einzeln bleiben Rechtsklick-Ziele (gates), zerstoerbare Geraete (ZERST), Waffen (LOD),
+// Instanzen, bewegte Gruppen (userData.dynamic) und Figuren (userData.keep). Kann spaeter nochmals laufen (Werkstatt: die Waffen kommen nach), schon Zusammengefasstes bleibt liegen.
+const GORT_KEY = new WeakMap();
+function gortMatKey(m) { let k = GORT_KEY.get(m); if (k) return k; k = ""; for (const p in m) { const v = m[p]; if (p === "uuid" || p === "name" || p === "version" || p === "id" || typeof v === "function") continue; if (v === null || typeof v !== "object") k += p + v + ";"; else if (v.isTexture) k += p + v.uuid + ";"; else if (v.isColor) k += p + v.getHex() + ";"; else if (v.isVector2) k += p + v.x + "," + v.y + ";"; } GORT_KEY.set(m, k); return k; }
+function gortBuendeln(g) {
+  const fest = new Set(gates.map(t => t.g)); if (typeof ZERST !== "undefined") for (const o of ZERST.list) if (o.g) fest.add(o.g);
+  const T = new Map(), weg = [], inv = new THREE.Matrix4(), M = new THREE.Matrix4(), ohne = THREE.Object3D.prototype.onBeforeRender; g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
+  const lauf = p => { for (const o of p.children) { if (fest.has(o) || !o.visible || o.isLOD || o.isInstancedMesh || o.isSprite || o.userData.keep || o.userData.dynamic || o.userData.buendel) continue;
+    if (o.children.length) lauf(o); if (!o.isMesh || o.children.length || Array.isArray(o.material) || !o.material.visible) continue;
+    const m = o.material, q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(q.attributes)) if (k !== "position" && k !== "normal" && k !== "uv" && !(k === "color" && m.vertexColors)) q.deleteAttribute(k); q.clearGroups(); q.applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld));
+    const key = gortMatKey(m) + Object.keys(q.attributes).sort().join() + (o.castShadow ? "c" : "") + (o.receiveShadow ? "r" : "") + (o.onBeforeRender === ohne ? "" : "b" + m.uuid); let L = T.get(key); if (!L) T.set(key, L = { m, o, G: [] }); L.G.push(q); weg.push(o); } };
+  lauf(g); for (const o of weg) o.parent.remove(o);
+  for (const { m, o, G } of T.values()) { const q = new THREE.Mesh(G.length > 1 ? mergeGeometries(G, false) : G[0], m); q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.onBeforeRender = o.onBeforeRender; q.userData.buendel = true; g.add(q); }
+  return weg.length; }
 // ---- Begehbare Waffenlaeden (Nicolas 2026-11-19, Bild beider Laeden in der Werkstatt: "ich will in beide reingehen koennen – bau es mit einer hellbraungrauen Waffenwand") ----
 // Statt Vollkoerper: Erdgeschoss selbst gebaut (Aussenwand Ziegel bzw. Ladenfront mit Tuer 2,6 m in der Mitte, innen helle Wandverkleidung, dunkler Holzboden, Decke mit
 // Lichtfeldern), darueber die oberen Geschosse und das Dach aus gbvShell. Innen: grosse hellbraungraue Lochwand an der Rueckwand mit den Schusswaffen des Ladens
@@ -245,18 +300,20 @@ function gortWaffenladen(c) {
   // innen: Wandverkleidung (hell), an der Tuer Laibung; Boden, Decke; Kollision der Waende (0,3 m stark)
   const innen = col(0xf2eee6), wand = (k, a, b, y0, y1, farbe = innen) => { const [As, At, ds, dt, os, ot] = f.side(k), u = (a + b) / 2, w = -ins - 0.16, s = As + ds * u + os * w, t = At + dt * u + ot * w, ls = ds ? b - a : 0.3, lt = ds ? 0.3 : b - a;
     gbvBox(out, "farbe", f, s, t, ls, lt, y0, y1, farbe); box(s, t, ls, lt, y0, y1); };
-  for (let k = 0; k < 4; k++) { const len = f.side(k)[6]; if (k !== front) wand(k, ins, len - ins, Y, Y + GH); else { wand(k, ins, um - tw, Y, Y + GH); wand(k, um + tw, len - ins, Y, Y + GH); wand(k, um - tw, um + tw, Y + 2.9, Y + GH); } }
+  for (let k = 0; k < 4; k++) { const len = f.side(k)[6], e0 = ins + 0.02, e1 = len - ins - 0.02; if (k !== front) wand(k, e0, e1, Y, Y + GH); else { wand(k, e0, um - tw, Y, Y + GH); wand(k, um + tw, e1, Y, Y + GH); wand(k, um - tw, um + tw, Y + 2.9, Y + GH); } }   // Enden 2 cm hinter der Fassade ums Eck (sonst helle flackernde Streifen an den Hausecken)
   { const [As, At, ds, dt, os, ot] = f.side(front); for (const sg of [-1, 1]) { const u = um + sg * (tw + 0.03), s = As + ds * u - os * (ins + 0.16), t = At + dt * u - ot * (ins + 0.16); gbvBox(out, "eisen", f, s, t, ds ? 0.12 : 0.36, ds ? 0.36 : 0.12, Y, Y + 2.95); }   // Tuerrahmen
     const s = As + ds * um - os * (ins + 0.16), t = At + dt * um - ot * (ins + 0.16); gbvBox(out, "eisen", f, s, t, ds ? 2 * tw + 0.24 : 0.36, ds ? 0.36 : 2 * tw + 0.24, Y + 2.85, Y + 2.97); }
   gbvBox(out, "farbe", f, L1 / 2, L2 / 2, L1 - 2 * ins - 0.6, L2 - 2 * ins - 0.6, Y + 0.05, Y + 0.08, col(0x4a3a2c));                                 // Holzboden
-  if (N > 1) box(L1 / 2, L2 / 2, L1 - 2 * ins - 0.6, L2 - 2 * ins - 0.6, Y + Hi, Y + Hb); else box(L1 / 2, L2 / 2, L1 - 2 * ins - 0.6, L2 - 2 * ins - 0.6, Y + Hi, Y + GH);
-  // Einrichtung als eigene Gruppe: lokal x = laengs der Front, z = nach aussen (zur Strasse), Ursprung = Mitte der Front innen am Boden
+  { const q = f.W(L1 / 2, L2 / 2, 0); dkAdd({ cx: q[0], cy: Y + 0.08 - 0.25, cz: q[2], ux: c.ax, uz: c.az, hl: (L1 - 2 * ins - 0.6) / 2, hw: (L2 - 2 * ins - 0.6) / 2, hh: 0.25, m: 0, ceil: 0 }); }   // begehbar auf seiner Hoehe (Review 2026-12-24: man stand 8 cm im Holz)
+  gbvQuad(gbvBucket(out, "kante"), f.W(0, 0, Y + GH), f.W(L1, 0, Y + GH), f.W(L1, L2, Y + GH), f.W(0, L2, Y + GH), [0, -1, 0], [[0, 0], [L1 / 3, 0], [L1 / 3, L2 / 3], [0, L2 / 3]]);   // Untersicht: die oberen Geschosse stehen rundum 1,5 m vor (Review 2026-12-24: man sah in das hohle Haus)
+  box(L1 / 2, L2 / 2, L1 - 2 * ins - 0.6, L2 - 2 * ins - 0.6, Y + Hi, Y + GH); box(L1 / 2, L2 / 2, L1 - 0.6, L2 - 0.6, Y + GH, Y + Math.max(Hb, GH + 0.1));   // Decke; obere Geschosse bis zur sichtbaren Fassade, Dach begehbar
+  // Einrichtung als eigene Gruppe: lokal x = laengs der Front, z = nach aussen (zur Strasse), Ursprung = Mitte der Front innen am Boden; E = nur in der Naehe gezeichnet (GORT_NAH)
   const [As, At, ds, dt, os, ot] = f.side(front), O = f.W(As + ds * um - os * (ins + 0.32), At + dt * um - ot * (ins + 0.32), Y + 0.08), ow = f.dirW(os, ot), dwv = f.dirW(ds, dt);
-  const g = new THREE.Group(); g.name = "Waffenladen " + o.id; g.position.set(O[0], O[1], O[2]); g.rotation.y = Math.atan2(ow[0], ow[2]); g.userData.keep = true; scene.add(g);
+  const g = new THREE.LOD(), E = new THREE.Group(); g.addLevel(E, 0); g.addLevel(new THREE.Object3D(), GORT_NAH); g.name = "Waffenladen " + o.id; g.position.set(O[0], O[1], O[2]); g.rotation.y = Math.atan2(ow[0], ow[2]); g.userData.keep = true; scene.add(g);
   const sx = Math.cos(g.rotation.y) * dwv[0] - Math.sin(g.rotation.y) * dwv[2] > 0 ? 1 : -1, W2v = Fl / 2 - ins - 0.32, Dv = Dp - 2 * ins - 0.64, hinten = arms ? Dv >= 24 : Dv >= 14 && W2v >= 9.5, W2 = arms || !hinten ? W2v : Math.min(W2v, 6.2), D = !hinten ? Dv : arms ? Dv - 12.3 : Math.round(Dv / 2);   // Hinterraum/Schiessstand nur bei genug Platz (Werkstatt 28 x 20 bzw. 56 x 36 m); auf der Spielkarte (20 x 15 m) ein Raum wie bisher (2026-11-19, Pruefung im Spiel)   // halbe Innenbreite, Innentiefe gesamt (Dv) und Laden (D; dahinter Hinterraum, 2026-11-19)
   const L = (x, z) => { const v = new THREE.Vector3(x, 0, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y); return [O[0] + v.x, O[2] + v.z]; }, lx = [Math.cos(g.rotation.y), -Math.sin(g.rotation.y)];
   const koll = (x, z, bx, bz, h) => { const [cx, cz] = L(x, z); dkAdd({ cx, cy: O[1] + h / 2, cz, ux: lx[0], uz: lx[1], hl: bx / 2, hw: bz / 2, hh: h / 2, m: 0.25 }); };
-  const Mt = (c, r = 0.6, m = 0.1, o2 = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o2 }), add = (geo, m, x, y, z, ry = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; g.add(q); return q; };
+  const Mt = (c, r = 0.6, m = 0.1, o2 = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o2 }), add = (geo, m, x, y, z, ry = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; E.add(q); return q; };
   const holz = Mt(0x9a6c44, 0.5, 0.05, { emissive: 0x3a2614 }), dunkel = Mt(0x23252a, 0.6, 0.3), glasM = Mt(0xe8f4ff, 0.03, 0.2, { transparent: true, opacity: 0.14 }), weiss = Mt(0xf2f0ea, 0.5), licht = new THREE.MeshBasicMaterial({ color: 0xfff6e0 });
   const sockel = Mt(0xeceae4, 0.4, 0.05, { emissive: 0x4a4844 }), kante = Mt(0xd6d0c4, 0.8, 0, { emissive: 0x3a3832 });   // Vitrinen-Sockel hell, Ablage hell (2026-11-19)
   add(new THREE.BoxGeometry(W2 * 2 + 0.5, 0.02, D + 0.5), Mt(0xb9b4aa, 0.3, 0.1, { emissive: 0x403d38 }), 0, 0.01, -D / 2);   // heller polierter Boden
@@ -267,23 +324,23 @@ function gortWaffenladen(c) {
   add(new THREE.BoxGeometry(W2 * 2 + 0.4, 0.05, D + 0.4), Mt(0xe6e3dc, 0.8, 0, { emissive: 0x8c8a84 }), 0, Hi - 0.05, -D / 2);   // Decke (eigenes Material: das Umgebungslicht von unten ist gruenlich)
   // Waffen an der Lochwand (Raster), Preisschilder; in der Werkstatt laden die Waffen erst spaeter: dann nachholen
   const tz = -D + 2.4, tb = Math.min(W2 * 1.2, 9), vz = tz + 3.2;
-  const fuell = () => { if (typeof gunBuild !== "function" || typeof HANDY_SHOPS === "undefined") return setTimeout(fuell, 400);
+  let spaet = false; const fuell = () => { if (typeof gunBuild !== "function" || typeof HANDY_SHOPS === "undefined") { spaet = true; return setTimeout(fuell, 400); }
   const waren = (typeof HANDY_SHOPS !== "undefined" && HANDY_SHOPS[sid] && HANDY_SHOPS[sid].waren || []).filter(w => typeof GUN_SPEC !== "undefined" && GUN_SPEC[w[0]]).map(w => w[0]);
   if (waren.length && typeof gunBuild === "function") { const sp = 1.55, nc = Math.max(1, Math.floor((wb - 0.4) / sp)), rows = [3.2, 2.5, 1.8, 1.15]; let i = 0;
     for (const y of rows) for (let cI = 0; cI < nc; cI++) { const x = -((nc - 1) * sp) / 2 + cI * sp, fr = Math.abs(Math.sin((cI + 1) * 12.9898 + y * 78.233 + (arms ? 3.1 : 0)) * 43758.5453) % 1; if (fr < (arms ? 0.35 : 0.25)) { for (const hx of [-0.3, 0.3]) add(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 5), dunkel, x + hx, y + 0.05, -D + 0.12).rotation.x = Math.PI / 2; continue; }   // freier Platz mit leeren Haken (Nicolas 2026-11-19: "es soll auch Leere geben, wo noch welche hinkoennen")
-      const id = waren[i++ % waren.length]; try { const m = gunRegal(id); m.rotation.y = Math.PI / 2; m.position.set(x, y, -D + 0.16); g.add(m); } catch (e) {}   // feines Modell nur in der Naehe (waffenmodelle.js)
+      const id = waren[i++ % waren.length]; try { const m = gunRegal(id); m.rotation.y = Math.PI / 2; m.position.set(x, y, -D + 0.16); E.add(m); } catch (e) {}   // feines Modell nur in der Naehe (waffenmodelle.js)
       add(new THREE.BoxGeometry(0.16, 0.08, 0.01), weiss, x + 0.45, y - 0.22, -D + 0.07); } }
-    for (let k = 0; k < Math.floor((tb - 1.2) / 0.7); k++) { try { const p = gunRegal(k % 2 ? "pistole" : "mp7"); p.rotation.set(0, Math.PI / 2, Math.PI / 2); p.scale.setScalar(0.9); p.position.set(-tb / 2 + 0.6 + k * 0.7, 1.03, tz); g.add(p); } catch (e) {} }
-    for (const x of [-W2 * 0.45, W2 * 0.45]) { if (Math.abs(x) < 1.6 || vz > -1.5) continue; try { const p = gunRegal(arms ? "g36c" : "schrotflinte"); p.rotation.set(0, Math.PI / 2, Math.PI / 2); p.scale.setScalar(0.8); p.position.set(x, 0.85, vz); g.add(p); } catch (e) {} } };
-  const fuell2 = () => { if (typeof gunBuild !== "function") return setTimeout(fuell2, 400); const W = (HANDY_SHOPS[sid] && HANDY_SHOPS[sid].waren || []).map(w => w[0]).filter(id => GUN_SPEC[id]); vit.forEach(([x, z], i) => { try { const p = gunRegal(W[i % W.length] || "pistole"); p.rotation.set(0, Math.PI / 2, Math.PI / 2); p.scale.setScalar(0.85); p.position.set(x, 0.85, z); g.add(p); } catch (e) {} }); };
+    for (let k = 0; k < Math.floor((tb - 1.2) / 0.7); k++) { try { const p = gunRegal(k % 2 ? "pistole" : "mp7"); p.rotation.set(0, Math.PI / 2, Math.PI / 2); p.scale.setScalar(0.9); p.position.set(-tb / 2 + 0.6 + k * 0.7, 1.03, tz); E.add(p); } catch (e) {} }
+    for (const x of [-W2 * 0.45, W2 * 0.45]) { if (Math.abs(x) < 1.6 || vz > -1.5) continue; try { const p = gunRegal(arms ? "g36c" : "schrotflinte"); p.rotation.set(0, Math.PI / 2, Math.PI / 2); p.scale.setScalar(0.8); p.position.set(x, 0.85, vz); E.add(p); } catch (e) {} } if (spaet) gortBuendeln(E); };
+  const fuell2 = () => { if (typeof gunBuild !== "function") return setTimeout(fuell2, 400); const W = (HANDY_SHOPS[sid] && HANDY_SHOPS[sid].waren || []).map(w => w[0]).filter(id => GUN_SPEC[id]); vit.forEach(([x, z], i) => { try { const p = gunRegal(W[i % W.length] || "pistole"); p.rotation.set(0, Math.PI / 2, Math.PI / 2); p.scale.setScalar(0.85); p.position.set(x, 0.85, z); E.add(p); } catch (e) {} }); };
   fuell();
   // Theke mit Glasvitrine und Kasse (quer, 2,4 m vor der Rueckwand), dahinter Durchgang
   add(new THREE.BoxGeometry(tb, 0.95, 0.7), holz, 0, 0.475, tz); add(new THREE.BoxGeometry(tb, 0.04, 0.72), dunkel, 0, 0.97, tz);
-  add(new THREE.BoxGeometry(tb - 0.6, 0.32, 0.6), glasM, -0.3, 1.15, tz); add(new THREE.BoxGeometry(tb - 0.7, 0.02, 0.04), licht, -0.3, 1.3, tz - 0.27); koll(0, tz, tb, 0.75, 1.3);
+  add(new THREE.BoxGeometry(tb - 0.6, 0.32, 0.6), glasM, -0.3, 1.15, tz); add(new THREE.BoxGeometry(tb - 0.7, 0.02, 0.04), licht, -0.3, 1.285, tz - 0.27); koll(0, tz, tb, 0.75, 1.3);
   { const kx = tb / 2 - 0.45, alu = Mt(0xb8bcc2, 0.35, 0.6), schirm = canvasTex(256, 160, (q, w, h) => { q.fillStyle = "#0e2a3a"; q.fillRect(0, 0, w, h); q.fillStyle = "#e8f4ff"; q.font = "bold 20px Arial"; q.fillText(arms ? "GOTHAM ARMS · KASSE" : "GUNS & AMMO · KASSE", 12, 28);
       q.font = "16px Arial"; [["Pistole", "2 500 $"], ["9 mm × 32", "150 $"], ["Summe", "2 650 $"]].forEach(([a, b], i) => { q.fillStyle = i === 2 ? "#9fe8a8" : "#cfe0ee"; q.fillText(a, 12, 62 + i * 26); q.fillText(b, 180, 62 + i * 26); }); q.fillStyle = "#2f7de1"; q.fillRect(12, 128, 232, 22); q.fillStyle = "#fff"; q.fillText("Karte einstecken …", 60, 145); });
     add(new THREE.BoxGeometry(0.36, 0.02, 0.25), alu, kx, 1.0, tz + 0.05); add(new THREE.BoxGeometry(0.3, 0.004, 0.16), Mt(0x1a1b1e, 0.6), kx, 1.012, tz + 0.0);   // Laptop: Unterteil, Tastatur
-    const deckel = new THREE.Group(); deckel.position.set(kx, 1.01, tz + 0.17); deckel.rotation.x = -0.3; g.add(deckel); const dl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.012), alu); dl.position.y = 0.12; deckel.add(dl);
+    const deckel = new THREE.Group(); deckel.position.set(kx, 1.01, tz + 0.17); deckel.rotation.x = -0.3; E.add(deckel); const dl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.012), alu); dl.position.y = 0.12; deckel.add(dl);
     const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.2), new THREE.MeshBasicMaterial({ map: schirm })); sc.position.set(0, 0.125, 0.0065); deckel.add(sc);   // Bildschirm zur Kundschaft (Tastatur zur Seite hinter der Theke)
     add(new THREE.BoxGeometry(0.09, 0.03, 0.17), Mt(0x15161a, 0.5), kx - 0.32, 1.015, tz + 0.12); add(new THREE.BoxGeometry(0.07, 0.002, 0.05), Mt(0x9fe8a8, 0.3, 0, { emissive: 0x2a8a4a, emissiveIntensity: 0.8 }), kx - 0.32, 1.032, tz + 0.08);   // Kartenlesegeraet: Gehaeuse, Anzeige
     for (let q = 0; q < 9; q++) add(new THREE.BoxGeometry(0.016, 0.004, 0.012), Mt(0x9aa0a8, 0.5, 0.3), kx - 0.345 + (q % 3) * 0.022, 1.032, tz + 0.13 + Math.floor(q / 3) * 0.018);   // Tasten
@@ -304,11 +361,11 @@ function gortWaffenladen(c) {
   add(new THREE.BoxGeometry(2.0, 0.015, 1.2), Mt(0x1e1f22, 0.95), 0, 0.03, -0.8);
   { const t = canvasTex(256, 64, (q, w, h) => { q.fillStyle = "#1d2229"; q.fillRect(0, 0, w, h); q.fillStyle = "#f4efe2"; q.font = "bold 34px Arial"; q.textAlign = "center"; q.fillText(arms ? "GOTHAM ARMS" : "GUNS & AMMO", w / 2, 44); }), s = add(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshBasicMaterial({ map: t }), 0, 4.0, -D + 0.08); }
   fuell2();
-  if (hinten) gortHinterraum({ add, koll, Mt, g, L, W2, W2v, D, Dv, Hi, arms, licht, holz, dunkel, weiss });
+  if (hinten) gortHinterraum({ add, koll, Mt, g: E, L, W2, W2v, D, Dv, Hi, arms, licht, holz, dunkel, weiss });
   // Rechtsklick an der Theke oeffnet den Laden im Handy
   const hm = add(new THREE.BoxGeometry(tb, 1.6, 1.4), new THREE.MeshBasicMaterial({ visible: false }), 0, 0.8, tz); hm.castShadow = false; const hp = L(0, tz);
   gates.push({ name: (arms ? "Gotham Arms" : "Guns & Ammo") + " (Theke)", g: hm, call: () => typeof handyShop === "function" && handyShop(sid), verbs: ["Waffen kaufen", "Waffen kaufen"], a: hp, b: hp, near: 4 });
-  return Hb; }
+  gortBuendeln(E); return Hb; }
 // ---- Hinterraum der Waffenlaeden (Nicolas 2026-11-19: "der kleine Waffenladen ist mir zu gross – Haelfte wuerde reichen, ueberleg wie man den Rest fuellen koennte; beim grossen
 // haette ich gerne einen grossen Raum, wo man einen Schiessstand hat"). Trennwand bei z = -D mit Tuer an der Seite ds; dahinter bis -Dv:
 // klein (Guns & Ammo): Buechsenmacher-Werkstatt (Werkbank mit Schraubstock, Werkzeugwand, zerlegte Pistole), Lager (Regale mit Munitionskisten, Pakete), Waffentresor, Buero-Ecke.
@@ -391,7 +448,7 @@ function gortAutohaus(c) {
   if (kund.length && typeof gpaLod === "function") gpaLod(kund, "Autohaus Kundenautos");
   // Fahnen an der Strasse
   for (const sx of [-1, 1]) for (const k of [0, 1, 2]) { const x = sx * (W2 - 1.5 - k * 2.2); add(new THREE.CylinderGeometry(0.05, 0.06, 7, 8), alu, x, 3.5, -0.8); add(new THREE.BoxGeometry(0.03, 2.4, 1), Mt(k % 2 ? 0xffffff : farbe, 0.7, 0, { side: THREE.DoubleSide }), x, 5.6, -1.3); koll(x, -0.8, 0.2, 0.2, 0, 7, 0); }
-  return { Hs, FC };
+  gortBuendeln(g); return { Hs, FC };
 }
 function gortHinterraum(c) {
   const { add, koll, Mt, W2, D, Dv, Hi, arms, licht, holz, dunkel, weiss } = c, ds = arms ? -1 : 1, tw = 0.75, tx = ds * (W2 - 1.4), zw = -D - 0.15, T = Dv - D - 0.3, zm = -D - 0.3 - T / 2;
@@ -419,7 +476,7 @@ function gortHinterraum(c) {
   for (let i = 0; i < n; i++) { const z = z0 - (i + 0.5) * bw, d = [7, 10, 15, 25, 12, 20, 8, 30][i % 8], xd = xs - ds * Math.min(d, lang - 2);
     add(new THREE.BoxGeometry(0.5, 0.06, bw - 0.1), holz, xs - ds * 0.1, 1.05, z); add(new THREE.BoxGeometry(0.06, 1.0, bw - 0.1), panel, xs - ds * 0.33, 0.52, z);   // Ablage, Brett darunter
     add(new THREE.BoxGeometry(lang, 0.06, 0.06), blech, (xs + xe) / 2, Hi - 0.35, z);   // Schiene der Scheibe
-    const lg = new THREE.Group(); lg.position.set(xd, 0, z); c.g.add(lg); const mk = (geo, m, x, y, zz) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, zz); lg.add(q); return q; };   // Scheibe mit Laufkatze und Draht faehrt als Ganzes
+    const lg = new THREE.Group(); lg.position.set(xd, 0, z); lg.userData.dynamic = true; c.g.add(lg); const mk = (geo, m, x, y, zz) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, zz); lg.add(q); return q; };   // Scheibe mit Laufkatze und Draht faehrt als Ganzes
     mk(new THREE.BoxGeometry(0.1, 0.12, 0.1), dunkel, 0, Hi - 0.42, 0); mk(new THREE.BoxGeometry(0.02, Hi - 2.2, 0.02), blech, 0, (Hi - 0.42 + 1.75) / 2 + 0.05, 0);
     const s = mk(new THREE.PlaneGeometry(0.6, 0.9), scM, 0, 1.4, 0); s.rotation.y = Math.PI / 2;
     add(new THREE.BoxGeometry(0.3, 0.14, 0.24), Mt(0x1a1b1e, 0.5), xs + ds * 0.05, 1.15, z - 0.45);   // Bedienpult mit Anzeige (zum Schuetzen)
@@ -476,7 +533,7 @@ function gortWerkstattRaum(c, r) {
     add(new THREE.BoxGeometry(0.5, 0.42, 0.8), holz, ds * (W2v - 1.3), 0.21, pz); add(new THREE.CylinderGeometry(0.04, 0.035, 0.1, 10), weiss, ds * (W2v - 1.3), 0.47, pz + 0.15);
     const kx = ds * (W2 + 0.65), kz = -D + 0.9; add(new THREE.BoxGeometry(0.65, 1.7, 0.65), Mt(0xe8e8e4, 0.4, 0.1), kx, 0.85, kz); koll(kx, kz, 0.65, 0.65, 1.7); add(new THREE.BoxGeometry(0.3, 0.38, 0.3), Mt(0x15161a, 0.5, 0.3), kx, 1.89, kz); add(new THREE.CylinderGeometry(0.04, 0.035, 0.1, 10), weiss, kx + ds * 0.05, 1.75, kz + 0.2); }
   // hinten: Lager – Schwerlastregale an der Rueckwand, Waffentresor in der Ecke, Packtisch mit Paketen
-  const rz = -Dv + 0.55; for (let x = -W2v + 1.6; x < W2v - 2.6; x += 2.7) { for (const y of [0.15, 0.95, 1.75, 2.55]) add(new THREE.BoxGeometry(2.4, 0.05, 0.9), Mt(0xc86a1a, 0.6, 0.2), x, y, rz);
+  const rz = -Dv + 0.55; for (let x = -W2v + 1.6; x < W2v - 2.6; x += 2.7) { for (const y of [0.15, 0.95, 1.75, 2.55]) add(new THREE.BoxGeometry(2.38, 0.05, 0.88), Mt(0xc86a1a, 0.6, 0.2), x, y, rz);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.BoxGeometry(0.06, 2.7, 0.06), Mt(0x2a4a8a, 0.5, 0.3), x + sx * 1.17, 1.35, rz + sz * 0.42); koll(x, rz, 2.45, 0.95, 2.7);
     let k = 0; for (const y of [0.18, 0.98, 1.78, 2.58]) for (let q = -0.9; q <= 0.9; q += 0.45) { const kis = k++ % 3; add(new THREE.BoxGeometry(0.38, kis ? 0.3 : 0.45, kis ? 0.5 : 0.7), kis === 1 ? gruen : karton, x + q, y + (kis ? 0.17 : 0.25), rz); } }
   { const sx = ds * (W2v - 0.8), sz = -Dv + 0.7; add(new THREE.BoxGeometry(1.1, 2.0, 0.8), Mt(0x2a2d33, 0.45, 0.6), sx, 1.0, sz); koll(sx, sz, 1.1, 0.8, 2.0);

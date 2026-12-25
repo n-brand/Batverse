@@ -170,7 +170,9 @@ function gbvDetails(o, out) {
   if (t === "miet" || t === "laden" || (t === "buero" && r() < 0.5)) { const s = o.L1 * (0.25 + r() * 0.5), q = o.L2 * (0.25 + r() * 0.5);
     for (const [a, b] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) gbvBox(out, "eisen", f, s + a, q + b, 0.2, 0.2, top, top + 3);
     gbvCyl(out, "holz", f, s, q, 2.1, top + 3, top + 6.6, 12); }
-  if (t !== "fabrik" && t !== "lager") { gbvBox(out, "brand", f, Math.min(o.L1 - 3, 3.5), Math.min(o.L2 - 3, 3.5), 3.2, 3.6, top, top + 3);
+  // Treppenhaus auf dem obersten Baukoerper: bei Hochhaeusern mit Ruecksprung (gbvShell: 4 m Einzug) hing es ueber dem unteren Grundriss in der Luft (Review 2026-12-24)
+  const ein = t === "kratzer" && o.L1 >= 30 && o.L2 >= 30 ? 4 : 0;
+  if (t !== "fabrik" && t !== "lager") { gbvBox(out, "brand", f, ein + Math.min(o.L1 - 2 * ein - 3, 3.5), ein + Math.min(o.L2 - 2 * ein - 3, 3.5), 3.2, 3.6, top, top + 3);
     for (let i = 0; i < 2; i++) gbvBox(out, "beton", f, o.L1 * (0.4 + 0.25 * i), o.L2 * 0.7, 1.6, 1.2, top, top + 1.1); }
   return gbvCount(out) - n0;
 }

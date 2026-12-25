@@ -7,13 +7,16 @@
 // Sichtbar macht ihn der Ferndunst (FAR_K in kacheln.js): bis zur Ladegrenze wie bisher Nebel, dahinter dichter werdender Dunst bis FAR_K x Ladegrenze.
 const FR_R = 4400, FR_S = 40, FR_N = FR_R * 2 / FR_S + 1, FR_IN = T_A + T_B;
 const FERN = { row: 0, H: new Float32Array(FR_N * FR_N), mesh: null, ms: 0 };
+// Hoehe eines Ringpunkts. Neben einer Festlandstrasse (alle Ecken der Zellen, durch die sie fuehrt) knapp unter der Fahrbahn: die Zufahrt Sueden (Ost) lag hinter dem feinen Gotham-Raster (z > 2800)
+// auf 150 m bis 0,9 m unter der Wiese (Review 2026-12-24). grFern (gotham-raster.js) rechnet mit denselben Ecken
+function fernH0(x, z) { const n = typeof glandNear === "function" ? glandNear(x, z, 60) : null; return n ? n.y - 0.2 : genH0(x, z); }
 TILES.tasks.push({
   plan() {},
   step() {
     if (FERN.mesh || TILES.startup) return false;                        // nicht im ersten Bild (Startzeit bleibt gleich)
     const t0 = performance.now(), j = FERN.row, z = -FR_R + j * FR_S;
     for (let i = 0; i < FR_N; i++) { const x = -FR_R + i * FR_S, inner = Math.abs(x) < FR_IN && Math.abs(z) < FR_IN;
-      FERN.H[j * FR_N + i] = inner && Math.abs(x) < FR_IN - 2 * FR_S && Math.abs(z) < FR_IN - 2 * FR_S ? 0 : genH0(x, z) - (inner ? 1.5 : 0); }
+      FERN.H[j * FR_N + i] = inner && Math.abs(x) < FR_IN - 2 * FR_S && Math.abs(z) < FR_IN - 2 * FR_S ? 0 : (inner ? genH0(x, z) - 1.5 : fernH0(x, z)); }
     FERN.ms += performance.now() - t0;
     if (++FERN.row === FR_N) fernBuild();
     return true;

@@ -117,6 +117,6 @@ function buildJet2() {
   const flames = [-1, 1].map(s => { const G = new THREE.Group(); for (const [m, r, l] of [[fO, 0.36, 3.4], [fI, 0.22, 1.7]]) { const o = new THREE.Mesh(new THREE.ConeGeometry(r, l, 18, 1, true).rotateX(Math.PI / 2).scale(1.15, 0.5, 1).translate(0, 0, l / 2), m); G.add(o); } G.position.set(s * 0.62, 2.0, 9.3); G.visible = false; body.add(G); return G; });
   return { g, stabs, gear, wheels, flames, glowM, klappen, ruder };
 }
-// Standplatz: auf der Strasse hinter dem bisherigen, Heck an Heck (Nase in die Gegenrichtung), damit beide sofort starten koennen; in der Werkstatt 22 m neben ihm an der Piste
-{ const H = JET.home, s = Math.sin(H.h), c = Math.cos(H.h), W = typeof RUNWAY !== "undefined", d = W ? 0 : 23.5, q = W ? 22 : 0, x = H.x + d * s + q * c, z = H.z + d * c - q * s, y = supportAt(new THREE.Vector3(x, H.y + 3, z), H.y + 3);
-  const J = jetNeu(buildJet2(), "Kampfjet 2", x, y, z, W ? H.h : wrapA(H.h + Math.PI)); JETS.push(J); jetNear(J); jetLand(J); J.home.y = J.safe.y = J.y; jetPose(J, 0); }
+// Standplatz: auf dem Abstellplatz neben der Hauptstrasse, 30 m hinter dem ersten, naeher an der Fahrbahn (JETPLATZ, Review 2026-12-24); in der Werkstatt 22 m neben ihm an der Piste
+{ const H = JET.home, s = Math.sin(H.h), c = Math.cos(H.h), P = typeof JETPLATZ !== "undefined" ? JETPLATZ.stand(1) : null, x = P ? P.x : H.x + 22 * c, z = P ? P.z : H.z - 22 * s, y = P ? P.y : supportAt(new THREE.Vector3(x, H.y + 3, z), H.y + 3);
+  const J = jetNeu(buildJet2(), "Kampfjet 2", x, y, z, P ? P.h : H.h); JETS.push(J); jetNear(J); jetLand(J); J.home.y = J.safe.y = J.y; jetPose(J, 0); }

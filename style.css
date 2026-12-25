@@ -14,7 +14,7 @@ canvas { display: block; touch-action: none; }
 .panel .big, .hud .big { background: var(--accent); color: #1a1405; font-weight: 800; padding: 10px 20px; }
 .panel .big:hover, .hud .big:hover { background: #ffe066; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 10px); font-size: .8rem; color: var(--muted); text-align: center; pointer-events: none; }
+footer { position: fixed; left: 0; right: 0; bottom: 0; width: fit-content; margin: 0 auto; padding: 4px 14px calc(env(safe-area-inset-bottom, 0px) + 5px); font-size: .8rem; color: var(--text); background: var(--panel); border-radius: 10px 10px 0 0; text-align: center; pointer-events: none; }   /* auf dunklem Grund, vor hellem Boden war "Erstellt von" kaum zu lesen (Review 2026-12-24, E6) */
 footer a { color: var(--accent); pointer-events: auto; }
 
 /* Laufmodus */
@@ -111,7 +111,7 @@ body.touch #car-speed { bottom: auto !important; top: calc(env(safe-area-inset-t
 body.touch .hud { gap: 6px; right: 8px; }
 body.touch .hud button { padding: 8px 11px; font-size: .85rem; }
 /* Handy hochkant (Nicolas 2026-11-23 "das pruefen"): die Knopfleiste war bei 375 px 470 px breit, "Aktion" lag links ausserhalb; kleiner und notfalls seitlich wischen */
-@media (max-width: 520px) { body.touch .hud { gap: 4px; max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none; } body.touch .hud::-webkit-scrollbar { display: none; } body.touch .hud button { padding: 7px 7px; font-size: .74rem; flex: none; } }
+@media (max-width: 520px) { body.touch .hud { gap: 3px; max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none; } body.touch .hud::-webkit-scrollbar { display: none; } body.touch .hud button { padding: 7px 6px; font-size: .72rem; flex: none; } }
 #veh-btns { display: none; position: fixed; right: 26px; bottom: calc(env(safe-area-inset-bottom, 0px) + 162px); flex-direction: column; gap: 8px; z-index: 5; }
 body.touch.walk.drive #veh-btns { display: flex; }
 #veh-btns button { width: 64px; height: 40px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .12); color: var(--text); font: inherit; font-size: .75rem; touch-action: manipulation; }
@@ -216,7 +216,8 @@ body.touch #stadtkarte .sk-hint { display: none; }
 #hotbar { display: none; position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); transform: translateX(-50%); gap: 4px; padding: 4px; background: rgba(12,14,18,.72); border: 1px solid rgba(255,255,255,.15); border-radius: 10px; z-index: 5; }
 body.walk:not(.drive):not(.ghost) #hotbar { display: flex; }
 :root { --slot: clamp(48px, min(4.4vw, 7.5vh), 76px); }   /* Platzgroesse Hotbar und Inventar, waechst mit dem Fenster (Nicolas 2026-11-16 "etwas groesser, dynamisch") */
-body.touch { --slot: clamp(36px, min(8vw, 9vh), 52px); }
+body.touch { --slot: min(clamp(36px, min(8vw, 9vh), 52px), (100vw - 52px) / 9); }   /* neun Plaetze passen auch auf 320 und 360 px (Review 2026-12-24, E10) */
+body.touch .inv-box { --slot: min(clamp(36px, min(8vw, 9vh), 52px), (100vw - 94px) / 9); }   /* im Fenster gehen Rand und Abstaende ab: die neunte Spalte stand sonst neben dem Fenster */
 .inv-slot { position: relative; width: var(--slot); height: var(--slot); padding: 0; border-radius: 7px; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.12); cursor: pointer; display: grid; place-items: center; }
 .inv-slot svg { width: calc(var(--slot) * .72); height: calc(var(--slot) * .72); }
 .inv-slot.sel { border-color: #e8c547; background: rgba(232,197,71,.16); }
@@ -378,6 +379,21 @@ body.touch #hand { width: min(18vw, 22vh); height: min(18vw, 22vh); right: 22%; 
 body.walk:not(.drive):not(.ghost) #hb-name.an { opacity: 1; } #hb-name.aus { opacity: 0; }
 body.touch #hb-name { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px + var(--slot) + 22px); }
 @media (max-width: 760px) { #hb-name { bottom: calc(env(safe-area-inset-bottom, 0px) + 86px + 2 * var(--slot) + 22px); } body.touch #hb-name { bottom: calc(env(safe-area-inset-bottom, 0px) + 32px + 2 * var(--slot) + 22px); } }   /* Geld-Felder liegen dort ueber der Hotbar */
+/* Handy und Tablet (Review 2026-12-24, E10): die Geld-Felder lagen ueber dem Sprungknopf (nur ein Fuenftel davon reagierte) und die Hotbar ueber dem unteren Rand der Sticks. Darum flache Geld-Felder,
+   Zahl neben dem Bild: quer untereinander rechts neben der Hotbar, hochkant und schmal als Zeile direkt darueber. Hochkant sitzen Sticks, Sprung, Zielen/Benutzen und der Name entsprechend hoeher.
+   Gilt nur zu Fuss: im Fahrzeug und als Geist gibt es keine Hotbar. */
+body.touch #hb-geld { flex-direction: column; gap: 4px; }
+body.touch #hb-geld .hg { flex-direction: row; gap: 5px; min-width: 0; height: 26px; padding: 0 8px; font-size: 11px; white-space: nowrap; }
+body.touch #hb-geld svg { width: 17px; height: 17px; flex: none; }
+@media (max-width: 760px), (orientation: portrait) { body.touch #hb-geld { flex-direction: row; gap: 6px; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 21px + var(--slot)); } }
+body.touch.walk:not(.drive):not(.ghost) #btn-jump { bottom: calc(env(safe-area-inset-bottom, 0px) + 68px); right: min(160px, calc(50% - 32px)); }
+@media (orientation: portrait) {
+  body.touch .stick { width: min(120px, 32vw); height: min(120px, 32vw); }
+  body.touch.walk:not(.drive):not(.ghost) .stick { bottom: calc(env(safe-area-inset-bottom, 0px) + 36px + var(--slot)); }
+  body.touch.walk:not(.drive):not(.ghost) #btn-jump { bottom: calc(env(safe-area-inset-bottom, 0px) + 64px + var(--slot)); }
+  body.touch #weapon-btns { right: min(calc(env(safe-area-inset-right, 0px) + 150px), calc(50% - 82px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 164px + var(--slot)); }
+  body.touch #hb-name { bottom: calc(env(safe-area-inset-bottom, 0px) + 216px + var(--slot)); }
+}
 #inv-cursor { position: fixed; z-index: 62; width: var(--slot); height: var(--slot); margin: calc(var(--slot) * -.5) 0 0 calc(var(--slot) * -.5); display: grid; place-items: center; pointer-events: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }   /* Stapel an der Maus (inventar.js) */
 #inv-cursor[hidden] { display: none; }
 #inv-cursor svg { width: calc(var(--slot) * .8); height: calc(var(--slot) * .8); }

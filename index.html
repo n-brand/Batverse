@@ -52,7 +52,7 @@
     .tile:hover svg.scene, .tile.sel svg.scene { transform: scale(1.05); }
     .txt { position: absolute; left: 18px; right: 18px; bottom: 14px; z-index: 1; }
     .txt small { display: block; color: rgba(238, 241, 246, .78); font-size: .85rem; margin-bottom: 4px; max-width: 70%; }
-    .txt b { display: flex; align-items: center; gap: 10px; font: 900 clamp(1.15rem, 2vw, 1.75rem)/1 Nunito, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+    .txt b { display: flex; align-items: center; gap: 10px; font: 900 clamp(1.05rem, 1.9vw, 1.75rem)/1 Nunito, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
     .txt b::before { content: ""; width: 6px; height: 1.05em; background: var(--gold); border-radius: 1px; }
     .badge { position: absolute; top: 12px; left: 12px; z-index: 1; font: 900 .66rem/1 Nunito, sans-serif; letter-spacing: .14em; color: #06070b; background: var(--gold); padding: 5px 8px; border-radius: 2px; }
 
@@ -73,11 +73,13 @@
     .keys a { color: var(--gold); }
 
     @media (max-width: 900px) {
-      body { overflow: auto; } .page { height: auto; min-height: 100%; }
+      body { overflow: hidden auto; } .page { height: auto; min-height: 100%; }   /* seitlich nie rollen (Review 2026-12-24, E3) */
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 170px; margin: 16px 0; }
       .tile { grid-column: span 1; } .tile.big { grid-column: span 2; } .txt small { display: none; } .keys { text-align: left; }
-      .head { flex-wrap: wrap; gap: 0 14px; } .head h1 { font-size: 15vw; } .txt b { font-size: .88rem; letter-spacing: .02em; overflow-wrap: anywhere; } .txt { left: 12px; right: 10px; } .tag { min-width: 0; }
+      .head { flex-wrap: wrap; gap: 0 14px; } .head h1 { font-size: 13.4vw; } .txt b { font-size: .88rem; letter-spacing: .02em; } .txt { left: 12px; right: 10px; } .tag { min-width: 0; }   /* Titel passt auch neben einen Rollbalken; lange Woerter trennen nur an der Silbe (&shy;, E11) */
     }
+    @media (max-width: 420px) { .txt b { font-size: .8rem; letter-spacing: 0; gap: 8px; } }
+    @media (hover: none) and (pointer: coarse) { .keys .nur-pc { display: none; } }   /* Tastenhinweise nur, wo es Tasten gibt */
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
 </head>
@@ -148,7 +150,7 @@
           <rect x="40" y="220" width="120" height="22" rx="6" fill="#b07ad0"/><g fill="#06070b"><rect x="52" y="226" width="16" height="10"/><rect x="76" y="226" width="16" height="10"/><rect x="100" y="226" width="16" height="10"/><rect x="124" y="226" width="16" height="10"/></g>
           <path d="M350 30v140" stroke="#f5c518" stroke-width="2"/><path d="M344 30h12M344 170h12" stroke="#f5c518" stroke-width="2"/><text x="362" y="104" fill="#f5c518" font-size="16" font-weight="900" font-family="Nunito, sans-serif">m</text>
         </svg>
-        <span class="txt"><small>Alle Ebenen im Schnitt, mit Metern</small><b>Seitenansicht</b></span></a>
+        <span class="txt"><small>Alle Ebenen im Schnitt, mit Metern</small><b>Seiten&shy;ansicht</b></span></a>
 
       <a class="tile" href="gotham/umsetzung.html">
         <span class="badge">PLANUNG</span>
@@ -158,7 +160,7 @@
             <g stroke-width="6" stroke-linecap="round" fill="none"><path d="M134 86l10 10 18-20" stroke="#4cd964"/><path d="M134 136l10 10 18-20" stroke="#4cd964"/><path d="M134 186l10 10 18-20" stroke="#4cd964"/><path d="M136 236h22" stroke="#8e96a6"/></g>
             <g stroke="#eef1f6" stroke-width="7" stroke-linecap="round" opacity=".85"><path d="M182 90h80M182 140h70M182 190h84M182 236h56"/></g></g>
         </svg>
-        <span class="txt"><small>Alle Bauschritte für Gotham, mit Stand</small><b>Umsetzungsplan</b></span></a>
+        <span class="txt"><small>Alle Bauschritte für Gotham, mit Stand</small><b>Umsetzungs&shy;plan</b></span></a>
     </nav>
 
     <footer class="foot">
@@ -167,7 +169,7 @@
         <div class="tag"><div class="av"><svg viewBox="0 0 100 46" width="32" height="15" aria-hidden="true"><use href="#bat" fill="#f5c518"/></svg></div>
           <div><b>BRUCE WAYNE</b><small>Spielstand bleibt im Browser gespeichert</small></div></div>
       </div>
-      <div class="keys"><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> wählen · <kbd>Enter</kbd> öffnen · Desktop-App in <code>desktop/</code><br>
+      <div class="keys"><span class="nur-pc"><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> wählen · <kbd>Enter</kbd> öffnen · Desktop-App in <code>desktop/</code><br></span>
         Erstellt von <a href="https://n-brand.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Nicolas Brand</a></div>
     </footer>
   </div>

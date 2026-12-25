@@ -197,7 +197,8 @@ function setWalk(on) {
     const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
     controls.target.copy(camera.position).addScaledVector(dir, 25); camera.lookAt(controls.target);
     // unter dem Gelaende (Hoehle, Garage): Ansicht "Von unten" einschalten, sonst schiebt die Orbit-Ansicht die Kamera nach oben
-    if (!belowView && camera.position.y < terrainH(camera.position.x, camera.position.z) + 3) {
+    // (Review 2026-12-24: erst, wenn die Kamera wirklich im Boden ist; als Geist auf der Wiese schaltete es auch "Von unten" ein)
+    if (!belowView && camera.position.y < terrainH(camera.position.x, camera.position.z) - 0.3) {
       belowView = true; $("btn-below").setAttribute("aria-pressed", "true");
       belowSave.pos.copy(orbitView.pos); belowSave.target.copy(orbitView.target);
       controls.maxPolarAngle = Math.PI;

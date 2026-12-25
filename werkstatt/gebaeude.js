@@ -17,7 +17,8 @@ const WG = { built: [], t: 0 }; GBST.done = true;   // Baustellen-Aufgabe laeuft
 { const og = document.createElement("optgroup"); og.label = "Gebäude (Gotham, aus dem Spiel)";
   for (const id in WG_ZIEL) { const o = document.createElement("option"); o.value = "geb:" + id; o.textContent = WG_NAME[id]; og.appendChild(o); }
   const pick = document.getElementById("pick"), pg = pick.querySelector('optgroup[label="Umbauprojekt"]'); pick.insertBefore(og, pg ? pg.nextSibling : pick.firstChild); }
-function gebZeigen(id) { if (modus !== "orbit") setModus("orbit"); const [x, z] = WG_ZIEL[id], r = WG_MAP[id][2], o = GOTHAM.orte.find(q => q.id === id), h = o ? o.h : 22;
+function gebZeigen(id) { if (modus !== "orbit") setModus("orbit"); const [x, z] = WG_ZIEL[id], r = WG_MAP[id][2], o = GOTHAM.orte.find(q => q.id === id), h = (o && o.h) || 12;   // BS-02 (Casino) hat keine Hoehe in den Daten: die Kamera wurde NaN und das Bild leer (Review 2026-12-24)
+ 
   controls.target.set(x, Math.min(h, 30) * 0.4, z); camera.position.set(x - r * 1.5, Math.min(h, 40) + r * 0.6, z + r * 0.9); controls.update();
   $info.innerHTML = "<table><tr><td>Gebäude</td><td>" + WG_NAME[id] + "</td></tr><tr><td>Grundstück</td><td>" + (o ? o.w + " x " + o.d + " m" : "60 x 50 m") + "</td></tr></table><div class=\"note\">Aus den Spieldateien gebaut (" + WG.built.join(", ") + ", " + WG.ms + " ms). Ohne Kollision, Tore und Strassen.</div>"; }
 // Neon, Batsignal, Uhr

@@ -187,7 +187,9 @@ function ubTreppenPlan() {
   const YT = GOT.STR + GSTR.RAISE, M = UB.BED + UB.H + 0.4, n1 = Math.ceil((YT - M) / 0.185), Lf = n1 * UBT.RUN, n2 = Math.ceil((M - UB.Y) / 0.185), L2 = n2 * UBT.RUN;
   Object.assign(UBT, { YT, M, n1, Lf, n2, L2 });
   const dg = (x, z, rr) => typeof gdeckNear === "function" && !!gdeckNear(x, z, rr), tief = (x, z) => !bautAt(x, M + 1.5, z) && !dkInRoom(x, M + 1.5, z);
-  const frei = (x, z) => !GSTR.onRoad(x, z, 0.3) && !GSTR.walkAt(x, z) && !bautAt(x, GOT.STR + 1, z) && !dg(x, z, 8) && tief(x, z);
+  // nicht unter der Deckplatte neben einer zweistoeckigen Strasse (bis HW + COVER von deren Mitte; Review 2026-12-24: 8 m reichten nicht, zwei Abgaenge der Station Zentrum / Uptown lagen zugedeckt darunter)
+  const platte = (x, z) => { const n = typeof gdeckNear === "function" ? gdeckNear(x, z, 40) : null; return !!n && n.d < n.r.HW + GDECK.COVER + 0.5; };
+  const frei = (x, z) => !GSTR.onRoad(x, z, 0.3) && !GSTR.walkAt(x, z) && !bautAt(x, GOT.STR + 1, z) && !platte(x, z) && !(typeof gcpdPlatz === "function" && gcpdPlatz(x, z)) && tief(x, z);
   for (const r of UB.rings) { r.holes = []; for (const e of r.st) { const sb = e.i * r.ds + 14, stp = sb + L2, C = ubRingAt(r, stp + 6); let best = null, bd = 1e9;
     for (const relax of [0, 1]) { if (best) break; const RB = relax ? 2.8 : 4, RW = relax ? 450 : 260;   // zweiter Lauf: naeher an anderen Gaengen, weiter weg (Bahnsteige ohne freien Platz in der Naehe)
     for (const rd of GSTR.roads) { const Q = rd.pts; for (let i = 0; i < Q.length - 1; i++) { const [ax, az] = Q[i], [bx, bz] = Q[i + 1], Ln = Math.hypot(bx - ax, bz - az); if (!Ln) continue; const vx = (bx - ax) / Ln, vz = (bz - az) / Ln;
@@ -210,7 +212,7 @@ function ubTreppenPlan() {
     const T = { r, e, sb, stp, ia, ib, ...best, C: [C[0], C[1]] }; UBT.list.push(T); e.treppe = T;
     { const [ox, oz] = T.O, [ux, uz] = T.u, A = [ox + ux * (Lf + 1.6), oz + uz * (Lf + 1.6)], B = ubRingAt(r, stp), P3 = ubRingAt(r, sb - 3); UBT.segs.push([ox - ux * 2, oz - uz * 2, A[0], A[1]], [A[0], A[1], C[0], C[1]], [C[0], C[1], B[0], B[1]], [P3[0], P3[1], C[0], C[1]]); }
     const f = gbvFrame({ P0: T.O, e1: T.u, e2: T.n, L1: 1, L2: 1 }), RQ = (s0, s1, t0, t1) => [f.W(s0, t0, 0), f.W(s1, t0, 0), f.W(s1, t1, 0), f.W(s0, t1, 0)].map(q => [q[0], q[2]]);
-    if (typeof GR_HOLES !== "undefined") { GR_HOLES.push(RQ(-2, Lf + 2.4, -2.2, 2.0)); GR_NOSKIRT.push(RQ(-3, Lf + 4, -3, 3)); }
+    if (typeof GR_HOLES !== "undefined") { GR_HOLES.push(RQ(-2, Lf + 2.4, -2.2, 2.0)); GR_SCHNITT.push(RQ(-0.1, Lf + 0.1, -1.4, 1.4)); GR_NOSKIRT.push(RQ(-3, Lf + 4, -3, 3)); }
     if (typeof UG_PORTALS !== "undefined") { const c = f.W(Lf / 2, 0, 0); UG_PORTALS.push([c[0], c[2]]); } } }
 }
 function* ubEntrances() {
@@ -253,7 +255,8 @@ function* ubEntrances() {
     // oben: Pflasterflaeche um die Oeffnung (begehbar), Stufen, Treppenwaende, Abdeckstein und Gelaender, Wand ueber dem Gang, Mast mit U und Name
     for (const [s0, s1, t0, t1] of [[-2, Lf + 2.4, -2.2, -W2], [-2, Lf + 2.4, W2, 2.0], [-2, 0, -W2, W2], [Lf, Lf + 2.4, -W2, W2]]) { Q(top, "pflaster", f.W(s0, t0, YT + 0.01), f.W(s1, t0, YT + 0.01), f.W(s1, t1, YT + 0.01), f.W(s0, t1, YT + 0.01), [0, 1, 0], uvM(s1 - s0, t1 - t0)); flat(f.W((s0 + s1) / 2, (t0 + t1) / 2, 0), ux, uz, (s1 - s0) / 2, (t1 - t0) / 2, YT); }
     // Rasenflicken mit dem Gelaende-Material um die Pflasterflaeche: das Raster schneidet ganze Dreiecke (bis ca. 4 m ueber den Ausschnitt hinaus) heraus
-    if (typeof grColor === "function") { const cc = new THREE.Color(), yr = GOT.STR + 0.01; for (const [s0, s1, t0, t1] of [[-6.5, Lf + 6.5, -2.2, -W2], [-6.5, Lf + 6.5, W2, 6.5], [-6.5, 0, -W2, W2], [Lf, Lf + 6.5, -W2, W2]]) { const P4 = [f.W(s0, t0, yr), f.W(s1, t0, yr), f.W(s1, t1, yr), f.W(s0, t1, yr)];
+    if (typeof grColor === "function") { const cc = new THREE.Color(), yr = GOT.STR + 0.03;   // ueber den Deckplatten (0,011 / 0,022)
+       for (const [s0, s1, t0, t1] of [[-7.2, Lf + 7.2, -2.2, -W2], [-7.2, Lf + 7.2, W2, 7.2], [-7.2, 0, -W2, W2], [Lf, Lf + 7.2, -W2, W2]]) { const P4 = [f.W(s0, t0, yr), f.W(s1, t0, yr), f.W(s1, t1, yr), f.W(s0, t1, yr)];
       grColor((P4[0][0] + P4[2][0]) / 2, GOT.STR, (P4[0][2] + P4[2][2]) / 2, 1, cc); Q(top, "rasen", ...P4, [0, 1, 0], P4.map(q => [q[0] / 10, -q[2] / 10])); const o = gbvBucket(top, "rasen"); while (o.c.length < o.p.length) o.c.push(cc.r, cc.g, cc.b); } }
     // Stufen aus Trittflaeche und Setzstufe (vorher Kaesten: die Seiten lagen genau in der Kachelwand und flackerten; Review 2026-12-24)
     const tritt = (o, g, s0, s1, y0, y1, sf, vs) => { Q(o, "stufe", g.W(s0, -W2, y1), g.W(s1, -W2, y1), g.W(s1, W2, y1), g.W(s0, W2, y1), [0, 1, 0], uvM(s1 - s0, 2 * W2)); Q(o, "stufe", g.W(sf, -W2, y0), g.W(sf, W2, y0), g.W(sf, W2, y1), g.W(sf, -W2, y1), g.dirW(vs, 0), uvM(2 * W2, y1 - y0)); };

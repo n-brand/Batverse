@@ -141,9 +141,15 @@ function* gstrGen() {                                                       // A
   // Brueckenspuren ab ihrem Anfang s0 (gotham-bruecken.js): kein Gehsteig darauf, Punkte an ihren Rand (Review 2026-12-24: an Westkanal- und Westbruecke lag er quer darueber)
   const brAt = (x, z) => { for (const b of GBR.list) { const dx = x - b.a[0], dz = z - b.a[1], s = dx * b.ux + dz * b.uz - b.s0, d = dx * b.nx + dz * b.nz; if (s > 0 && s < b.L - b.s0 && Math.abs(d) < b.w / 2) return [b, d]; } return null; };
   const brFix = f => (x, z) => { const p = f(x, z), q = brAt(p[0], p[1]); if (!q) return p; const [b, d] = q, v = (d < 0 ? -b.w : b.w) / 2 - d; return [p[0] + b.nx * v, p[1] + b.nz * v]; };
-  for (let ri = 0; ri < GSTR.roads.length; ri++) { const r = GSTR.roads[ri]; if (ri && (ri < 20 || ri % 3 === 2)) yield;   // Hauptstrassen (lang) einzeln
-    band(r.w >= 12.5 ? A4 : r.w >= 8 ? A2 : A0, r.pts, r.w / 2, -r.w / 2, Y + 0.05, 12, r.w < 8 ? 4 : 0, r.zweistock ? (x, z) => gdeckOpen(x, z) || gdeckPortalZone(x, z) : null);   // G2e: ueber den Rampen keine Fahrbahn
-    if (r.zweistock) band(PZG, r.pts, r.w / 2, -r.w / 2, Y + 0.05, 12, 0, (x, z) => !gdeckPortalZone(x, z, 4.5) || gdeckOpen(x, z));   // Portalzone (Variante B): ohne gestrichelte Spurlinien, die setzt gotham-unterstrasse.js
+  // Wo sich zwei Fahrbahnen neben der Kreuzungsflaeche ueberdecken (spitze Einmuendungen, parallele Enden), lagen beide Markierungen in einer Ebene und flimmerten (91 Stellen, zusammen 1000 m2). Jede Strasse
+  // bekommt darum die oberste Lage (je 1 cm tiefer), die keine der frueheren dort hat; die Kreuzungsflaechen liegen ueber allen (Review 2026-12-24)
+  GSTR.roads.forEach((r, ri) => { const st = new Set(), P = r.pts; for (let i = 0; i < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
+      for (const q of [-0.48, -0.25, 0, 0.25, 0.48]) { const x = P[i][0] + nx * r.w * q, z = P[i][1] + nz * r.w * q, ci = Math.floor(x / C), ck = Math.floor(z / C); if (inPatch(x, z)) continue;
+        for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const [rk, j] of grid.get(key(ci + u, ck + v)) || []) { if (rk >= ri || st.has(GSTR.roads[rk].lage)) continue; const o = GSTR.roads[rk]; if (segD(x, z, o.pts[j - 1], o.pts[j]) < o.w / 2) st.add(o.lage); } } }
+    r.lage = 0; while (st.has(r.lage)) r.lage++; });
+  for (let ri = 0; ri < GSTR.roads.length; ri++) { const r = GSTR.roads[ri], yF = Y + 0.05 - 0.01 * r.lage; if (ri && (ri < 20 || ri % 3 === 2)) yield;   // Hauptstrassen (lang) einzeln
+    band(r.w >= 12.5 ? A4 : r.w >= 8 ? A2 : A0, r.pts, r.w / 2, -r.w / 2, yF, 12, r.w < 8 ? 4 : 0, r.zweistock ? (x, z) => gdeckOpen(x, z) || gdeckPortalZone(x, z) : null);   // G2e: ueber den Rampen keine Fahrbahn
+    if (r.zweistock) band(PZG, r.pts, r.w / 2, -r.w / 2, yF - 0.01, 12, 0, (x, z) => !gdeckPortalZone(x, z, 4.5) || gdeckOpen(x, z));   // Portalzone (Variante B): ohne gestrichelte Spurlinien, die setzt gotham-unterstrasse.js; 1 cm tiefer, ihr Rand liegt unter der Fahrbahn
     // Gehsteig 15 cm hoch (GSTR.RAISE), Bordstein = Kante plus 0,3 m Deckstein; die Kreuzungsflaeche bekommt einen runden Bordstein
     // Ecken genau: Punkte, die auf einer anderen Fahrbahn oder Kreuzungsflaeche liegen, werden auf deren Rand geschoben (die Vierecke dort werden
     // flach), so enden Gehsteig und Bordstein genau an der Kante und die Gehsteige beider Strassen fuellen die Ecke
@@ -157,7 +163,7 @@ function* gstrGen() {                                                       // A
     for (let i = 0; i < lv.length; i++) { if (!nb[i].size) continue; const st = new Set(); let e = i, l = 0; for (let q = i; q < lv.length && q <= e + 4; q++) if (nb[q].size) { e = q; for (const v of nb[q]) st.add(v); }
       while (st.has(l)) l++; lv.fill(l, Math.max(0, i - 2), e + 3); tief = Math.max(tief, l + 1); i = e; }
     let m = 0; const dP = (q, p) => Math.hypot(r.pts[q][0] - p[0], r.pts[q][1] - p[1]), yW = r.fine.map(p => { while (m < lv.length - 1 && dP(m + 1, p) <= dP(m, p)) m++; return Y + RS - 0.01 * lv[m]; });
-    for (const sg of [1, -1]) { band(W, r.fine, sg * (r.w / 2 + 0.3), sg * (r.w / 2 + r.walk), yW, 2, 2, inO, fix); band(K, r.fine, sg * r.w / 2, sg * (r.w / 2 + 0.3), KY, 2, 1, inO, fix); vband(KF, r.fine, sg * r.w / 2, Y + 0.04, KY, inO, fix); }
+    for (const sg of [1, -1]) { band(W, r.fine, sg * (r.w / 2 + 0.3), sg * (r.w / 2 + r.walk), yW, 2, 2, inO, fix); band(K, r.fine, sg * r.w / 2, sg * (r.w / 2 + 0.3), KY, 2, 1, inO, fix); vband(KF, r.fine, sg * r.w / 2, Y, KY, inO, fix); }
   }
   // G2d: Festlandstrassen (GLAND aus gotham-gelaende.js): Fahrbahn mit Markierung auf dem Hoehenverlauf, 2 m Bankett aus Kies, Kreuzungen zwischen ihnen als Asphaltflaechen auf ihrer Hoehe
 
@@ -192,7 +198,7 @@ function* gstrGen() {                                                       // A
       const ok = !onOther(x, z, -1, 0.3) && !!onOtherW(x, z, -1, 0) && !inOtherPatch(x, z, p) && !brAt(x, z);
       if (ok && prev) { const k = K.P.length / 3; for (const [px, pz, pc, ps] of [prev, [x, z, c, s]]) { K.P.push(px, KY, pz, px + pc * 0.3, KY, pz + ps * 0.3); K.U.push(0, 0, 0, 1); }
         K.I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
-        const q = KF.P.length / 3; for (const [px, pz] of [prev, [x, z]]) { KF.P.push(px, Y + 0.04, pz, px, KY, pz); KF.U.push(0, 0, 0, 0.1); } KF.I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+        const q = KF.P.length / 3; for (const [px, pz] of [prev, [x, z]]) { KF.P.push(px, Y, pz, px, KY, pz); KF.U.push(0, 0, 0, 0.1); } KF.I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
       prev = ok ? [x, z, c, s] : null; } }
   // Ecken der Kreuzungen: Gehsteig-Ring 4,5 m breit um jede Kreuzungsflaeche (auf Fahrbahnen weggelassen bzw. an deren Rand geschoben), fuellt die
   // Ecken zwischen den Gehsteigen beider Strassen (Nicolas 2026-11-12: Wiesenloecher an den Ecken)

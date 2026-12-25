@@ -95,15 +95,23 @@ const wtPartU = (a0, a1, b0, b1, y0, y1, opt) => wtPartR((a0 + a1) / 2, (b0 + b1
       box("conc", aI - 0.15, aI + 0.15, b0, b1, y0, y1); wallQ("stripe", aI - 0.17, b0, aI - 0.17, b1, y0 + (k ? 0.3 : 0), y0 + (k ? 0.8 : 0.5), 1); } }
   // Kerngang (TG-Suedwand bis Kern) in beiden Ebenen, Tuer zum Wayne-Aufzug geschlossen (Task 7)
   for (const [y0, y1] of [[L1, C1], [L2, C2]]) { flat("floor", KG.a0, KG.a1, T.b1, K.b0, y0); quad("conc", [[KG.a0, y1, T.b1], [KG.a1, y1, T.b1], [KG.a1, y1, K.b0], [KG.a0, y1, K.b0]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
-    wallQ("conc", KG.a0, T.b1, KG.a0, K.b0, y0, y1); wallQ("conc", KG.a1, T.b1, KG.a1, K.b0, y0, y1); wallQ("conc", KG.a0, K.b0, KG.a1, K.b0, y0, y1);
+    wallQ("conc", KG.a0, T.b1, KG.a0, K.b0, y0, y1); wallQ("conc", KG.a1, T.b1, KG.a1, K.b0, y0, y1);
+    const D = WTO.kernTuer, tw = D.w / 2; wallQ("conc", KG.a0, K.b0, -tw, K.b0, y0, y1); wallQ("conc", tw, K.b0, KG.a1, K.b0, y0, y1); wallQ("conc", -tw, K.b0, tw, K.b0, y0 + D.h, y1);   // Stirnwand mit Tueroeffnung (Review 2026-12-24: hinter den offenen Tueren stand die Betonwand)
     quad("lamp", [[-0.6, y1 - 0.06, -30], [0.6, y1 - 0.06, -30], [0.6, y1 - 0.06, -28], [-0.6, y1 - 0.06, -28]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
   // Zufahrt: ebener Tunnel auf TG1-Hoehe von der Nordwand bis an die untere Ringstrasse; Gehweg 1,5 m (Westseite, 15 cm), Schranke, Parkhaus-Schild
-  { const e0 = Z.end[0], e1 = Z.end[1], eM = Math.min(e0, e1);
-    const eX = Math.max(e0, e1); for (let b = T.b0; b > eX + 0.01; b -= 10) { const bb = Math.max(eX, b - 10); flat("floor", Z.a0 + 1.5, Z.a1, bb, b, L1); flat("conc", Z.a0, Z.a0 + 1.5, bb, b, L1 + 0.15); quad("conc", [[Z.a0, C1, bb], [Z.a1, C1, bb], [Z.a1, C1, b], [Z.a0, C1, b]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+  // Der Gehsteig der Ringstrasse laeuft 15 cm hoch vor der Einfahrt durch: die Fahrbahn steigt auf den letzten 3 m (bR) buendig darauf (Review 2026-12-24: vorher lag der Boden dort 15 cm
+  // unter dem sichtbaren Gehsteig, der Keil nur 4 mm neben der Bodenplatte des Rings)
+  { const e0 = Z.end[0], e1 = Z.end[1], eM = Math.min(e0, e1), aw = Z.a0 + 1.5, ew = Z.end.at(aw);
+    const eX = Math.max(e0, e1), bR = eX + 3; for (let b = T.b0; b > eX + 0.01; b -= 10) { const bb = Math.max(eX, b - 10), bf = Math.max(bb, bR); if (b > bf + 0.01) flat("floor", aw, Z.a1, bf, b, L1); flat("conc", Z.a0, Z.a0 + 1.5, bb, b, L1 + 0.15); quad("conc", [[Z.a0, C1, bb], [Z.a1, C1, bb], [Z.a1, C1, b], [Z.a0, C1, b]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
       quad("lamp", [[(Z.a0 + Z.a1) / 2 - 0.3, C1 - 0.06, b - 6], [(Z.a0 + Z.a1) / 2 + 0.3, C1 - 0.06, b - 6], [(Z.a0 + Z.a1) / 2 + 0.3, C1 - 0.06, b - 3], [(Z.a0 + Z.a1) / 2 - 0.3, C1 - 0.06, b - 3]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
-    if (eM < eX) { flat("floor", Z.a0 + 1.5, Z.a1, eM - 0.3, eX, L1 - 0.01); quad("conc", [[Z.a0, C1 + 0.01, eM - 0.3], [Z.a1, C1 + 0.01, eM - 0.3], [Z.a1, C1 + 0.01, eX], [Z.a0, C1 + 0.01, eX]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }   // Keil bis an die schraege Ringwand, knapp unter/ueber den Flaechen der Ringstrasse
-    wallQ("conc", Z.a0, T.b0, Z.a0, e0, L1, C1); wallQ("conc", Z.a1, T.b0, Z.a1, e1, L1, C1); wallQ("conc", Z.a0 + 1.5, T.b0, Z.a0 + 1.5, eM, L1, L1 + 0.15); wallQ("conc", Z.a0, T.b0, Z.a0 + 1.5, T.b0, L1, L1 + 0.15);   // Stirnseite des Gehwegs an der Garage (man sah darunter durch)
-    for (let b = T.b0 - 5; b > eM + 3; b -= 6) flat("line", (Z.a0 + 1.5 + Z.a1) / 2 - 0.08, (Z.a0 + 1.5 + Z.a1) / 2 + 0.08, b - 3, b, L1 + 0.02);   // Mittellinie gestrichelt
+    for (const [p, q] of [[aw, (aw + Z.a1) / 2], [(aw + Z.a1) / 2, Z.a1]]) { const ep = Z.end.at(p), eq = Z.end.at(q); quad("floor", [[p, L1, bR], [q, L1, bR], [q, L1 + 0.15, eq], [p, L1 + 0.15, ep]], [[p / 4, bR / 4], [q / 4, bR / 4], [q / 4, eq / 4], [p / 4, ep / 4]]); }
+    // Keil am Bordstein des Rings (2 m vor der Wand), 0,8 m in die Fahrbahn: Autos fahren weich auf den Gehsteig
+    for (const [p, q] of [[aw, (aw + Z.a1) / 2], [(aw + Z.a1) / 2, Z.a1]]) quad("floor", [[p, L1 + 0.045, Z.end.at(p, 2.8)], [q, L1 + 0.045, Z.end.at(q, 2.8)], [q, L1 + 0.16, Z.end.at(q, 2)], [p, L1 + 0.16, Z.end.at(p, 2)]], [[p / 4, 0], [q / 4, 0], [q / 4, 0.2], [p / 4, 0.2]]);
+    for (const p of [aw, Z.a1]) { const u = Z.end.at(p, 2.8), v = Z.end.at(p, 2); quad("floor", [[p, L1, u], [p, L1, v], [p, L1 + 0.16, v], [p, L1 + 0.045, u]], [[0, 0], [0.2, 0], [0.2, 0.04], [0, 0.01]]); }
+    quad("conc", [[Z.a0, L1 + 0.15, eX], [aw, L1 + 0.15, eX], [aw, L1 + 0.15, ew], [Z.a0, L1 + 0.15, e0]], [[Z.a0 / 4, eX / 4], [aw / 4, eX / 4], [aw / 4, ew / 4], [Z.a0 / 4, e0 / 4]]);
+    if (eM < eX) { quad("conc", [[Z.a0, C1 + 0.01, eM - 0.3], [Z.a1, C1 + 0.01, eM - 0.3], [Z.a1, C1 + 0.01, eX], [Z.a0, C1 + 0.01, eX]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }   // Decken-Keil bis an die schraege Ringwand, 1 cm ueber der Decke der Ringstrasse
+    wallQ("conc", Z.a0, T.b0, Z.a0, e0, L1, C1); wallQ("conc", Z.a1, T.b0, Z.a1, e1, L1, C1); wallQ("conc", aw, T.b0, aw, ew, L1, L1 + 0.15); wallQ("conc", Z.a0, T.b0, Z.a0 + 1.5, T.b0, L1, L1 + 0.15);   // Stirnseite des Gehwegs an der Garage (man sah darunter durch)
+    for (let b = T.b0 - 5; b > bR + 3; b -= 6) flat("line", (Z.a0 + 1.5 + Z.a1) / 2 - 0.08, (Z.a0 + 1.5 + Z.a1) / 2 + 0.08, b - 3, b, L1 + 0.02);   // Mittellinie gestrichelt
     // Schild ueber der Einfahrt (von der Ringstrasse lesbar) und Pfosten der Schranke
     const sb = Math.max(e0, e1) + 1.2; quad("sign", [[Z.a1 - 0.5, -2.6, sb], [Z.a0 + 0.5, -2.6, sb], [Z.a0 + 0.5, -1.2, sb], [Z.a1 - 0.5, -1.2, sb]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
     quad("exit", [[Z.a0 + 0.5, -2.6, sb + 0.04], [Z.a1 - 0.5, -2.6, sb + 0.04], [Z.a1 - 0.5, -1.2, sb + 0.04], [Z.a0 + 0.5, -1.2, sb + 0.04]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
@@ -141,8 +149,13 @@ const wtPartU = (a0, a1, b0, b1, y0, y1, opt) => wtPartR((a0 + a1) / 2, (b0 + b1
     const [c, d] = P(rI - 0.2, th); wtPartR(c, d, da, db, (rI - 0.2) * Math.PI / 72, 0.15, L2, C1, { floor: 0 }); }
   { const { aI, L } = WTU.bru; wtPartU(aI - 0.15, aI + 0.15, H.cb, H.cb + L, L1 - 0.3, L1 + 1.1, { floor: 0 }); wtPartU(aI - 0.15, aI + 0.15, H.cb - L, H.cb, L2, L2 + 3, { floor: 0 }); }
   // Zufahrt: Boden, Gehweg, Waende, Decke
-  { const e0 = Z.end[0], e1 = Z.end[1], eM = Math.min(e0, e1);
-    for (let b = T.b0 + 0.5; b > eM - 1.5; b -= 10) { const bb = Math.max(eM - 2, b - 10); wtPartU(Z.a0 + 1.5, Z.a1, bb, b, L1 - 0.5, L1, { chain: 1, m: 0.05 }); wtPartU(Z.a0, Z.a0 + 1.5, bb, b, L1 - 0.5, L1 + 0.15, { chain: 1, m: 0.05 }); }
+  // Gehweg genau wie sichtbar (Review 2026-12-24: er ragte 0,5 m in die Garage und 2,5 m in die Ringstrasse, dort eine unsichtbare 15-cm-Kante), Rampe geneigt; davor traegt der Ring selbst
+  { const e0 = Z.end[0], e1 = Z.end[1], eX = Math.max(e0, e1), bR = eX + 3, aw = Z.a0 + 1.5, o = { chain: 1, m: 0.05 };
+    for (let b = T.b0 + 0.5; b > bR + 0.01; b -= 10) wtPartU(Z.a0, Z.a1, Math.max(bR, b - 10), b, L1 - 0.5, L1, o);
+    const eG = Math.min(e0, Z.end.at(aw)); for (let b = T.b0; b > eG + 0.01; b -= 10) wtPartU(Z.a0, aw, Math.max(eG, b - 10), b, L1 - 0.5, L1 + 0.15, o);
+    for (let i = 0, w = (Z.a1 - aw) / 3; i < 3; i++) { const am = aw + (i + 0.5) * w, em = Z.end.at(am), l = bR - em, u = Z.end.at(am, 2.8), v = Z.end.at(am, 2);
+      wtPartR(am, (bR + em) / 2, 0, -1, l / 2, w / 2, L1 - 0.3, L1 + 0.15, { chain: 1, m: 0.05, g: 0.15 / l }).top = WTO.Y + L1 + 0.075;
+      wtPartR(am, (u + v) / 2, 0, 1, (v - u) / 2, w / 2, L1 - 0.3, L1 + 0.15, { chain: 1, m: 0.02, g: 0.15 / (v - u) }).top = WTO.Y + L1 + 0.075; }   // Keil am Bordstein
     wtPartU(Z.a0 - 0.15, Z.a0 + 0.15, e0, T.b0, L1, C1); wtPartU(Z.a1 - 0.15, Z.a1 + 0.15, e1, T.b0, L1, C1); }
   GR_NOSKIRT.push(WTO.poly(T.a0 - 4, T.a1 + 4, T.b0 - 4, T.b1 + 4), WTO.poly(Z.a0 - 4, Z.a1 + 4, Math.min(...Z.end) - 4, T.b0), WTO.poly(-40, 40, -40, 40));   // Tiefgaragen, Zufahrt, unter dem Turm
   GR_HOLES.push(WTO.poly(Z.a0 - 3, Z.a1 + 3, Math.min(...Z.end) - 1, Math.max(...Z.end) + 8));   // 3 m breiter: 4-m-Dreiecke daneben ragten sonst in den Tunnel   // Gelaende am Tunnelmund (gotham-raster.js)
@@ -156,7 +169,9 @@ const wtPartU = (a0, a1, b0, b1, y0, y1, opt) => wtPartR((a0 + a1) / 2, (b0 + b1
 // Vorbild karten/planung/wayne-geheimstock-vorbild.png; Tumbler, Prototypen, Gadgets erst am Schluss) ----------
 {
   const Hl = WTO.halle, Gg = WTO.gang, K = WTO.kern, D = WTO.kernTuer, aE = Math.max(...Gg.end), aE0 = Math.min(...Gg.end);
-  const gy = a => Hl.y0 + (WTO.lv.tg1 - Hl.y0) * Math.max(0, Math.min(1, (a - Hl.a1) / (aE0 - Hl.a1)));   // Gangboden: -11 an der Halle (2 Tiefgaragen hoch), -5,5 an der Ringwand
+  // Gangboden gy: -11 an der Halle (2 Tiefgaragen hoch), an der Ringwand -5,35, buendig mit dem Gehsteig der Ringstrasse, der vor der Wandplatte durchlaeuft (Review 2026-12-24: der Boden
+  // lag dort 15 cm darunter); Decke gd 4,5 m ueber dem alten Boden, endet an der Decke der Ringstrasse
+  const gk = a => Math.max(0, Math.min(1, (a - Hl.a1) / (aE0 - Hl.a1))), gy = a => Hl.y0 + (WTO.lv.tg1 + 0.15 - Hl.y0) * gk(a), gd = a => Hl.y0 + 4.5 + (WTO.lv.tg1 - Hl.y0) * gk(a);
   const M2 = o => new THREE.MeshStandardMaterial(Object.assign({ side: THREE.DoubleSide }, o));
   const wallT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = "#8e9094"; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = 128 + Math.random() * 30; c.fillStyle = `rgba(${v},${v + 1},${v + 4},0.5)`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
     c.fillStyle = "rgba(0,0,0,0.15)"; c.fillRect(0, 0, w, 1); c.fillRect(0, 0, 1, h); }); wallT.wrapS = wallT.wrapT = THREE.RepeatWrapping;
@@ -194,14 +209,15 @@ const wtPartU = (a0, a1, b0, b1, y0, y1, opt) => wtPartR((a0 + a1) / 2, (b0 + b1
     quad("logo", [[-5, Hl.y0 + 4.5, Hl.b1 - 0.06], [5, Hl.y0 + 4.5, Hl.b1 - 0.06], [5, Hl.y0 + 9.5, Hl.b1 - 0.06], [-5, Hl.y0 + 9.5, Hl.b1 - 0.06]], [[1, 0], [0, 0], [0, 1], [1, 1]]); }
   const pg2 = pillars.map(([a, b]) => new THREE.CylinderGeometry(0.7, 0.75, 1.6, 20).translate(a, Hl.y0 + 0.8, b)), pg3 = pillars.map(([a, b]) => new THREE.CylinderGeometry(0.58, 0.58, 0.12, 20).translate(a, Hl.y0 + 3.56, b));
   // Gang: Boden (steigt), Decke, Waende, Lampen; endet an der Ringwand
-  for (let a = Hl.a1; a < aE0 - 0.01; a += 4) { const a1 = Math.min(aE0, a + 4), y0 = gy(a), y1 = gy(a1);   // bis an die Ringwand (darueber hinaus flimmerten Boden und Decke mit denen der Ringstrasse)
+  for (let a = Hl.a1; a < aE0 - 0.01; a += 4) { const a1 = Math.min(aE0, a + 4), y0 = gy(a), y1 = gy(a1), d0 = gd(a), d1 = gd(a1);   // bis an die Ringwand (darueber hinaus flimmerten Boden und Decke mit denen der Ringstrasse)
     quad("road", [[a, y0, Gg.b1], [a1, y1, Gg.b1], [a1, y1, Gg.b0], [a, y0, Gg.b0]], [[a / 4, Gg.b1 / 4], [a1 / 4, Gg.b1 / 4], [a1 / 4, Gg.b0 / 4], [a / 4, Gg.b0 / 4]]);
-    quad("conc", [[a, y0 + 4.5, Gg.b0], [a1, y1 + 4.5, Gg.b0], [a1, y1 + 4.5, Gg.b1], [a, y0 + 4.5, Gg.b1]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
-    for (const b of [Gg.b0, Gg.b1]) quad("conc", [[a, y0, b], [a1, y1, b], [a1, y1 + 4.5, b], [a, y0 + 4.5, b]], [[a / 3, y0 / 3], [a1 / 3, y1 / 3], [a1 / 3, (y1 + 4.5) / 3], [a / 3, (y0 + 4.5) / 3]]);
-    if (Math.round(a) % 12 === 2) quad("lamp", [[a, y0 + 4.44, 19.7], [a + 3, y1 + 4.44, 19.7], [a + 3, y1 + 4.44, 20.3], [a, y0 + 4.44, 20.3]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
-  for (const [b, e] of [[Gg.b0, Gg.end[0]], [Gg.b1, Gg.end[1]]]) if (e > aE0) { const y = gy(aE0); quad("conc", [[aE0, y, b], [e, y, b], [e, y + 4.5, b], [aE0, y + 4.5, b]], [[aE0 / 3, y / 3], [e / 3, y / 3], [e / 3, (y + 4.5) / 3], [aE0 / 3, (y + 4.5) / 3]]); }   // Seitenwand bis an die eigene Ringwand (Review: Keil offen)
-  if (aE > aE0) { const y = gy(aE0); quad("road", [[aE0, y - 0.01, Gg.b1], [aE + 0.3, y - 0.01, Gg.b1], [aE + 0.3, y - 0.01, Gg.b0], [aE0, y - 0.01, Gg.b0]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
-    quad("conc", [[aE0, y + 4.51, Gg.b0], [aE + 0.3, y + 4.51, Gg.b0], [aE + 0.3, y + 4.51, Gg.b1], [aE0, y + 4.51, Gg.b1]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }   // Keil bis an die schraege Ringwand
+    quad("conc", [[a, d0, Gg.b0], [a1, d1, Gg.b0], [a1, d1, Gg.b1], [a, d0, Gg.b1]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    for (const b of [Gg.b0, Gg.b1]) quad("conc", [[a, y0, b], [a1, y1, b], [a1, d1, b], [a, d0, b]], [[a / 3, y0 / 3], [a1 / 3, y1 / 3], [a1 / 3, d1 / 3], [a / 3, d0 / 3]]);
+    if (Math.round(a) % 12 === 2) quad("lamp", [[a, d0 - 0.06, 19.7], [a + 3, d1 - 0.06, 19.7], [a + 3, d1 - 0.06, 20.3], [a, d0 - 0.06, 20.3]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
+  for (const [b, e] of [[Gg.b0, Gg.end[0]], [Gg.b1, Gg.end[1]]]) if (e > aE0) { const y = gy(aE0), d = gd(aE0); quad("conc", [[aE0, y, b], [e, y, b], [e, d, b], [aE0, d, b]], [[aE0 / 3, y / 3], [e / 3, y / 3], [e / 3, d / 3], [aE0 / 3, d / 3]]); }   // Seitenwand bis an die eigene Ringwand (Review: Keil offen)
+  const gS = [0, 1, 2, 3, 4, 5].map(i => { const w = (Gg.b1 - Gg.b0) / 6, b = Gg.b0 + i * w; return [b, b + w, Gg.end.at(b), Gg.end.at(b + w)]; });   // Streifen bis genau an die geknickte Ringwand
+  if (aE > aE0) { const y = gy(aE0), d = gd(aE0) + 0.01; for (const [p, q, ep, eq] of gS) quad("road", [[aE0, y, q], [eq, y, q], [ep, y, p], [aE0, y, p]], [[aE0 / 4, q / 4], [eq / 4, q / 4], [ep / 4, p / 4], [aE0 / 4, p / 4]]);
+    quad("conc", [[aE0, d, Gg.b0], [aE + 0.3, d, Gg.b0], [aE + 0.3, d, Gg.b1], [aE0, d, Gg.b1]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }   // Keil bis an die schraege Ringwand
   const grp = new THREE.Group(); grp.name = "Wayne Tower geheim"; grp.position.set(WTO.cx, WTO.Y, WTO.cz); grp.rotation.y = WTO.rot;
   for (const [k, g] of Object.entries(G)) { if (!g.I.length) continue; const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(g.P, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(g.U, 2)); geo.setIndex(g.I); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, mats[k]); m.name = "Wayne Tower geheim " + k; m.userData.keep = true; m.userData.noLift = true; grp.add(m); }
@@ -228,10 +244,13 @@ const wtPartU = (a0, a1, b0, b1, y0, y1, opt) => wtPartR((a0 + a1) / 2, (b0 + b1
   wtPartU(Hl.a1 - 0.15, Hl.a1 + 0.15, Hl.b0, Gg.b0, Hl.y0, Hl.y1); wtPartU(Hl.a1 - 0.15, Hl.a1 + 0.15, Gg.b1, Hl.b1, Hl.y0, Hl.y1);
   WTU.kernTuer.geheim = wtPartU(-D.w / 2, D.w / 2, Hl.b0 - 0.15, Hl.b0 + 0.05, Hl.y0, Hl.y0 + D.h);
   for (const [a, b] of pillars) wtPartU(a - 0.55, a + 0.55, b - 0.55, b + 0.55, Hl.y0, Hl.y1);
-  for (let a = Hl.a1 - 0.5; a < aE + 1; a += 5) { const a1 = Math.min(aE + 1.5, a + 5); wtPartU(a, a1, Gg.b0, Gg.b1, gy((a + a1) / 2) - 0.5, gy((a + a1) / 2), { chain: 1, m: 0.05 }); }
-  for (const [b, e] of [[Gg.b0, Gg.end[0]], [Gg.b1, Gg.end[1]]]) for (let a = Hl.a1; a < e; a += 20) { const a1 = Math.min(e, a + 20); if (a1 > a) wtPartU(a, a1, b - 0.15, b + 0.15, gy(a), gy(a1) + 4.5); }
+  // Gangboden mit geneigter Oberseite (dkAdd g) wie sichtbar (Review 2026-12-24: 5-m-Stuecke mit 11-cm-Stufen), am Ende eben bis an die Ringwand; davor traegt der Gehsteig des Rings
+  { const g = (gy(aE0) - Hl.y0) / (aE0 - Hl.a1), bm = (Gg.b0 + Gg.b1) / 2, hw = (Gg.b1 - Gg.b0) / 2;
+    for (let a = Hl.a1; a < aE0 - 0.01; a += 5) { const a1 = Math.min(aE0, a + 5), am = (a + a1) / 2, y = gy(am), e = g * ((a1 - a) / 2 + 0.05); wtPartR(am, bm, 1, 0, (a1 - a) / 2, hw, y - 0.5 - e, y + e, { chain: 1, m: 0.05, g }).top = WTO.Y + y; }
+    for (const [p, q, ep, eq] of gS) wtPartU(aE0, Math.max(ep, eq), p, q, gy(aE0) - 0.5, gy(aE0), { chain: 1, m: 0.05 }); }
+  for (const [b, e] of [[Gg.b0, Gg.end[0]], [Gg.b1, Gg.end[1]]]) for (let a = Hl.a1; a < e; a += 20) { const a1 = Math.min(e, a + 20); if (a1 > a) wtPartU(a, a1, b - 0.15, b + 0.15, gy(a), gd(a1)); }
   dkRoom({ poly: WTO.poly(Hl.a0, Hl.a1, Hl.b0, Hl.b1), y0: WTO.Y + Hl.y0 - 0.2, y1: WTO.Y + Hl.y1 });
-  for (let a = Hl.a1 - 1; a < aE + 3; a += 20) { const a1 = Math.min(aE + 3, a + 20); dkRoom({ poly: WTO.poly(a, a1, Gg.b0, Gg.b1), y0: WTO.Y + gy(a) - 0.2, y1: WTO.Y + gy(a) + 4.4 }); }   // Scheiben unter der steigenden Decke (Review: Kamera kam bis 2,6 m ueber die Decke)
+  for (let a = Hl.a1 - 1; a < aE + 3; a += 20) { const a1 = Math.min(aE + 3, a + 20); dkRoom({ poly: WTO.poly(a, a1, Gg.b0, Gg.b1), y0: WTO.Y + gy(a) - 0.2, y1: WTO.Y + gd(a) - 0.1 }); }   // Scheiben unter der steigenden Decke (Review: Kamera kam bis 2,6 m ueber die Decke)
   GR_NOSKIRT.push(WTO.poly(Hl.a1, aE + 4, Gg.b0 - 4, Gg.b1 + 4)); GR_HOLES.push(WTO.poly(aE0 - 8, aE + 1, Gg.b0 - 3, Gg.b1 + 3));
   bautAdd({ id: "GO-WAYNE-GEHEIM", name: "Geheimer Wayne-Stock", art: "Geheim", poly: WTO.poly(Hl.a0, Hl.a1, Hl.b0, Hl.b1), y0: WTO.Y + Hl.y0 - 0.3, y1: WTO.Y + Hl.y1 });
   bautAdd({ id: "GO-WAYNE-GANG", name: "Geheimgang Wayne Tower", art: "Geheim", poly: WTO.poly(Hl.a1, aE, Gg.b0, Gg.b1), y0: WTO.Y + Hl.y0 - 0.3, y1: WTO.Y + WTO.lv.tg1 + 4.5 });

@@ -20,4 +20,4 @@ function geistKey(e) {
   return false;
 }
 renderer.domElement.addEventListener("mousedown", e => { if (modus !== "geist" || e.button !== 0) return; if (document.pointerLockElement) document.exitPointerLock(); else renderer.domElement.requestPointerLock?.(); });
-addEventListener("mousemove", e => { if (modus !== "geist" || document.pointerLockElement !== renderer.domElement) return; const k = 0.0025; GEIST.yaw -= e.movementX * k; GEIST.pitch = Math.max(-1.55, Math.min(1.55, GEIST.pitch - e.movementY * k)); });
+addEventListener("mousemove", e => { if (modus !== "geist" || document.pointerLockElement !== renderer.domElement) return; const k = 0.0025 * 0.5; GEIST.yaw -= e.movementX * k; GEIST.pitch = Math.max(-1.55, Math.min(1.55, GEIST.pitch - e.movementY * k)); });

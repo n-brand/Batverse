@@ -5,7 +5,7 @@
 // Walddichte 0..1 (North Forest, West Forest, sonst verstreute Gruppen)
 function forestD(x, z) {
   { const n = glandNear(x, z, 20); if (n && n.d < n.r.w / 2 + 8) return 0; }   // Festlandstrassen von Gotham (G2d)
-  if (siteDist(x, z) < 8 || inLawn(x, z) || seaD(x, z) > -30 || serpNear(x, z, 9) || serpZone(x, z) > 0.4 || ROADS2.some(R => roadNear(R, x, z, R.w / 2 + 6)) || roadNear(HFR, x, z, HFR.w / 2 + 5) || wallNear(x, z, 3) || inSilo(x, z, 7)) return 0;
+  if (JETPLATZ.drin(x, z, 7) || siteDist(x, z) < 8 || inLawn(x, z) || seaD(x, z) > -30 || serpNear(x, z, 9) || serpZone(x, z) > 0.4 || ROADS2.some(R => roadNear(R, x, z, R.w / 2 + 6)) || roadNear(HFR, x, z, HFR.w / 2 + 5) || wallNear(x, z, 3) || inSilo(x, z, 7)) return 0;
   for (const L of LAKES) if (lakeD(L, x, z) < 1.25) return 0;
   if (Math.hypot(x - WATERFALL.x, z - WATERFALL.z) < 27 || streamDist(x, z) < 4.5) return 0;
   { const w = wfNear(x, z, 8); if ((w && w.s > WFT.sP) || Math.hypot(x - WFT.end[0], z - WFT.end[1]) < 13) return 0; }   // Waterfall-Exit draussen (Sackgasse)

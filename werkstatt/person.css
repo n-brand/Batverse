@@ -2,7 +2,8 @@
 #hotbar { display: none; position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); transform: translateX(-50%); gap: 4px; padding: 4px; background: rgba(12,14,18,.72); border: 1px solid rgba(255,255,255,.15); border-radius: 10px; z-index: 5; }
 body.person #hotbar { display: flex; }
 :root { --slot: clamp(48px, min(4.4vw, 7.5vh), 76px); }   /* Platzgroesse Hotbar und Inventar, waechst mit dem Fenster (Nicolas 2026-11-16 "etwas groesser, dynamisch") */
-body.touch { --slot: clamp(36px, min(8vw, 9vh), 52px); }
+body.touch { --slot: min(clamp(36px, min(8vw, 9vh), 52px), (100vw - 52px) / 9); }   /* neun Plaetze passen auch auf 320 und 360 px (Review 2026-12-24, E10) */
+body.touch .inv-box { --slot: min(clamp(36px, min(8vw, 9vh), 52px), (100vw - 94px) / 9); }   /* im Fenster gehen Rand und Abstaende ab: die neunte Spalte stand sonst neben dem Fenster */
 .inv-slot { position: relative; width: var(--slot); height: var(--slot); padding: 0; border-radius: 7px; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.12); cursor: pointer; display: grid; place-items: center; }
 .inv-slot svg { width: calc(var(--slot) * .72); height: calc(var(--slot) * .72); }
 .inv-slot.sel { border-color: #e8c547; background: rgba(232,197,71,.16); }
@@ -102,6 +103,11 @@ body.touch #hand { width: min(18vw, 22vh); height: min(18vw, 22vh); right: 22%; 
 body.person #hb-name.an { opacity: 1; } #hb-name.aus { opacity: 0; }
 body.touch #hb-name { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px + var(--slot) + 22px); }
 @media (max-width: 760px) { #hb-name { bottom: calc(env(safe-area-inset-bottom, 0px) + 86px + 2 * var(--slot) + 22px); } body.touch #hb-name { bottom: calc(env(safe-area-inset-bottom, 0px) + 32px + 2 * var(--slot) + 22px); } }   /* Geld-Felder liegen dort ueber der Hotbar */
+/* Handy und Tablet: flache Geld-Felder wie im Spiel (style.css, Review 2026-12-24, E10) */
+body.touch #hb-geld { flex-direction: column; gap: 4px; }
+body.touch #hb-geld .hg { flex-direction: row; gap: 5px; min-width: 0; height: 26px; padding: 0 8px; font-size: 11px; white-space: nowrap; }
+body.touch #hb-geld svg { width: 17px; height: 17px; flex: none; }
+@media (max-width: 760px), (orientation: portrait) { body.touch #hb-geld { flex-direction: row; gap: 6px; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 21px + var(--slot)); } }
 #inv-cursor { position: fixed; z-index: 62; width: var(--slot); height: var(--slot); margin: calc(var(--slot) * -.5) 0 0 calc(var(--slot) * -.5); display: grid; place-items: center; pointer-events: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }   /* Stapel an der Maus (inventar.js) */
 #inv-cursor[hidden] { display: none; }
 #inv-cursor svg { width: calc(var(--slot) * .8); height: calc(var(--slot) * .8); }

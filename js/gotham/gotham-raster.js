@@ -29,9 +29,9 @@
 // Rand zum Fernring (Nicolas 2026-11-12, Bild: "gigantischer unschoener Schnitt" an der Nordkante z -1040): der Fernring hat 40-m-Dreiecke aus genH0,
 // das Gotham-Raster 4 m. Bis GR_BLEND m vor jedem Rand, hinter dem der Fernring liegt, geht die Hoehe weich in die Fernring-Flaeche ueber; am Rand gleich.
 const GR_BLEND = 160, GR_FH = new Map();
-function grFern(x, z) {                                                    // Hoehe der Fernring-Dreiecke (wie fernTerrainH, Ecken aus genH0, gemerkt)
+function grFern(x, z) {                                                    // Hoehe der Fernring-Dreiecke (wie fernTerrainH, Ecken aus fernH0, gemerkt)
   const fx = (x + FR_R) / FR_S, fz = (z + FR_R) / FR_S, i = Math.floor(fx), k = Math.floor(fz), u = fx - i, v = fz - k;
-  const H = (a, b) => { const key = a * 10000 + b; let h = GR_FH.get(key); if (h === undefined) { h = genH0(-FR_R + a * FR_S, -FR_R + b * FR_S); GR_FH.set(key, h); } return h; };
+  const H = (a, b) => { const key = a * 10000 + b; let h = GR_FH.get(key); if (h === undefined) { h = fernH0(-FR_R + a * FR_S, -FR_R + b * FR_S); GR_FH.set(key, h); } return h; };
   const A = H(i, k), B = H(i + 1, k), C = H(i, k + 1); if (u + v <= 1) return A + (B - A) * u + (C - A) * v;
   const D = H(i + 1, k + 1); return D + (C - D) * (1 - u) + (B - D) * (1 - v);
 }
@@ -87,6 +87,10 @@ for (let bk = 0; bk < GR_NB; bk++) for (let bi = 0; bi < GR_NB; bi++) {
 // Spiel-Polygone; Dreiecke mit Mitte darin fallen in den feinen Stufen (bis 8 m) weg. Von oben deckt dort die Deckplatte der Ringstrasse.
 const GR_HOLES = [], GR_NOSKIRT = [];   // NOSKIRT: ueber Raeumen unter der Erde keine Schuerzen (hingen sonst als gruene Wand in die Tiefgarage)
 const grHole = (x, z, L = GR_HOLES) => { for (const P of L) if (bautInPoly(P, x, z)) return true; return false; };
+// Genaue Oeffnungen (U-Bahn-Treppen, konvex): in der feinsten Stufe faellt jedes Dreieck weg, das sie auch nur schneidet (Review 2026-12-24: nach der Mitte allein standen Grasdreiecke
+// quer ueber der Treppe). Die bis 5,7 m groessere Luecke deckt der Rasenflicken um die Treppe (gotham-ubahn.js)
+const GR_SCHNITT = [];
+const grGetrennt = (A, B) => A.some((p, i) => { const q = A[(i + 1) % A.length], nx = q[1] - p[1], nz = p[0] - q[0], a = A.map(r => r[0] * nx + r[1] * nz), b = B.map(r => r[0] * nx + r[1] * nz); return Math.max(...a) <= Math.min(...b) || Math.max(...b) <= Math.min(...a); });   // Trennachsen aus den Kanten von A
 function grBuild(b, S) {
   const n = GR_B / S + 1, P = [], N = [], Cc = [], U = [], I = [], c = new THREE.Color(), gi0 = b.bi * GR_B, gk0 = b.bk * GR_B, keep = [];
   const RIN = GOT_R0 - 20 - 1.5 * S * GR_C;   // Nicolas 2026-11-16 (Risse aus der Mega-Orbit-Ansicht): grobe Stufen reichen weiter unter das Hauptraster, sonst fehlt am 1050-m-Kreis ein Streifen bis ca. 45 m
@@ -100,9 +104,11 @@ function grBuild(b, S) {
     keep.push(Math.hypot(x, z) > RIN);
     idx[v * n + u] = add(x, h + off(x, z), z, nx / l, ny / l, nz / l, h);
   }
+  const bx = GOT_R.x0 + gi0 * GR_C, bz = GOT_R.z0 + gk0 * GR_C, bL = GR_B * GR_C, SB = S === 1 ? GR_SCHNITT.filter(Q => Q.some(([x, z]) => x > bx - 9 && x < bx + bL + 9 && z > bz - 9 && z < bz + bL + 9)) : [];   // Oeffnungen in diesem Block
+  const schnitt = (...t) => { const T = t.map(k => [P[idx[k] * 3], P[idx[k] * 3 + 2]]); return SB.some(Q => !grGetrennt(T, Q) && !grGetrennt(Q, T)); };
   for (let v = 0; v < n - 1; v++) for (let u = 0; u < n - 1; u++) {
     const a = v * n + u, bb = a + 1, cc = a + n, d = cc + 1;
-    const hole = (i, j, k) => S <= 2 && GR_HOLES.length && grHole((P[idx[i] * 3] + P[idx[j] * 3] + P[idx[k] * 3]) / 3, (P[idx[i] * 3 + 2] + P[idx[j] * 3 + 2] + P[idx[k] * 3 + 2]) / 3);
+    const hole = (i, j, k) => S <= 2 && GR_HOLES.length && grHole((P[idx[i] * 3] + P[idx[j] * 3] + P[idx[k] * 3]) / 3, (P[idx[i] * 3 + 2] + P[idx[j] * 3 + 2] + P[idx[k] * 3 + 2]) / 3) || (SB.length > 0 && schnitt(i, j, k));
     if (keep[a] && keep[cc] && keep[bb] && !hole(a, cc, bb)) I.push(idx[a], idx[cc], idx[bb]);
     if (keep[bb] && keep[cc] && keep[d] && !hole(bb, cc, d)) I.push(idx[bb], idx[cc], idx[d]);
   }

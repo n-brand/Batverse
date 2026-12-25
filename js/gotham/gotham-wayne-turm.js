@@ -75,6 +75,10 @@ function wtPart(a0, a1, b0, b1, y0, y1, opt = {}) {
     wallQ(k, h, -hb, -h, -hb, y0, y1, bay, vh); wallQ(k, -h, -hb, -h, hb, y0, y1, bay, vh); wallQ(k, -h, hb, h, hb, y0, y1, bay, vh); wallQ(k, h, hb, h, -hb, y0, y1, bay, vh); };
   // waagrechte Flaeche (oben sichtbar)
   const flat = (k, a0, a1, b0, b1, y, sc = 4) => quad(k, [[a0, y, b1], [a1, y, b1], [a1, y, b0], [a0, y, b0]], [[a0 / sc, b1 / sc], [a1 / sc, b1 / sc], [a1 / sc, b0 / sc], [a0 / sc, b0 / sc]]);
+  // waagrechte Flaeche von unten sichtbar und Rahmen daraus (halbe Breite hi bis ho). Review 2026-12-24: Vordach, Gesims, Deckenrand der Lobby, Bruestungen und Eckpfeiler waren von
+  // unten offen, man sah durch das Bauteil in den Himmel
+  const unten = (k, a0, a1, b0, b1, y) => quad(k, [[a0, y, b0], [a1, y, b0], [a1, y, b1], [a0, y, b1]], [[a0 / 4, b0 / 4], [a1 / 4, b0 / 4], [a1 / 4, b1 / 4], [a0 / 4, b1 / 4]]);
+  const rand = (k, hi, ho, y) => { unten(k, -ho, ho, -ho, -hi, y); unten(k, -ho, ho, hi, ho, y); unten(k, -ho, -hi, -hi, hi, y); unten(k, hi, ho, -hi, hi, y); };
   // ganzer Quader (Pfeiler, Vordach, Krone): Seiten und Deckel
   const box = (k, a0, a1, b0, b1, y0, y1, top = k) => { wallQ(k, a1, b0, a0, b0, y0, y1); wallQ(k, a0, b0, a0, b1, y0, y1); wallQ(k, a0, b1, a1, b1, y0, y1); wallQ(k, a1, b1, a1, b0, y0, y1); flat(top, a0, a1, b0, b1, y1); };
   // Sockel (Lobby): 0..9,4, Glas zwischen Pfeilern, Eingang in der Mitte der Vorplatzseite (+b), Steinband oben
@@ -83,13 +87,17 @@ function wtPart(a0, a1, b0, b1, y0, y1, opt = {}) {
   wallQ("lobby", S, -S, -S, -S, 0, 9.4, 6, 9.4); wallQ("lobby", S, S, S, -S, 0, 9.4, 6, 9.4); wallQ("lobby", -S, -S, -S, S, 0, 9.4, 6, 9.4);
   wallQ("lobby", -S, S, -eh, S, 0, 9.4, 6, 9.4); wallQ("lobby", eh, S, S, S, 0, 9.4, 6, 9.4); wallQ("dark", -eh, S, eh, S, E.h, 9.4);
   for (const s of [-1, 1]) box("dark", s * eh - 0.6, s * eh + 0.6, S - 0.2, S + 0.6, 0, E.h);                                   // Eingangspfosten
-  box("stone", -eh - 3, eh + 3, S, S + 7, 7.8, 8.6); flat("light", -eh - 2.5, eh + 2.5, S + 0.5, S + 6.5, 7.79);                // Vordach (unten Licht)
+  box("stone", -eh - 3, eh + 3, S, S + 7, 7.8, 8.6); unten("stone", -eh - 3, eh + 3, S, S + 7, 7.8); flat("light", -eh - 2.5, eh + 2.5, S + 0.5, S + 6.5, 7.785);   // Vordach (unten Licht, 1,5 cm vor der Unterseite)
+  rand("ceil", S - 0.4, S, 9.4); rand("dark", S, S + 0.3, 9.4);   // Deckenrand innen, Gesims aussen
+  for (const sa of [-1, 1]) for (const sb of [-1, 1]) for (const [p0, p1, q0, q1] of [[S, 36.2, 33.8, 36.2], [33.8, S, S, 36.2]])   // Eckpfeiler (halbe Breite 35 +- 1,2), nur vor der Glaswand
+    unten("stone", Math.min(sa * p0, sa * p1), Math.max(sa * p0, sa * p1), Math.min(sb * q0, sb * q1), Math.max(sb * q0, sb * q1), 9.385);
   ring("dark", S + 0.3, 9.4, 11.2, 0, 0); flat("stone", -S - 0.3, S + 0.3, -S - 0.3, S + 0.3, 11.2);                          // Gesims ueber dem Sockel
   // Schaft und Ruecksprunge: Fassade mit Fensterraster, Terrassen oben, Bruestung
   WTO.tiers.forEach((T, i) => {
-    ring("fac", T.h, T.y0 + (i ? 0 : 1.8), T.y1, BAYW, GH);
+    ring("fac", T.h, T.y0 + (i ? 0 : 1.8), T.y1, BAYW, GH); rand("stone", T.h, T.h + 0.25, T.y1);
     const inner = i < 2 ? WTO.tiers[i + 1].h : WTO.krone.h;
-    for (const [a0, a1, b0, b1] of [[-T.h, T.h, -T.h, -inner], [-T.h, T.h, inner, T.h], [-T.h, -inner, -inner, inner], [inner, T.h, -inner, inner]]) flat("stone", a0, a1, b0, b1, T.y1);
+    const C = WTO.kern, frei = i === 2 ? [[-T.h, C.a0, -T.h, -inner], [C.a1, T.h, -T.h, -inner]] : [[-T.h, T.h, -T.h, -inner]];   // Dachterrasse ohne den Aufzugskern (Review 2026-12-24: die Platte lief durch die Kabine)
+    for (const [a0, a1, b0, b1] of [...frei, [-T.h, T.h, inner, T.h], [-T.h, -inner, -inner, inner], [inner, T.h, -inner, inner]]) flat("stone", a0, a1, b0, b1, T.y1);
     ring("stone", T.h + 0.25, T.y1, T.y1 + 1.2, 0, 0); ring("stone", T.h - 0.05, T.y1 + 1.2, T.y1, 0, 0); flat("stone", -T.h - 0.25, T.h + 0.25, -T.h - 0.25, -T.h + 0.05, T.y1 + 1.2);   // Bruestung (aussen, innen, Deckel)
     flat("stone", -T.h - 0.25, T.h + 0.25, T.h - 0.05, T.h + 0.25, T.y1 + 1.2); flat("stone", -T.h - 0.25, -T.h + 0.05, -T.h, T.h, T.y1 + 1.2); flat("stone", T.h - 0.05, T.h + 0.25, -T.h, T.h, T.y1 + 1.2);
     // Lisenen: Eckpfeiler (ueber die Bruestung hinaus) und je zwei Zwischenpfeiler je Seite
@@ -98,7 +106,11 @@ function wtPart(a0, a1, b0, b1, y0, y1, opt = {}) {
   });
   // Krone: drei Stufen mit Lichtband, Antenne mit rotem Licht
   { const K = WTO.krone, y0 = WTO.lv.dach, st = [[K.h, y0, 280], [13, 280, 292], [9, 292, K.y1]];
-    for (const [h, a, b] of st) { ring("fac", h, a, b, BAYW, GH); flat("stone", -h, h, -h, h, b); ring("light", h + 0.15, b - 1.6, b - 0.8, 0, 0); }
+    for (const [h, a, b] of st) { if (a > y0) ring("fac", h, a, b, BAYW, GH); flat("stone", -h, h, -h, h, b); ring("light", h + 0.15, b - 1.6, b - 0.8, 0, 0); }
+    // unterste Stufe: Nordwand mit Ausschnitt fuer das Aufzugshaus (Kern, 4 m hoch; Review 2026-12-24: die Fassade stand quer in der Kabine am Dach); u/v laufen ueber die ganze Wand durch
+    { const h = K.h, b = 280, C = WTO.kern, yH = y0 + 4, nu = Math.max(1, Math.round(2 * h / BAYW)), nv = (b - y0) / GH, u = a => (h - a) / (2 * h) * nu, v = y => (y - y0) / (b - y0) * nv;
+      for (const [p, q, r] of [[h, C.a1, y0], [C.a1, C.a0, yH], [C.a0, -h, y0]]) quad("fac", [[p, r, -h], [q, r, -h], [q, b, -h], [p, b, -h]], [[u(p), v(r)], [u(q), v(r)], [u(q), v(b)], [u(p), v(b)]]);
+      wallQ("fac", -h, -h, -h, h, y0, b, BAYW, GH); wallQ("fac", -h, h, h, h, y0, b, BAYW, GH); wallQ("fac", h, h, h, -h, y0, b, BAYW, GH); }
     for (const sa of [-1, 1]) for (const sb of [-1, 1]) box("stone", sa * K.h - 1, sa * K.h + 1, sb * K.h - 1, sb * K.h + 1, y0, 284);
     box("metal", -0.6, 0.6, -0.6, 0.6, K.y1, K.antenne - 1.2); box("red", -0.7, 0.7, -0.7, 0.7, K.antenne - 1.2, K.antenne); }
   // WAYNE-Schrift auf allen vier Seiten direkt unter dem ersten Ruecksprung, 0,2 m vor der Fassade
@@ -154,7 +166,7 @@ function wtPart(a0, a1, b0, b1, y0, y1, opt = {}) {
     wtPart(-h - 0.3, h + 0.3, -h - 0.3, -h + 0.1, T.y1, T.y1 + 1.2); wtPart(-h - 0.3, h + 0.3, h - 0.1, h + 0.3, T.y1, T.y1 + 1.2); wtPart(-h - 0.3, -h + 0.1, -h, h, T.y1, T.y1 + 1.2); wtPart(h - 0.1, h + 0.3, -h, h, T.y1, T.y1 + 1.2);
     for (const sa of [-1, 1]) for (const sb of [-1, 1]) wtPart(sa * h - 1.2, sa * h + 1.2, sb * h - 1.2, sb * h + 1.2, T.y0, T.y1 + 4); });
   { const K = WTO.krone; for (const [h, a, b] of [[K.h, WTO.lv.dach, 280], [13, 280, 292], [9, 292, K.y1]]) if (a > WTO.lv.dach) wtPart(-h, h, -h, h, a, b); else { const C = WTO.kern;   // unterste Kronenstufe ohne die Ecke des Kerns (Aufzugshaus auf dem Dach)
-    wtPart(-h, h, C.b1 + 0.3, h, a, b); wtPart(-h, C.a0 - 0.3, -h, C.b1 + 0.3, a, b); wtPart(C.a1 + 0.3, h, -h, C.b1 + 0.3, a, b); } wtPart(-0.6, 0.6, -0.6, 0.6, K.y1, K.antenne); }
+    wtPart(-h, h, C.b1 + 0.3, h, a, b); wtPart(-h, C.a0 - 0.3, -h, C.b1 + 0.3, a, b); wtPart(C.a1 + 0.3, h, -h, C.b1 + 0.3, a, b); wtPart(C.a0 - 0.3, C.a1 + 0.3, -h, C.b1 + 0.3, a + 4.3, b); } wtPart(-0.6, 0.6, -0.6, 0.6, K.y1, K.antenne); }
   // Lobby: Boden, Decke (Boden von Geschoss 1), Stuetzen, Kern mit geschlossener Tuer (WTB.kernTuer, Task 7 oeffnet sie)
   { const K = WTO.kern, D = WTO.kernTuer, I = S - 0.4;
     for (const [a0, a1, b0, b1] of [[-I, I, -I, K.b0], [-I, I, K.b1, I], [-I, K.a0, K.b0, K.b1], [K.a1, I, K.b0, K.b1]]) { wtPart(a0, a1, b0, b1, -0.3, 0.1, { chain: 1 }); wtPart(a0, a1, b0, b1, 9.0, 9.42, { chain: 1, m: 0.05 }); }

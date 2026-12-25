@@ -29,12 +29,15 @@ GDECK.gaps = GDECK.gaps || [];                                                //
 // geht in Richtung (da, db) bis in den Innenraum des Rings; liefert die Enden je Seite und traegt die Luecke ein (Seite zum Turm hin)
 function wtGap(q0, q1, start, da, db) {
   if (!GDECK.roads) gdeckBuild(); const R = GDECK.roads.find(o => o.id === "ring"), P = (q, t) => da ? [start + da * t, q] : [q, start + db * t];
-  const ends = [q0, q1].map(q => { for (let t = 0; t < 400; t += 0.25) { const [x, z] = WTO.toW(...P(q, t)); const n = gdeckNearOn(R, x, z); if (n && n.d < R.HW) return { t, s: n.s, x, z }; } return null; });
+  // erster Punkt im Innenraum, auf 1 mm genau auf der Wandlinie (Review 2026-12-24: die 0,25-m-Schritte liessen den Boden bis 0,1 m unter den Gehsteig des Rings laufen)
+  const wand = (q, t0 = 0, w = R.HW) => { const at = t => { const [x, z] = WTO.toW(...P(q, t)), n = gdeckNearOn(R, x, z); return n && n.d < w ? { t, s: n.s, x, z } : null; };
+    for (let t = t0; t < 400; t += 2) { let e = at(t); if (!e) continue; for (let lo = t - 2, k = 0; k < 11; k++) { const m = (lo + e.t) / 2, n = at(m); if (n) e = n; else lo = m; } return e; } return null; };
+  const ends = [wand(q0), wand(q1)], tm = Math.max(0, Math.min(ends[0].t, ends[1].t) - 3);
   const s0 = Math.min(ends[0].s, ends[1].s), s1 = Math.max(ends[0].s, ends[1].s), sm = (s0 + s1) / 2;
   let j = 1; while (j < R.pts.length - 1 && R.s[j] < sm) j++; const p = R.pts[j - 1], q = R.pts[j], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / l, nz = (q[0] - p[0]) / l;
   const side = Math.sign((WTO.cx - p[0]) * nx + (WTO.cz - p[1]) * nz) || 1;
   const gap = { road: "ring", s0, s1, side }; GDECK.gaps.push(gap);
-  const out = ends.map(e => start + (da || db) * e.t); out.gap = gap; return out;
+  const out = ends.map(e => start + (da || db) * e.t); out.gap = gap; out.at = (q, r = 0) => start + (da || db) * wand(q, tm, R.HW - r).t; return out;   // at(q, r): Linie r m vor der Ringwand an der Stelle q (die Ringstrasse ist geknickt)
 }
 // Tiefgaragen (Task 5): noerdlich des Turms (-b, Seite des Kerns), TG1 Boden -5,5 / Decke -1, TG2 Boden -11 / Decke -6
 WTO.tg = { a0: -35, a1: 35, b0: -100, b1: -37 };

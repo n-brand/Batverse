@@ -97,7 +97,7 @@ const ZIELE = [], zielGruppe = new THREE.Group(); flaeche.add(zielGruppe);   // 
 // js/gotham/fuellbau.js, oestlich neben dem Rundkurs, Front mit Laeden zur Strecke (Westen), auf einem Gehweg
 const FUELLBAU = (() => { const g = buildFuellbau({ breite: 24, tiefe: 20, geschosse: 7, seed: 11, id: "FB-MUSTER" }); g.position.set(238, 0, -10); g.rotation.y = -Math.PI / 2; scene.add(g);
   const bs = buildBaustelle({ breite: 18, tiefe: 20, seed: 5, id: "BS-MUSTER" }); bs.position.set(238, 0.15, 11.2); bs.rotation.y = -Math.PI / 2; scene.add(bs);   // Baustelle als Lueckenfueller daneben (Nicolas 2026-11-12)
-  const walk = new THREE.Mesh(new THREE.BoxGeometry(28, 0.15, 46), new THREE.MeshStandardMaterial({ color: 0x9a9893, roughness: 0.9 })); walk.position.set(236, 0.075, 0); walk.receiveShadow = true; scene.add(walk); return g; })();
+  const walk = new THREE.Mesh(new THREE.BoxGeometry(28, 0.15, 46), new THREE.MeshStandardMaterial({ color: 0x9a9893, roughness: 0.9 })); walk.position.set(236, 0.06, 0);   /* 1,5 cm unter der Sockelkante des Fuellbaus (gleiche Ebene flackerte, Review 2026-12-24) */ walk.receiveShadow = true; scene.add(walk); return g; })();
 // Gebaeude-Vorlagen G3/G4 (js/gotham/gebaeude-vorlagen.js): alle sechs nebeneinander oestlich der Strecke, Front nach Westen, Huelle und Anbauten; Rechtsklick-ID GBV-<Vorlage>
 // Lage (Nordkante z), Breite, Tiefe, Hoehe; rechts daneben (z + L1 + 8) steht die zweite Fassung zum Vergleichen (gebaeude-neu.js, 2026-12-24)
 const VORLAGE_LAGE = Object.fromEntries([["kratzer", -236, 34, 32, 120], ["buero", -142, 28, 22, 42], ["laden", -60, 12, 14, 9.4], ["miet", -10, 24, 18, 28.2], ["fabrik", 64, 40, 30, 10], ["lager", 170, 36, 28, 8]].map(([t, z, L1, L2, h]) => [t, { z, L1, L2, h, name: GBV.NAMES[t] }]));
@@ -111,7 +111,7 @@ const VORLAGEN = (() => { const g = new THREE.Group(); g.name = "Gebäude-Vorlag
 // Spielautomaten (Nicolas 2026-11-17: eigener Bauschritt fuer die einarmigen Banditen, Plan PLAN-SPIELAUTOMAT.md): drei Automaten in der Mitte (Rechtsklick spielt, Hebel und
 // Bildschirm laufen mit), daneben weiter Bankautomat und Laptop-Tisch (Laptops, PLAN-LAPTOP.md)
 const PROJEKT = { name: "Spielautomaten", plan: "PLAN-SPIELAUTOMAT.md", x: 236, z: 40, h: -Math.PI / 2,
-  bau: () => { const g = new THREE.Group(), atm = buildBankautomat(), t = buildLaptopTisch(), sl = new THREE.Group(); atm.userData.kind = "atm"; atm.position.x = 4.6; t.position.x = -5.6; g.add(atm, t, sl);
+  bau: () => { const g = new THREE.Group(), atm = buildBankautomat(), t = buildLaptopTisch(), sl = new THREE.Group(); atm.userData.kind = "atm"; sl.userData.kind = "slots"; atm.position.x = 4.6; t.position.x = -5.6; g.add(atm, t, sl);
     [0xb01028, 0x6a1ab0, 0x1a4ab0].forEach((c, i) => { const m = buildSpielautomat(c); m.position.x = (i - 1) * 1.4; m.userData.slot = true; m.userData.screen0 = m.userData.screen.material.map; sl.add(m); }); g.userData.focus = sl; return g; } };   // weiter auseinander (Nicolas 2026-11-18: "viel zu voll hier, mach den Boden grösser und Abstand zwischen die Elemente")
 const projektG = (() => { const g = PROJEKT.bau(); g.position.set(PROJEKT.x, 0.15, PROJEKT.z); g.rotation.y = PROJEKT.h; g.userData.id = "PROJEKT"; g.userData.art = PROJEKT.name; scene.add(g);
   const pl = new THREE.Mesh(new THREE.BoxGeometry(14, 0.15, 18), new THREE.MeshStandardMaterial({ color: 0x9a9893, roughness: 0.9 })); pl.position.set(PROJEKT.x, 0.075, PROJEKT.z); pl.receiveShadow = true; scene.add(pl); return g; })();
@@ -313,7 +313,7 @@ MODELLE.forEach((m, i) => { const o = document.createElement("option"); o.value 
 { const og = document.createElement("optgroup"); og.label = "Umbauprojekt"; const o = document.createElement("option"); o.value = "projekt"; o.textContent = "Aktuelles Projekt: " + PROJEKT.name; og.appendChild(o); const o2 = document.createElement("option"); o2.value = "casino2"; o2.textContent = "Casino (realistisch)"; og.appendChild(o2); const o3 = document.createElement("option"); o3.value = "figur"; o3.textContent = "Spielfiguren"; og.appendChild(o3); const o4 = document.createElement("option"); o4.value = "groesse"; o4.textContent = "Grössenvergleich (alle Fahrzeuge)"; og.appendChild(o4); pick.insertBefore(og, pick.firstChild); }
 { const og = document.createElement("optgroup"); og.label = "Gebäude-Vorlagen (kommen mit G3)"; const o = document.createElement("option"); o.disabled = true; o.textContent = "noch keine"; og.appendChild(o); pick.appendChild(og); }
 pick.onchange = () => { if (typeof schauLicht === "function") schauLicht(null); pickZeigen(); };
-const pickZeigen = () => pick.value === "projekt" ? projektZeigen() : pick.value === "casino2" ? casino2Zeigen() : pick.value === "figur" ? figurZeigen() : pick.value === "groesse" ? groesseZeigen() : pick.value.startsWith("haus:") ? hausZeigen(pick.value.slice(5)) : pick.value.startsWith("serp:") ? serpZeigen(pick.value.slice(5)) : pick.value.startsWith("geb:") ? gebZeigen(pick.value.slice(4)) : laden(+pick.value);
+const pickZeigen = () => pick.value === "projekt" ? projektZeigen() : pick.value === "casino2" ? casino2Zeigen() : pick.value === "figur" ? figurZeigen() : pick.value.startsWith("figw:") ? figwZeigen(pick.value.slice(5)) : pick.value === "groesse" ? groesseZeigen() : pick.value.startsWith("ort:") ? ortZeigen(pick.value.slice(4)) : pick.value.startsWith("haus:") ? hausZeigen(pick.value.slice(5)) : pick.value.startsWith("serp:") ? serpZeigen(pick.value.slice(5)) : pick.value.startsWith("geb:") ? gebZeigen(pick.value.slice(4)) : laden(+pick.value);
 let modus = "orbit";
 let setModus = m => { const war = modus; modus = m; if (m !== "orbit" && typeof schauLicht === "function") schauLicht(null);   // let: person.js haengt das Aussteigen als Person an
   if (AKT && AKT.g && !AKT.flug) scheibenAus(AKT, false);   // Scheiben nach der Fahrersicht wieder da (modelle.js)
@@ -361,10 +361,11 @@ addEventListener("keydown", e => { if (e.target.tagName === "SELECT") return; ke
       if (e.code === "KeyV") { F.view = F.view === 1 ? 0 : 1; if (JETS.includes(F)) player.yaw = F.h; else player.pitch = F.view ? 0 : -0.2; }
       if (e.code === "KeyR") flugReset(F);
       if (e.code === "ShiftLeft" || e.code === "ShiftRight") { if (JETS.includes(F) ? useJet() : useFly()) if (!F.on) setModus("orbit"); } }   // Shift aussteigen (nur gelandet, wie im Spiel)
-  } else if (e.code === "KeyR" && AKT) { Object.assign(AKT, { x: START.x, z: START.z, h: START.h, v: 0, steer: 0 }); setze(); }
+  } else if (e.code === "KeyR" && AKT && modus !== "person" && modus !== "geist") {   // zu Fuss ist R Nachladen, das Fahrzeug bleibt stehen
+    Object.assign(AKT, { x: START.x, z: START.z, h: START.h, v: 0, steer: 0 }); setze(); }
   if (e.code === "KeyV" && !e.repeat && !(AKT && AKT.flug)) A_view = A_view ? 0 : 1;
   if (e.code === "KeyM" && !e.repeat) { ENGINE.muted = !ENGINE.muted; if (ENGINE.muted) engineStop(true); else tonAn(); toast(ENGINE.muted ? "Ton aus (M)" : "Ton an (M)"); }
-  if (e.code === "KeyF" || (e.code === "KeyE" && modus !== "drive")) setModus(modus === "drive" ? "orbit" : "drive");
+  if (!e.repeat && (e.code === "KeyF" || (e.code === "KeyE" && modus !== "drive"))) setModus(modus === "drive" ? "orbit" : "drive");
   if (e.code === "KeyG" && !e.repeat) { setModus(modus === "geist" ? "orbit" : "geist"); return; }   // G: Geist an/aus wie im Spiel (Nicolas 2026-11-17)
   const n = /^(Digit|Numpad)([1-5])$/.exec(e.code); if (n) setModus(MODI[+n[2] - 1]);   // 1 Ansehen, 2 Fahren, 3 Drehteller, 4 Person, 5 Geist
   if (["Space", "ArrowUp", "ArrowDown"].includes(e.code)) e.preventDefault(); });
@@ -545,7 +546,7 @@ function schuesseStep(dt) {
 }
 function knall(vol) {   // kurzer Knall aus gefiltertem Rauschen (Web Audio, ohne Dateien); ueber ENGINE wie im Spiel: Lautstaerke und M gelten
   if (ENGINE.muted) return;
-  try { const a = ENGINE.ctx ??= new (window.AudioContext || window.webkitAudioContext)(); if (a.state === "suspended") a.resume(); n = a.sampleRate * 0.6, buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+  try { const a = ENGINE.ctx ??= new (window.AudioContext || window.webkitAudioContext)(); if (a.state === "suspended") a.resume(); const n = a.sampleRate * 0.6, buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
     const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = buf; f.type = "lowpass"; f.frequency.setValueAtTime(1800, a.currentTime); f.frequency.exponentialRampToValueAtTime(120, a.currentTime + 0.5);
     g.gain.value = vol * 0.6; s.connect(f).connect(g).connect(engineOut(a)); s.start();

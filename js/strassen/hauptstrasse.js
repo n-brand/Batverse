@@ -35,6 +35,12 @@ const MAIN_J = (() => { let b = null, bq = 1e9; for (const smp of MAIN.samples) 
 const ZUF = makeRoad([[121, 1.5], [131.5, 2.6], [GATE_C[0] - 6 * GATE_U[0], GATE_C[1] - 6 * GATE_U[1]], GATE_C, [GATE_C[0] + 6 * GATE_U[0], GATE_C[1] + 6 * GATE_U[1]], [MAIN_J[0], MAIN_J[1]]], 7.5,
   (R, s) => lerp(SERP_FOOT, MAIN.y(MAIN_J[2]), sst(0, R.len, s)));
 const ROADS2 = [MAIN, ZUF];
+// Abstellplatz der Kampfjets an der Nordwestseite des geraden Stuecks (Review 2026-12-24: beide standen auf der Fahrbahn und versperrten die Strasse zwischen Manor und Gotham). s = laengs ab dem
+// Suedwest-Ende der Hauptstrasse, o = Abstand von der Achse nach Nordwesten. Nase 14 Grad zur Fahrbahn, der vordere steht 30 m weiter und 8 m weiter aussen (der hintere kommt daran vorbei). Vorne laeuft der Platz als Beschleunigungsstreifen in die Strasse aus (aus(s) = Aussenrand):
+// sie rollen schraeg auf die Strasse und starten wie bisher nach Nordosten
+const JETPLATZ = (() => { const A = MAIN.samples[0], B = MAIN.samples[45], l = Math.hypot(B[0] - A[0], B[1] - A[1]), t = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], at = (s, o) => [A[0] + t[0] * s + t[1] * o, A[1] + t[1] * s - t[0] * o], y = s => MAIN.y(Math.max(0, Math.min(120, s)));
+  return { s0: -2, s1: 106, o0: 4.4, t, at, y, aus: s => s < 52 ? 26 : Math.max(4.4, 26 - (s - 52) * 0.4), lage: (x, z) => [(x - A[0]) * t[0] + (z - A[1]) * t[1], (x - A[0]) * t[1] - (z - A[1]) * t[0]], drin(x, z, m = 0) { const [s, o] = this.lage(x, z); return s > this.s0 - m && s < this.s1 + 3 * m && o > 0 && o < this.aus(s) + m; },
+    stand(k) { const s = k ? 12 : 42, [x, z] = at(s, k ? 10.4 : 18.4); return { x, z, y: y(s) + 0.02, h: Math.atan2(-t[0], -t[1]) - 0.25 }; } }; })();
 // Flugzeug-Silo (Nicolas 2026-11-11: Betonwand stand an der Ostseite fast 4 m frei, Loch mit Himmel an der Ecke): Erdwall rund um das Silo,
 // oben auf der hoechsten Randhoehe (wie vorher die Klappen), Boeschung ca. 17 Grad, hoechstens 14 m breit
 function genH(x, z) {
@@ -49,6 +55,7 @@ function genHb(x, z) {
   const q = wfBlend(x, z); if (q) h = lerp(h, q.y, q.w);
   { const w = roadNear(HFR, x, z, HFR.w / 2 + 5.5); if (w && (x < HF_XP - 0.3 || (x < HF_XP + 3 && Math.abs(z - HF_CZ) < 3.3))) h = lerp(h, w.y - 0.08, 1 - sst(HFR.w / 2 + 1.5, HFR.w / 2 + 5.5, w.d)); }   // Westweg (Kies), nicht ueber dem Tunnel
   for (const R of [ZUF, MAIN]) { const w = roadNear(R, x, z, R.w / 2 + 5.5); if (w) h = lerp(h, w.y - 0.08, 1 - sst(R.w / 2 + 1.5, R.w / 2 + 5.5, w.d)); }   // E4 (Hauptstrasse zuletzt: an der Kreuzung gilt ihre Hoehe)
+  { const P = JETPLATZ, [s, o] = P.lage(x, z); if (s > P.s0 - 6 && s < P.s1 + 6 && o > 3 && o < P.aus(s) + 6) h = lerp(h, P.y(s) - 0.12, sst(P.s0 - 6, P.s0, s) * sst(P.s1 + 6, P.s1, s) * sst(P.aus(s) + 6, P.aus(s), o) * sst(3, P.o0, o)); }   // Abstellplatz der Jets eben zur Strasse
   return h;
 }
 function genH0(x, z) {

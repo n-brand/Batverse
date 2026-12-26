@@ -10,11 +10,18 @@ const MODELLE = [
   { name: "Nachtfalke", spec: SPEC_NACHTFALKE, bau: () => buildNachtfalke() },
   { name: "Nachtfalke 2 (neu)", spec: SPEC_NACHTFALKE2, bau: () => buildNachtfalke2() },
   { name: "Aventador LP 700-4", spec: SPEC_AVENTADOR, bau: () => buildAventador() },
+  { name: "Aventador LP 700-4 2 (neu)", spec: SPEC_AVENTADOR2, bau: () => buildAventador2() },
+  { name: "Lamborghini Aventador LP 700-4 (3, in Arbeit)", spec: SPEC_AVENTADOR3, bau: () => buildAventador3() },
   { name: "Rolls-Royce Spectre", spec: SPEC_SPECTRE, bau: () => buildSpectre() },
   { name: "Rolls-Royce Spectre 2 (neu)", spec: SPEC_SPECTRE2, bau: () => buildSpectre2() },
   { name: "Rolls-Royce (grau)", spec: SPEC_ROLLS, bau: () => buildRolls(0x55585e) },
   { name: "Rolls-Royce (grau) 2 (neu)", spec: SPEC_ROLLS2, bau: () => buildRolls2(0x55585e) },
   { name: "Mercedes-Benz G-Klasse", spec: SPEC_GCLASS, bau: () => buildGClass(0x141a22) },
+  { name: "Mercedes-Benz G-Klasse 2 (in Arbeit)", spec: SPEC_GKLASSE2, bau: () => buildGKlasse2(0x141a22) },
+  { name: "BMW i8 (in Arbeit)", spec: SPEC_BMWI8, bau: () => buildBmwI8() },
+  { name: "McLaren Artura Spider (in Arbeit)", spec: SPEC_ARTURA, bau: () => buildArtura() },
+  { name: "Lykan HyperSport (in Arbeit)", spec: SPEC_LYKAN, bau: () => buildLykan() },
+  { name: "Lamborghini Revuelto (in Arbeit)", spec: SPEC_REVUELTO, bau: () => buildRevuelto() },
   { name: "Gotham Police", spec: SPEC_POLICE, bau: () => buildPolice() },
   { name: "Gotham Taxi", spec: SPEC_TAXI, bau: () => buildTaxi() },
   { name: "Gotham Police Van", spec: SPEC_POLIZEIVAN, bau: () => buildPolizeiVan() },
@@ -44,10 +51,13 @@ const MODELLE = [
   { name: "Batpod", spec: SPEC_BATPOD, bau: () => buildBatpod() },
   { name: "Batpod 2 (neu)", spec: SPEC_BATPOD2, bau: () => buildBatpod2() },
   { name: "Boxer-Streetfighter", spec: SPEC_STREETFIGHTER, bau: () => buildStreetfighter() },
+  { name: "Boxer-Streetfighter 2 (in Arbeit)", spec: SPEC_STREETFIGHTER2, bau: () => buildStreetfighter2() },
   { name: "Motorrad (rot)", spec: SPEC_BIKE, bau: () => buildBike(0xb0141e) },
   { name: "Motorrad 2 (neu)", spec: SPEC_BIKE2, bau: () => buildBike2(0xb0141e) },
   { name: "Lamborghini Terzo Millennio", spec: SPEC_TERZO, bau: () => buildTerzo() },
+  { name: "Lamborghini Terzo Millennio 2 (neu)", spec: SPEC_TERZO2, bau: () => buildTerzo2() },
   { name: "DeLorean (Zeitmaschine, Leertaste: abheben)", spec: SPEC_DELOREAN, bau: () => buildDelorean() },
+  { name: "DeLorean 2 (in Arbeit, Leertaste: abheben)", spec: SPEC_DELOREAN2, bau: () => buildDelorean2() },
   { name: "Gürteltier (Zusatz, eigener Entwurf)", spec: SPEC_GUERTELTIER, bau: () => buildGuerteltier() },
   { name: "Hornisse (Zusatz, eigener Entwurf)", spec: SPEC_HORNISSE, bau: () => buildHornisse() },
   // Fluggeraete (Nicolas 2026-11-12): Modell, Flugphysik, Kamera und Ton direkt aus jet.js / the-bat.js des Spiels (flache Welt aus flug-shim.js)
@@ -60,6 +70,7 @@ const MODELLE = [
   { name: "Transporthelikopter Cougar 2 (neu)", flug: "cougar2" },
   { name: "Schulungshelikopter", flug: "schulheli" },
   { name: "Schulungshelikopter 2 (neu)", flug: "schulheli2" },
+  { name: "Privathelikopter (in Arbeit)", flug: "privatheli" },
   { name: "Kampfhubschrauber", flug: "kampfheli" },
 ];
 
@@ -129,7 +140,7 @@ const PROJEKT = { name: "Spielautomaten", plan: "PLAN-SPIELAUTOMAT.md", x: 236, 
 const projektG = (() => { const g = PROJEKT.bau(); g.position.set(PROJEKT.x, 0.15, PROJEKT.z); g.rotation.y = PROJEKT.h; g.userData.id = "PROJEKT"; g.userData.art = PROJEKT.name; scene.add(g);
   const pl = new THREE.Mesh(new THREE.BoxGeometry(14, 0.15, 18), new THREE.MeshStandardMaterial({ color: 0x9a9893, roughness: 0.9 })); pl.position.set(PROJEKT.x, 0.075, PROJEKT.z); pl.receiveShadow = true; scene.add(pl); return g; })();
 // Spielautomaten im Projekt: Rechtsklick-Ziele (person.js nimmt Ziele aus gates)
-addEventListener("load", () => { const tisch = projektG.getObjectByName("Laptop-Tisch"); if (tisch && typeof kofferWelt === "function" && !KOFFER.welt.length) { kofferWelt(tisch, "werkstatt-batarang", new THREE.Vector3(-1.0, 0.76, 0.02), 0.12, { offen: true, inhalt: "batarang", init: [["batarang", 3]] });   // Koffer statt Samt-Etui (N25)
+addEventListener("werkstattfertig", () => { const tisch = projektG.getObjectByName("Laptop-Tisch"); if (tisch && typeof kofferWelt === "function" && !KOFFER.welt.length) { kofferWelt(tisch, "werkstatt-batarang", new THREE.Vector3(-1.0, 0.76, 0.02), 0.12, { offen: true, inhalt: "batarang", init: [["batarang", 3]] });   // Koffer statt Samt-Etui (N25)
     kofferWelt(tisch, "werkstatt-geld", new THREE.Vector3(0, 0.76, -0.16), 0, { offen: false, init: [["goldbarren", 2]], cash: 50000 }); }   // Geldkoffer zu, zwischen den Laptops
   if (tisch && typeof tascheWelt === "function" && !KOFFER.welt.some(w => w.id === "sporttasche")) tascheWelt(tisch, "werkstatt-sporttasche", new THREE.Vector3(1.22, 0.76, 0.02), 0.12, { init: [["munition", 64]] });   // Sporttasche rechts (2026-11-20)
   if (tisch && typeof buildWaffenwand === "function" && typeof invBox === "function" && !tisch.getObjectByName("Waffenwand")) { const w = buildWaffenwand(), B = invBox("waffenwand", "Waffenwand", 27, WAFFENWAND_INHALT); w.position.set(-0.25, 0, 1.45); tisch.add(w);   // Waffenwand hinter dem Tisch (N27), Inhalt als Behaelter
@@ -185,7 +196,7 @@ function projektZeigen() { if (modus !== "orbit") setModus("orbit"); const b = n
   const fx = -Math.sin(PROJEKT.h), fz = -Math.cos(PROJEKT.h); controls.target.copy(c); camera.position.set(c.x + fx * r * 1.9 + fz * r * 0.45, c.y + r * 0.25, c.z + fz * r * 1.9 - fx * r * 0.45); controls.update();
   $info.innerHTML = "<table><tr><td>Projekt</td><td>" + PROJEKT.name + "</td></tr><tr><td>Masse</td><td>" + fmt(s.x) + " x " + fmt(s.z) + " x " + fmt(s.y) + " m</td></tr></table><div class=\"note\">Aktuelles Umbauprojekt, Plan: " + PROJEKT.plan + "</div>"; }
 // ---------- Fluggeraete ----------
-const FLUG = { jet: () => JETS[0], jet2: () => JETS[1], bat: () => BAT_FLY, bat2: () => BAT2, heli: () => HELI, cougar: () => COUGAR, cougar2: () => COUGAR2, schulheli: () => SCHULHELI, schulheli2: () => SCHULHELI2, kampfheli: () => KAMPFHELI };
+const FLUG = { jet: () => JETS[0], jet2: () => JETS[1], bat: () => BAT_FLY, bat2: () => BAT2, heli: () => HELI, cougar: () => COUGAR, cougar2: () => COUGAR2, schulheli: () => SCHULHELI, schulheli2: () => SCHULHELI2, privatheli: () => PRIVATHELI, kampfheli: () => KAMPFHELI };
 // Startbahn (Kampfjet) und Landeplatz (The Bat) am Nordrand der Flaeche
 const PAD = { x: -100, z: -200 };
 { const asph = new THREE.MeshStandardMaterial({ color: 0x2c2f33, roughness: 0.9 }), weiss = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.6 });
@@ -197,7 +208,7 @@ const PAD = { x: -100, z: -200 };
   for (const [w, d, x, z] of [[1, 7, -2.2, 0], [1, 7, 2.2, 0], [3.4, 1, 0, 0]]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), weiss); b.position.set(PAD.x + x, 0.03, PAD.z + z); flaeche.add(b); }   // H
 }
 heliStand(COUGAR, PAD.x - 32, 0, PAD.z, -Math.PI / 2); heliStand(SCHULHELI, PAD.x + 26, 0, PAD.z, -Math.PI / 2);   // Militaer-Hubschrauber neben dem Landeplatz (N52)
-for (const [F, x] of [[COUGAR2, PAD.x - 32], [SCHULHELI2, PAD.x + 26], [BAT2, PAD.x]]) heliStand(F, x, 0, PAD.z - 38, -Math.PI / 2);   // zweite Fassungen in der Reihe dahinter (2026-12-25)
+for (const [F, x] of [[COUGAR2, PAD.x - 32], [SCHULHELI2, PAD.x + 26], [BAT2, PAD.x], [PRIVATHELI, PAD.x + 55]]) heliStand(F, x, 0, PAD.z - 38, -Math.PI / 2);   // zweite Fassungen und Privathelikopter in der Reihe dahinter (2026-12-25)
 heliStand(KAMPFHELI, PAD.x + 55, 0, PAD.z, -Math.PI / 2);   // Kampfhubschrauber neben dem Landeplatz (2026-11-19)
 drohneStand(100, 0, RUNWAY.z + RUNWAY.w / 2 + 30, -Math.PI / 2);   // Aufklaerungsdrohne neben der Piste (N52), Nase nach Osten
 Object.assign(FLY, { x: PAD.x, y: 0, z: PAD.z, h: -Math.PI / 2 }); FLY.home = { x: FLY.x, y: FLY.y, z: FLY.z, h: FLY.h }; batPose(FLY, 0);
@@ -297,7 +308,7 @@ function laden(i) {
   b.g.rotation.set(0, 0, 0); b.g.position.set(0, 0, 0); b.g.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(b.g), size = box.getSize(new THREE.Vector3());
   AKT = { m, g: b.g, wheels: b.wheels || [], spec: m.spec, x: START.x, z: START.z, h: START.h, v: 0, steer: 0, size, lean: 0, turret: b.turret && b.gun ? b.turret : null, gun: b.gun, gunMin: b.gunMin, beacon: b.beacon || null, monitor: b.monitor || null, dumpG: b.dump || null,
-    y: 0, vy: 0, air: false, pitch: 0, roll: 0, wheelGlow: b.wheelGlow || null, folds: b.folds || null, glowM: b.glowM || null, fold: 0, hoverWant: false, flying: false, hPrev: false, jetM: b.jetM || null, flame: b.flame || null, jet: 0, boostE: 1, boostT: 0, boostOn: false, spPrev: false };   // Sprung/Nitro wie im Spiel
+    y: 0, vy: 0, air: false, pitch: 0, roll: 0, wheelGlow: b.wheelGlow || null, folds: b.folds || null, glowM: b.glowM || null, fold: 0, hoverWant: false, flying: false, hPrev: false, jetM: b.jetM || null, flame: b.flame || null, jet: 0, boostE: 1, boostT: 0, boostOn: false, spPrev: false, tueren: b.tueren || null, tuerAuf: false, tuerK: 0 };   // Sprung/Nitro wie im Spiel
   if (AKT.gun) AKT.gun.userData.z0 = AKT.gun.position.z;
   AKT.foldPose = () => { const A = AKT; if (!A.folds) return; const f = A.fold, e = f * f * (3 - 2 * f); for (const q of A.folds) q.g.rotation.z = -q.sd * Math.PI / 2 * e; if (A.glowM) A.glowM.opacity = e * (0.55 + 0.2 * Math.sin(performance.now() / 1000 * 9)); };
   kYaw = START.h; kPitch = -0.12; ZOOM.z = ZOOM.t = 1; if (modus === "drive") { camera.fov = 70; camera.updateProjectionMatrix(); }
@@ -306,11 +317,16 @@ function laden(i) {
   $info.innerHTML = `<table>
     <tr><td>Länge</td><td>${fmt(size.z)} m</td></tr><tr><td>Breite</td><td>${fmt(size.x)} m</td></tr><tr><td>Höhe</td><td>${fmt(size.y)} m</td></tr>
     <tr><td>Radstand</td><td>${fmt(s.wb)} m</td></tr><tr><td>Spur</td><td>${s.track ? fmt(s.track) + " m" : "Zweirad"}</td></tr>
-    <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${m.offen ? `<div class="note">Erinnerung: ${m.offen}</div>` : ""}`;   // offene Punkte je Modell
+    <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${m.offen ? `<div class="note">Erinnerung: ${m.offen}</div>` : ""}${b.tueren ? `<div class="note"><button type="button" data-tuer>Türen öffnen</button> Zu Fuss gehen sie auf, wenn du daneben stehst.</div>` : ""}`;   // offene Punkte je Modell
   if (modus !== "drive") { controls.target.set(AKT.x, size.y * 0.45, AKT.z); camera.position.set(AKT.x + size.z * 1.1 + 3, size.y + 2.5, AKT.z + size.z * 1.3 + 3); }
   tonAn();
   try { localStorage.setItem("werkstatt-modell", String(i)); } catch (e) {}
 }
+// Fluegeltueren (BMW i8, Nicolas 2026-12-26): der Bauplan liefert tueren(k), k = 0 zu .. 1 offen. Knopf in der Infotafel; zu Fuss gehen sie auf, wenn man daneben steht; beim Fahren sind sie zu
+function tuerStep(dt) { const A = AKT; if (!A || !A.tueren) return; let s = A.tuerAuf ? 1 : 0; if (modus === "drive") s = 0;
+  else if (modus === "person" && typeof PERSON !== "undefined") { const dx = PERSON.pos.x - A.x, dz = PERSON.pos.z - A.z, c = Math.cos(A.h), n = Math.sin(A.h), q = Math.abs(dx * c - dz * n), l = dx * n + dz * c; if (q > 0.8 && q < 2.7 && l > -1.8 && l < 1.5) s = 1; }
+  if (A.tuerK === s) return; A.tuerK = s > A.tuerK ? Math.min(1, A.tuerK + dt / 1.5) : Math.max(0, A.tuerK - dt / 1.2); A.tueren(A.tuerK * A.tuerK * (3 - 2 * A.tuerK)); }
+$info.addEventListener("click", e => { const b = e.target.closest?.("[data-tuer]"); if (!b || !AKT || !AKT.tueren) return; if (modus === "drive") { toast("Im Fahren bleiben die Türen zu"); return; } AKT.tuerAuf = !AKT.tuerAuf; b.textContent = AKT.tuerAuf ? "Türen schliessen" : "Türen öffnen"; });
 // Ton wie im Spiel (Nicolas 2026-11-12: in der Werkstatt sollen alle Sounds gehen): Motorton aus motorton.js (Profil nach spec.name), an beim Fahren,
 // aus beim Ansehen/Drehteller und beim Modellwechsel; Jet und The Bat starten ihren Ton selbst (jet.js / the-bat.js). M = Ton an/aus, Lautstaerke wie im Spiel.
 function tonAn() { if (modus === "drive" && AKT && !AKT.flug) engineStart(AKT.spec.name); else if (!(AKT && AKT.flug && modus === "drive")) engineStop(); }
@@ -587,7 +603,7 @@ function loop(t) {
     const px = F ? F.x : AKT.x, pz = F ? F.z : AKT.z, py = F ? Math.max(0, F.y - 10) : 0;
     if (typeof SCHAU !== "undefined" && SCHAU) sunFollow(SCHAU.p, SCHAU.d); else sunFollow(new THREE.Vector3(px, py, pz), 100);   // in ganzen Schatten-Texeln (basis.js, gegen Flimmern beim schnellen Fahren)
   }
-  zielGruppe.visible = !!(AKT && AKT.turret); feuerStep(dt);   // Zielscheiben nur im Panzer, Feuer nur mit Loeschfahrzeug
+  tuerStep(dt); zielGruppe.visible = !!(AKT && AKT.turret); feuerStep(dt);  // Zielscheiben nur im Panzer, Feuer nur mit Loeschfahrzeug
   schuesseStep(dt); autosStep(dt);
   wasserStep(dt, () => 0, p => {   // Wasser: Zielscheiben kippen um, brennende Wracks sind geloescht
     for (const F of FEUER) if (feuerGruppe.visible && F.k > 0 && Math.hypot(p.x - F.x, p.z - F.z) < 2.2 && p.y < 3.5) { F.k = Math.max(0, F.k - 0.004); if (F.k === 0) { F.t = 0; toast("Feuer gelöscht"); } return true; }

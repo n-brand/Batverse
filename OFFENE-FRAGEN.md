@@ -191,11 +191,11 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 72. **Figuren 2 ins Spiel übernehmen?** In der Werkstatt stehen die 51 neuen Figuren aus dem Casino Tycoon neben den alten (Auswahl "Figuren (alt und neu)"). Sollen sie die alten im Spiel ersetzen, und wo zuerst: Casino-Personal und Polizei (stehen nur, geht schnell), Passanten (brauchen noch Telefonieren und eine einfache Fassung für die Ferne) oder die eigene Figur in der dritten Person (braucht Rennen, Springen, Gleiten, Sitzen)?
    - *Bis dahin:* nur in der Werkstatt.
 
-73. **Welche weiteren zweiten Fassungen sollen ins Spiel, und womit anfangen?** Neu in der Werkstatt neben den alten: alle Fahrzeuge und Hubschrauber, Wayne Manor innen und Fassade, U-Bahn, Strasse in Gotham, Wald, Batman und Bruce, Nitro- und Boost-Flamme. Am einfachsten gehen die Fahrzeuge sowie Batman und Bruce (die Fahrzeuge brauchen eine einfache Fassung für die Ferne). Manor innen, U-Bahn, Strasse und Wald müssten an Grundriss und Gelände im Spiel angepasst werden.
+73. **Welche weiteren zweiten Fassungen sollen ins Spiel, und womit weitermachen?** Alle Fahrzeuge, Hubschrauber und die Flammen sind seit 2026-12-26 im Spiel. In der Werkstatt warten noch: Batman und Bruce (geht am einfachsten), Wayne Manor innen und Fassade, U-Bahn, Strasse in Gotham und Wald (müssten an Grundriss und Gelände im Spiel angepasst werden).
    - *Bis dahin:* nur in der Werkstatt.
 
 74. **Gürteltier und Hornisse behalten?** Zwei eigene Entwürfe, die beim ersten Anlauf für Tumbler 2 und Batpod 2 entstanden sind: ein gepanzerter Sechsradwagen und ein elektrisches Motorrad.
    - *Bis dahin:* bleiben sie in der Modell-Liste der Werkstatt, nach dem DeLorean.
 
-75. **Wo sollen die neuen Fahrzeuge im Spiel stehen?** BMW i8, McLaren Artura Spider, Lykan HyperSport, Aventador (3. Fassung), Revuelto und Privathelikopter gibt es bisher nur in der Werkstatt. Möglich wären die Garage von Wayne Manor, Prestige Motors zum Kaufen (auch übers Handy) oder beides, der Helikopter auf dem Landeplatz beim Manor. Soll der Aventador im Spiel durch die dritte Fassung ersetzt werden?
-   - *Bis dahin:* nur in der Werkstatt, im Spiel bleibt der bisherige Aventador.
+75. **Wo sollen die neuen Fahrzeuge im Spiel stehen?** BMW i8, McLaren Artura Spider, Lykan HyperSport, Revuelto und Privathelikopter gibt es bisher nur in der Werkstatt, ebenso die BMW R 1300 Titan, sobald sie fertig ist. Möglich wären die Garage von Wayne Manor, Prestige Motors zum Kaufen (auch übers Handy) oder beides, der Helikopter auf dem Landeplatz beim Manor.
+   - *Bis dahin:* nur in der Werkstatt. Der Aventador im Spiel ist seit 2026-12-26 die dritte Fassung.

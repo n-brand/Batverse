@@ -11,7 +11,7 @@ function applyShadows(on) { sun.castShadow = on; renderer.shadowMap.needsUpdate 
 function applyRes(v) { renderer.setPixelRatio(Math.min(window.devicePixelRatio, SET_RES[v] || 1.5)); renderer.setSize(window.innerWidth, window.innerHeight); }
 // Automatisch anpassen (Plan K8, Nicolas 2026-11-12 "T2 fertig machen"): das Spiel misst selbst. Laeuft es nach dem Laden (keine Kachel und kein
 // Gelaendeblock mehr in der Warteschlange, Seite sichtbar) 5 s lang unter 28 Bildern/s, wird eine Stufe heruntergeschaltet, in dieser Reihenfolge:
-// Aufloesung (hoch -> mittel -> niedrig), Schatten aus, Gelaende-Detail (hoch -> mittel -> niedrig), Ladeweite bis 3 Kacheln. Danach wieder 5 s messen.
+// feine Fahrzeuge (nur wenn gerade welche stehen), Aufloesung (hoch -> mittel -> niedrig), Schatten aus, Gelaende-Detail (hoch -> mittel -> niedrig), Ladeweite bis 3 Kacheln. Danach wieder 5 s messen.
 // Es wird nur heruntergeschaltet, nie hinauf; die Werte bleiben gespeichert wie von Hand gesetzt. Schluss nach 3 guten Messungen in Folge oder nach
 // 3 Minuten. Gemessen wird erst 10 s nach dem Start; ein Bild mit mehr als 250 ms Abstand (Tab im Hintergrund, gedrosselt, Ruckler beim Laden)
 // verwirft die laufende Messung, damit nichts wegen einer Pause heruntergeschaltet wird. Abschaltbar in den Einstellungen (wm-auto = 0). Meldung unten mit der gemessenen Bildrate.
@@ -19,6 +19,7 @@ const AUTO = { on: (() => { try { return localStorage.getItem("wm-auto") !== "0"
 function autoRestart() { AUTO.start = performance.now(); AUTO.t0 = 0; AUTO.n = 0; AUTO.good = 0; AUTO.done = false; }
 function autoStep() {
   const order = [
+    () => typeof NAH !== "undefined" && NAH.stufe && NAH.an.size ? (nahStufe(NAH.stufe - 1), "Fahrzeuge in der Nähe " + NAH.STUFEN[NAH.stufe].n) : null,   // feine Fahrzeuge zuerst (nahfern.js), sie kosten am meisten
     () => SET.res === "max" || SET.res === "hoch" ? (SET.res = SET.res === "max" ? "hoch" : "mittel", setStore("wm-res", SET.res), applyRes(SET.res), "Auflösung " + SET.res) : null,
     () => SET.res === "mittel" ? (SET.res = "niedrig", setStore("wm-res", SET.res), applyRes(SET.res), "Auflösung niedrig") : null,
     () => SET.shadow ? (SET.shadow = false, setStore("wm-shadow", "0"), applyShadows(false), "Schatten aus") : null,
@@ -55,11 +56,12 @@ if (setLoad("wm-res")) applyRes(SET.res);                                  // oh
   const seg = (id, val) => box.querySelectorAll("#" + id + " button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === val)));
   function show() {
     rng.value = String(TILES.range); rngV.textContent = TILES.range + " Kacheln · " + TILES.range * TILE + " m";
-    seg("set-detail", TERR.detail); seg("set-res", SET.res); sh.checked = SET.shadow; perf.checked = PERF.on; $("set-auto").checked = AUTO.on;
+    seg("set-detail", TERR.detail); seg("set-res", SET.res); if (typeof NAH !== "undefined") seg("set-nah", String(NAH.stufe)); sh.checked = SET.shadow; perf.checked = PERF.on; $("set-auto").checked = AUTO.on;
   }
   rng.addEventListener("input", () => { setTileRange(+rng.value); show(); });
   box.querySelectorAll("#set-detail button").forEach(b => b.addEventListener("click", () => { setTerrainDetail(b.dataset.v); show(); }));
   box.querySelectorAll("#set-res button").forEach(b => b.addEventListener("click", () => { SET.res = b.dataset.v; setStore("wm-res", SET.res); applyRes(SET.res); show(); }));
+  box.querySelectorAll("#set-nah button").forEach(b => b.addEventListener("click", () => { nahStufe(+b.dataset.v); show(); }));
   sh.addEventListener("change", () => { SET.shadow = sh.checked; setStore("wm-shadow", sh.checked ? "1" : "0"); applyShadows(sh.checked); });
   perf.addEventListener("change", () => perfToggle(perf.checked));
   $("set-auto").addEventListener("change", e => { AUTO.on = e.target.checked; setStore("wm-auto", AUTO.on ? "1" : "0"); if (AUTO.on) autoRestart(); });
@@ -68,7 +70,7 @@ if (setLoad("wm-res")) applyRes(SET.res);                                  // oh
     AUTO.on = true; autoRestart();
     setTileRange(TILES.mobile ? 4 : 7); try { localStorage.removeItem("wm-range"); } catch (e) {}
     setTerrainDetail(TILES.mobile ? "niedrig" : "mittel"); try { localStorage.removeItem("wm-detail"); } catch (e) {}
-    SET.shadow = true; applyShadows(true); SET.res = TILES.mobile ? "mittel" : "hoch"; applyRes(SET.res); setEngineVol(0.25); show();
+    SET.shadow = true; applyShadows(true); SET.res = TILES.mobile ? "mittel" : "hoch"; applyRes(SET.res); setEngineVol(0.25); if (typeof nahStufe === "function") { nahStufe(nahVorgabe()); try { localStorage.removeItem("wm-nah"); } catch (e) {} } show();
     toast("Einstellungen zurückgesetzt");
   });
   function closeSettings() { box.hidden = true; if (typeof grabMouse === "function") grabMouse(); }

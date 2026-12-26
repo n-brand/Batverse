@@ -103,13 +103,13 @@ function* gbusGen() {
     gsplit(g, M[key], "Gotham-Bus " + key, { cast: key !== "glas" }); yield; }
   // Busse: je Linie einer (fahrend), zwei im Busbahnhof
   for (const line of GBUS.lines) { const b = buildBus(); b.g.name = "Bus " + line.name; b.g.userData.keep = true; b.g.userData.noLift = true; scene.add(b.g);
-    GBUS.buses.push({ line, g: b.g, s: 30, d: 1, v: 0, wait: 0, y: Y, off: [0, 0], hold: 0, circ: gbusCirc() }); yield; }
+    GBUS.buses.push({ line, g: b.g, fern: [...b.g.children], wheels: b.wheels, s: 30, d: 1, v: 0, wait: 0, y: Y, off: [0, 0], hold: 0, circ: gbusCirc() }); yield; }
   // Geld- und Gefangenentransporte (N3, Nicolas 2026-11-17 Notizen; gebaut 2026-11-19 "Ja, weiter"): fahren wie die Busse auf den Linienwegen, aber ohne Haltestellen,
   // halten an den Enden 15 s (Bank bzw. Praesidium, Annahme), schneller (14 m/s), kuerzere Kollisionskreise. Gleiche Kollision, EMP und Halten vor Hindernissen wie die Busse.
   { const n = GBUS.lines.length, TR = [["Geldtransporter", typeof buildGeldtransporter === "function" && buildGeldtransporter, 0, 0.35, 1], ["Geldtransporter", typeof buildGeldtransporter === "function" && buildGeldtransporter, 3, 0.6, -1], ["Gefangenentransporter", typeof buildPolizeiVan === "function" && buildPolizeiVan, 1, 0.5, 1]];
     if (n) for (const [name, fn, li, fr, d] of TR) { if (!fn) continue; const L = GBUS.lines[li % n], m = fn(), g = m.g || m; g.name = name + " (fährt)"; g.userData.keep = true; g.userData.noLift = true; scene.add(g);
-      GBUS.buses.push({ line: L, g, s: L.len * fr, d, v: 0, wait: 0, y: Y, off: [0, 0], hold: 0, circ: gbusCirc(), wheels: m.wheels || [], tr: { name, vmax: 14, t: 2.1, r: 1.2, h: 2.7, wait: 15 } }); if (name === "Geldtransporter") gbusRaubAdd(GBUS.buses[GBUS.buses.length - 1]); yield; } }
-  if (GBUS.station) { const S = GBUS.station; for (const k of [0, 2]) { const b = buildBus(), t = -S.D / 2 + 8 + k * 11 + 3; b.g.position.set(S.cx + S.ux * 4 - S.uz * t, Y, S.cz + S.uz * 4 + S.ux * t); b.g.rotation.y = Math.atan2(-S.ux, -S.uz) + Math.PI / 2; b.g.userData.keep = true; b.g.userData.noLift = true; b.g.name = "Bus abgestellt"; scene.add(b.g); GBUS.steht.push(b.g); gbusCircSet(gbusCirc(), b.g.position.x, b.g.position.z, Y, b.g.rotation.y); } }
+      GBUS.buses.push({ line: L, g, fern: [...g.children], s: L.len * fr, d, v: 0, wait: 0, y: Y, off: [0, 0], hold: 0, circ: gbusCirc(), wheels: m.wheels || [], tr: { name, vmax: 14, t: 2.1, r: 1.2, h: 2.7, wait: 15 } }); if (name === "Geldtransporter") gbusRaubAdd(GBUS.buses[GBUS.buses.length - 1]); yield; } }
+  if (GBUS.station) { const S = GBUS.station; for (const k of [0, 2]) { const b = buildBus(), t = -S.D / 2 + 8 + k * 11 + 3; b.g.position.set(S.cx + S.ux * 4 - S.uz * t, Y, S.cz + S.uz * 4 + S.ux * t); b.g.rotation.y = Math.atan2(-S.ux, -S.uz) + Math.PI / 2; b.g.userData.keep = true; b.g.userData.noLift = true; b.g.name = "Bus abgestellt"; scene.add(b.g); GBUS.steht.push(b.g); (GBUS.stehtB ||= []).push({ g: b.g, fern: [...b.g.children], wheels: b.wheels }); gbusCircSet(gbusCirc(), b.g.position.x, b.g.position.z, Y, b.g.rotation.y); } }
   GBUS.last = performance.now();
 }
 TILES.tasks.push({ gen: null, plan() {}, step() { if (GBUS.done || TILES.startup || TILES.loading()) return false;
@@ -180,4 +180,6 @@ function gbusRaubStep(b, dt) { const R = b.raub; if (!R) return; b.g.updateMatri
       if (typeof beuteAdd === "function") { const bk = new THREE.Vector3(-Math.sin(b.g.rotation.y), 0, -Math.cos(b.g.rotation.y)).negate(), q = new THREE.Vector3(bk.z, 0, -bk.x), n = 3 + Math.floor(Math.random() * 3);   // Geldbuendel fliegen heraus (N21)
         for (let i = 0; i < n + (Math.random() < 0.35 ? 1 : 0); i++) { const d = 4.5 + Math.random() * 3, w = (Math.random() - 0.5) * 4, pos = b.g.position.clone().addScaledVector(bk, d).addScaledVector(q, w); pos.y = b.y + 0.02; beuteAdd(pos, i < n ? "bargeld" : "goldbarren", i < n ? 1000 : 1); } } } }
   if (R.offen > 0 && (R.offen -= dt) <= 0) { R.offen = 0; R.gate.verbs = ["aufbrechen", "aufbrechen"]; }
-  const soll = R.offen > 0 ? 1 : 0; if (R.auf !== soll) { R.auf = soll > R.auf ? Math.min(1, R.auf + dt * 1.2) : Math.max(0, R.auf - dt * 0.8); for (const [piv, sx] of R.fl) piv.rotation.y = sx * 1.75 * R.auf; R.raum.visible = R.auf > 0.02; } }
+  const soll = R.offen > 0 ? 1 : 0; if (R.auf !== soll) { R.auf = soll > R.auf ? Math.min(1, R.auf + dt * 1.2) : Math.max(0, R.auf - dt * 0.8); gbusHeck(b); } }
+// Hecktuer zeigen: aufgesetzte Fluegel und Kassetten am einfachen Modell, in der Naehe die eigenen des feinen (nahfern.js, nutzfahrzeuge2.js)
+function gbusHeck(b) { const R = b.raub, S = b.nah && b.nah.S, fein = S && S.b.heckTuer; if (!R) return; if (fein) fein(R.auf); for (const [piv, sx] of R.fl) { piv.visible = !fein; piv.rotation.y = sx * 1.75 * R.auf; } R.raum.visible = !fein && R.auf > 0.02; }

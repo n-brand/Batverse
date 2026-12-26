@@ -252,6 +252,7 @@ function goToJet(J = JET) {
   startWalk(jetV.x, jetV.z, J.h - Math.PI / 2); player.pos.set(jetV.x, jetV.y, jetV.z); player.pos.y = supportAt(player.pos, jetV.y); player.vy = 0;
   updatePlayer(0.001, 0, 0, false); toast("Beim " + J.name + " (Rechtsklick einsteigen)");
 }
-jetNear(JET); jetLand(JET); JET.home.y = JET.safe.y = JET.y; jetPose(JET, 0);
+if (typeof JETPLATZ !== "undefined") { const p = JETPLATZ.stand(1); JETS.push(jetNeu(buildJet(), "Kampfjet 2", p.x, p.y, p.z, p.h)); }   // zweiter Jet, 30 m hinter dem ersten, naeher an der Fahrbahn (Review 2026-12-24); die feine Fassung beider kommt aus jet2.js (nahfern.js)
+for (const J of JETS) { jetNear(J); jetLand(J); J.home.y = J.safe.y = J.y; jetPose(J, 0); }
 // Verlassen (Esc, Geist, anderes Fahrzeug): Jet bleibt, wo er ist (in der Luft: zurueck an den letzten sicheren Platz)
 { const prev = world.userData.car.leave; world.userData.car.leave = () => { prev(); const J = JET; if (J.on) { J.on = false; if (!J.ground) jetCrash(J, "Verlassen"); J.v = J.vyE = 0; J.thr = 0; engineStop(); speedEl.hidden = true; jetPose(J, 0); } }; }

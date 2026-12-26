@@ -1,20 +1,39 @@
 // Batverse – Oberflaechen mit Relief (Nicolas 2026-12-24: zweite Version von Serpentinen und Gebaeuden, zum Vergleichen in der Werkstatt)
 // Klassisches Skript nach kern/basis.js (canvasTex, rng, lerp, sst). Jede Oberflaeche wird einmal gezeichnet, zwei Bilder zugleich: Farbe und Hoehe. Aus der Hoehe entsteht die
 // Normalenkarte (Licht faengt sich an Fugen, Steinen und Rissen), dazu eine Rauheitskarte. Masse in Metern: ofHol(name).m = Kachelgroesse, UV der Netze in Metern (Wiederholung 1 / m).
-// Benutzt von strassen/serpentine2.js und gotham/gebaeude2.js, nur bei Bedarf gebaut (nichts beim Laden).
+// Benutzt von strassen/serpentine2.js, gotham/gebaeude2.js und den zweiten Fassungen der Fahrzeuge, nur bei Bedarf gebaut (nichts beim Laden).
 "use strict";
 const OF = new Map();
-// Normalenkarte aus einer Hoehenzeichnung (Bilddaten D in Graustufen, nahtlos); k = Staerke
-function ofNormal(D, w, h, k) { const o = document.createElement("canvas"); o.width = w; o.height = h; const g = o.getContext("2d"), I = g.createImageData(w, h), E = I.data;
+// Rechenwege fuer Normalenkarte (Bilddaten D in Graustufen, nahtlos; k = Staerke) und Rauheit (rau = [Grundrauheit, Einfluss der Hoehe]), Ergebnis nach E. Beide ohne Zugriff auf anderes:
+// ihr Text laeuft auch im Hintergrundprozess (ofHinten)
+function ofNormalPx(D, E, w, h, k) {
   for (let y = 0; y < h; y++) { const a = ((y + h - 1) % h) * w, b = ((y + 1) % h) * w, m = y * w; for (let x = 0; x < w; x++) { const l = (x + w - 1) % w, r = (x + 1) % w, dx = (D[(m + r) * 4] - D[(m + l) * 4]) / 255 * k, dy = (D[(b + x) * 4] - D[(a + x) * 4]) / 255 * k, n = 1 / Math.sqrt(dx * dx + dy * dy + 1), q = (m + x) * 4;
-    E[q] = (-dx * n * 0.5 + 0.5) * 255; E[q + 1] = (dy * n * 0.5 + 0.5) * 255; E[q + 2] = (n * 0.5 + 0.5) * 255; E[q + 3] = 255; } }
-  g.putImageData(I, 0, 0); return o; }
+    E[q] = (-dx * n * 0.5 + 0.5) * 255; E[q + 1] = (dy * n * 0.5 + 0.5) * 255; E[q + 2] = (n * 0.5 + 0.5) * 255; E[q + 3] = 255; } } }
+function ofRauPx(D, E, rau) { for (let i = 0; i < E.length; i += 4) { const v = Math.max(0.05, Math.min(1, rau[0] + rau[1] * (D[i] / 255 - 0.5) * 2)) * 255; E[i] = E[i + 1] = E[i + 2] = v; E[i + 3] = 255; } }
+// Normalenkarte aus einer Hoehenzeichnung (Bilddaten D) als Bild
+function ofNormal(D, w, h, k) { const [o, g] = ofBild(w, h), I = g.createImageData(w, h); ofNormalPx(D, I.data, w, h, k); g.putImageData(I, 0, 0); return o; }
+// Normalenkarte und (mit rau) Rauheitskarte aus der gezeichneten Hoehe d (2D-Kontext): [normal, rauheit]. Zuruecklesen und Rechnen dauern bei 1024 x 1024 rund 85 ms. Baut das Spiel nebenbei ein
+// Fahrzeug (OF_HINTEN.an, fahrzeuge/nahfern.js), macht das ein Hintergrundprozess und die Bilder fuellen sich etwas spaeter (OF_HINTEN.offen zaehlt sie); sonst stehen sie sofort da
+const OF_HINTEN = { an: false, offen: 0, nr: 0, w: null, warten: new Map() };
+function ofRelief(d, w, h, k, rau = null) { const A = OF_HINTEN.an && ofHinten(d, w, h, k, rau); if (A) return A;
+  const D = d.getImageData(0, 0, w, h).data, n = ofNormal(D, w, h, k); if (!rau) return [n];
+  const [cr, g] = ofBild(w, h), I = g.createImageData(w, h); ofRauPx(D, I.data, rau); g.putImageData(I, 0, 0); return [n, cr]; }
+function ofHinten(d, w, h, k, rau) { const H = OF_HINTEN; if (H.w === false) return null;
+  if (!H.w) try { H.w = new Worker(URL.createObjectURL(new Blob([ofNormalPx + "\n" + ofRauPx + `
+onmessage = e => { const { nr, b, k, rau } = e.data; try { const w = b.width, h = b.height, g = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true }); g.drawImage(b, 0, 0); b.close(); const D = g.getImageData(0, 0, w, h).data, N = new ImageData(w, h), R = rau && new ImageData(w, h);
+  ofNormalPx(D, N.data, w, h, k); if (R) ofRauPx(D, R.data, rau); postMessage({ nr, N, R }, R ? [N.data.buffer, R.data.buffer] : [N.data.buffer]); } catch (f) { postMessage({ nr }); } };`], { type: "text/javascript" })));
+    H.w.onmessage = e => ofFertig(e.data.nr, e.data.N, e.data.R); H.w.onerror = () => { H.w = false; for (const nr of [...H.warten.keys()]) ofFertig(nr); }; } catch (e) { H.w = false; return null; }
+  const nr = ++H.nr, [n, gn] = ofBild(w, h), [r, gr] = rau ? ofBild(w, h) : []; H.offen++; H.warten.set(nr, { d, gn, gr, w, h, k, rau });
+  createImageBitmap(d.canvas).then(b => H.w ? H.w.postMessage({ nr, b, k, rau }, [b]) : ofFertig(nr)).catch(() => ofFertig(nr)); return [n, r]; }
+// Ergebnis eintragen; ohne N (kein OffscreenCanvas, Fehler im Hintergrund) hier rechnen
+function ofFertig(nr, N, R) { const H = OF_HINTEN, A = H.warten.get(nr); if (!A) return; H.warten.delete(nr); H.offen--; if (!N) { const D = A.d.getImageData(0, 0, A.w, A.h).data; N = A.gn.createImageData(A.w, A.h); ofNormalPx(D, N.data, A.w, A.h, A.k); if (A.rau) ofRauPx(D, (R = A.gr.createImageData(A.w, A.h)).data, A.rau); }
+  A.gn.putImageData(N, 0, 0); if (A.gr) A.gr.putImageData(R, 0, 0); }
 const ofBild = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); return [c, g]; };
 function ofTextur(c, m, farbe) { const t = new THREE.CanvasTexture(c); t.colorSpace = farbe ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(1 / m[0], 1 / m[1]); return t; }
 // Zeichnet f an der Stelle und noch einmal jenseits des Randes, wenn das Element (Halbmesser r) darueber ragt: so bleibt die Kachel nahtlos
 const ofRand = (w, h, x, y, r, f) => { for (const a of [0, -w, w]) for (const b of [0, -h, h]) if (x + a + r > 0 && x + a - r < w && y + b + r > 0 && y + b - r < h) f(x + a, y + b); };
 const ofGrau = (v, a = 1) => `rgba(${v | 0},${v | 0},${v | 0},${a})`;
-// Bauplaene: m = Kachel in Metern, px = Bildgroesse, k = Relief, rau = [Grundrauheit, Einfluss der Hoehe], z(farbe, hoehe, w, h, r)
+// Bauplaene: m = Kachel in Metern, px = Bildgroesse, k = Relief, rau = [Grundrauheit, Einfluss der Hoehe], z(farbe, hoehe, w, h, r); mit Stern (*z) darf das Zeichnen Pausen machen (ofHolT)
 const OF_BAU = {
   // Schweizer Passstrasse: Splitt, Fahrspuren, Flickstellen, vergossene Risse. Ohne Markierung (die liegt als eigenes Netz darauf)
   asphalt: { m: [8, 16], px: [1024, 2048], k: 2.2, rau: [0.93, -0.16], z(c, d, w, h, r) {
@@ -61,23 +80,23 @@ const OF_BAU = {
     for (const g of [c, d]) { g.strokeStyle = g === c ? "rgba(70,70,68,.5)" : ofGrau(60, 0.8); g.lineWidth = 2.4; for (let j = 0; j < 4; j++) { g.beginPath(); g.moveTo(0, j * h / 4 + 1); g.lineTo(w, j * h / 4 + 1); g.stroke(); } for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(i * w / 2 + 1, 0); g.lineTo(i * w / 2 + 1, h); g.stroke(); } }
     for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = (i + 0.5) * w / 4, y = (j + 0.5) * h / 4; c.fillStyle = "rgba(48,48,46,.75)"; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); d.fillStyle = "#101010"; d.beginPath(); d.arc(x, y, 5.5, 0, 7); d.fill(); } } },
   // Fels (neutral grau, Farbe vom Material oder von Punktfarben): Schichten, Bruchkanten, Risse
-  fels: { m: [6, 6], px: [1024, 1024], k: 6, rau: [0.96, -0.08], z(c, d, w, h, r) {
+  fels: { m: [6, 6], px: [1024, 1024], k: 6, rau: [0.96, -0.08], *z(c, d, w, h, r) {
     c.fillStyle = "#a3a19c"; c.fillRect(0, 0, w, h); d.fillStyle = "#808080"; d.fillRect(0, 0, w, h);
-    for (let i = 0; i < 420; i++) { const x = r() * w, y = r() * h, a = 24 + r() * 130, b = 8 + r() * 38, w0 = (r() - 0.5) * 0.5, v = r(); ofRand(w, h, x, y, a, (X, Y) => { c.fillStyle = ofGrau(v < 0.5 ? 74 : 214, 0.07); c.beginPath(); c.ellipse(X, Y, a, b, w0, 0, 7); c.fill(); d.fillStyle = ofGrau(v < 0.5 ? 36 : 224, 0.12); d.beginPath(); d.ellipse(X, Y, a, b, w0, 0, 7); d.fill(); }); }
+    for (let i = 0; i < 420; i++) { const x = r() * w, y = r() * h, a = 24 + r() * 130, b = 8 + r() * 38, w0 = (r() - 0.5) * 0.5, v = r(); ofRand(w, h, x, y, a, (X, Y) => { c.fillStyle = ofGrau(v < 0.5 ? 74 : 214, 0.07); c.beginPath(); c.ellipse(X, Y, a, b, w0, 0, 7); c.fill(); d.fillStyle = ofGrau(v < 0.5 ? 36 : 224, 0.12); d.beginPath(); d.ellipse(X, Y, a, b, w0, 0, 7); d.fill(); }); if (i % 70 === 69) yield; }
     for (let i = 0; i < 230; i++) { const x = r() * w, y = r() * h, n = 4 + Math.floor(r() * 3), R = 14 + r() * 62, P = Array.from({ length: n }, (_, k) => { const t = k / n * 6.283 + r() * 0.7; return [Math.cos(t) * R * (0.6 + r() * 0.6), Math.sin(t) * R * (0.35 + r() * 0.5)]; }), v = r();   // Bruchflaechen
-      ofRand(w, h, x, y, R * 1.3, (X, Y) => { for (const [g, f] of [[c, ofGrau(v < 0.5 ? 84 : 206, 0.12)], [d, ofGrau(v < 0.5 ? 40 : 226, 0.28)]]) { g.fillStyle = f; g.beginPath(); P.forEach(([a, b], k) => k ? g.lineTo(X + a, Y + b) : g.moveTo(X + a, Y + b)); g.closePath(); g.fill(); } }); }
+      ofRand(w, h, x, y, R * 1.3, (X, Y) => { for (const [g, f] of [[c, ofGrau(v < 0.5 ? 84 : 206, 0.12)], [d, ofGrau(v < 0.5 ? 40 : 226, 0.28)]]) { g.fillStyle = f; g.beginPath(); P.forEach(([a, b], k) => k ? g.lineTo(X + a, Y + b) : g.moveTo(X + a, Y + b)); g.closePath(); g.fill(); } }); if (i % 60 === 59) yield; }
     for (let i = 0; i < 80; i++) { let x = r() * w, y = r() * h, a = r() < 0.7 ? (r() - 0.5) * 0.5 : 1.57 + (r() - 0.5) * 0.7; const P = [[x, y]]; for (let q = 0, m = 5 + r() * 18; q < m; q++) { a += (r() - 0.5) * 0.7; x += Math.cos(a) * (8 + r() * 22); y += Math.sin(a) * (8 + r() * 22); P.push([x, y]); } const lw = 1 + r() * 3.4;
-      for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) for (const [g, f] of [[c, "rgba(38,36,34,.42)"], [d, ofGrau(8, 0.75)]]) { g.strokeStyle = f; g.lineWidth = lw; g.beginPath(); P.forEach(([X, Y], k) => k ? g.lineTo(X + ox, Y + oy) : g.moveTo(X + ox, Y + oy)); g.stroke(); } }
-    for (let i = 0; i < 24000; i++) { const x = r() * w, y = r() * h, s = 0.8 + r() * 2.6, v = r() < 0.5 ? 60 : 240; c.fillStyle = ofGrau(v, 0.05 + r() * 0.12); c.fillRect(x, y, s, s); if (i % 2 === 0) { d.fillStyle = ofGrau(v, 0.16); d.fillRect(x, y, s, s); } } } },
+      for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) for (const [g, f] of [[c, "rgba(38,36,34,.42)"], [d, ofGrau(8, 0.75)]]) { g.strokeStyle = f; g.lineWidth = lw; g.beginPath(); P.forEach(([X, Y], k) => k ? g.lineTo(X + ox, Y + oy) : g.moveTo(X + ox, Y + oy)); g.stroke(); } if (i % 20 === 19) yield; }
+    for (let i = 0; i < 24000; i++) { const x = r() * w, y = r() * h, s = 0.8 + r() * 2.6, v = r() < 0.5 ? 60 : 240; c.fillStyle = ofGrau(v, 0.05 + r() * 0.12); c.fillRect(x, y, s, s); if (i % 2 === 0) { d.fillStyle = ofGrau(v, 0.16); d.fillRect(x, y, s, s); } if (i % 1500 === 1499) yield; } } },
   // Bergwiese (neutral gruen, Farbe gemischt vom Gelaende)
   gras: { m: [4, 4], px: [512, 512], k: 2.4, rau: [1, 0], z(c, d, w, h, r) {
     c.fillStyle = "#6f8a45"; c.fillRect(0, 0, w, h); d.fillStyle = "#606060"; d.fillRect(0, 0, w, h);
     for (let i = 0; i < 13000; i++) { const x = r() * w, y = r() * h, l = 3 + r() * 10, a = -1.57 + (r() - 0.5) * 1.5, v = 0.62 + r() * 0.62, T = r() < 0.12 ? [168, 160, 96] : r() < 0.5 ? [104, 138, 62] : [126, 154, 78]; ofRand(w, h, x, y, 13, (X, Y) => { for (const [g, f] of [[c, `rgba(${T.map(q => Math.min(255, q * v) | 0).join()},.62)`], [d, ofGrau(90 + v * 110, 0.6)]]) { g.strokeStyle = f; g.lineWidth = 1.3; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); g.stroke(); } }); } } },
   // Schotter und Kies
-  kies: { m: [2, 2], px: [512, 512], k: 4.5, rau: [0.98, 0], z(c, d, w, h, r) {
+  kies: { m: [2, 2], px: [512, 512], k: 4.5, rau: [0.98, 0], *z(c, d, w, h, r) {
     c.fillStyle = "#6d665b"; c.fillRect(0, 0, w, h); d.fillStyle = "#303030"; d.fillRect(0, 0, w, h);
     for (let i = 0; i < 5200; i++) { const x = r() * w, y = r() * h, s = 1.4 + r() ** 2.4 * 9, w0 = r() * 3, v = 0.72 + r() * 0.52, T = [[142, 136, 126], [122, 116, 106], [156, 146, 128], [112, 108, 104]][Math.floor(r() * 4)]; ofRand(w, h, x, y, s, (X, Y) => { c.fillStyle = "rgba(30,28,24,.35)"; c.beginPath(); c.ellipse(X + 0.8, Y + 1.2, s, s * 0.74, w0, 0, 7); c.fill(); c.fillStyle = `rgb(${T.map(q => q * v | 0).join()})`; c.beginPath(); c.ellipse(X, Y, s, s * 0.74, w0, 0, 7); c.fill();
-      for (const [f, g] of [[90, 1], [160, 0.72], [230, 0.4]]) { d.fillStyle = ofGrau(f); d.beginPath(); d.ellipse(X, Y, s * g, s * 0.74 * g, w0, 0, 7); d.fill(); } }); } } },
+      for (const [f, g] of [[90, 1], [160, 0.72], [230, 0.4]]) { d.fillStyle = ofGrau(f); d.beginPath(); d.ellipse(X, Y, s * g, s * 0.74 * g, w0, 0, 7); d.fill(); } }); if (i % 200 === 199) yield; } } },
   // Dach: Bitumenbahnen mit Kies, Naehte alle 1 m
   dachpappe: { m: [4, 4], px: [512, 512], k: 1.6, rau: [0.97, 0], z(c, d, w, h, r) {
     c.fillStyle = "#4a4946"; c.fillRect(0, 0, w, h); d.fillStyle = "#808080"; d.fillRect(0, 0, w, h); for (let i = 0; i < 15000; i++) { const v = 50 + r() * 90, x = r() * w, y = r() * h; c.fillStyle = `rgba(${v},${v - 2},${v - 6},.4)`; c.fillRect(x, y, 1.6, 1.6); d.fillStyle = ofGrau(v * 1.6, 0.4); d.fillRect(x, y, 1.6, 1.6); }
@@ -93,10 +112,10 @@ const OF_BAU = {
     c.fillStyle = "#d2cec6"; c.fillRect(0, 0, w, h); d.fillStyle = "#808080"; d.fillRect(0, 0, w, h); for (let i = 0; i < 16000; i++) { const x = r() * w, y = r() * h, s = 0.8 + r() * 1.8, v = r() < 0.5 ? 90 : 245; c.fillStyle = ofGrau(v, 0.05 + r() * 0.06); c.fillRect(x, y, s, s); d.fillStyle = ofGrau(v, 0.2); d.fillRect(x, y, s, s); }
     for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h, a = 14 + r() * 60; ofRand(w, h, x, y, a, (X, Y) => { c.fillStyle = ofGrau(r() < 0.5 ? 110 : 250, 0.045); c.beginPath(); c.ellipse(X, Y, a, a * 0.8, 0, 0, 7); c.fill(); }); } } },
 };
-// Oberflaeche holen: { map, normalMap, roughnessMap, m }
-function ofHol(name) { if (OF.has(name)) return OF.get(name); const B = OF_BAU[name], [w, h] = B.px, [cc, c] = ofBild(w, h), [cd, d] = ofBild(w, h); B.z(c, d, w, h, rng(name.length * 131 + name.charCodeAt(0)));
-  const D = d.getImageData(0, 0, w, h).data, [cr, g] = ofBild(w, h), R = g.createImageData(w, h); for (let i = 0; i < R.data.length; i += 4) { const v = Math.max(0.05, Math.min(1, B.rau[0] + B.rau[1] * (D[i] / 255 - 0.5) * 2)) * 255; R.data[i] = R.data[i + 1] = R.data[i + 2] = v; R.data[i + 3] = 255; } g.putImageData(R, 0, 0);
-  const o = { map: ofTextur(cc, B.m, true), normalMap: ofTextur(ofNormal(D, w, h, B.k), B.m, false), roughnessMap: ofTextur(cr, B.m, false), m: B.m }; OF.set(name, o); return o; }
+// Oberflaeche holen: { map, normalMap, roughnessMap, m }; ofHolT dasselbe in Stuecken (mbLauf, modellbau.js)
+const ofHol = name => OF.get(name) || mbLauf(ofHolT(name));
+function* ofHolT(name) { if (OF.has(name)) return OF.get(name); const B = OF_BAU[name], [w, h] = B.px, [cc, c] = ofBild(w, h), [, d] = ofBild(w, h), z = B.z(c, d, w, h, rng(name.length * 131 + name.charCodeAt(0))); if (z) yield* z;
+  const [cn, cr] = ofRelief(d, w, h, B.k, B.rau), o = { map: ofTextur(cc, B.m, true), normalMap: ofTextur(cn, B.m, false), roughnessMap: ofTextur(cr, B.m, false), m: B.m }; OF.set(name, o); return o; }
 // Ausgeschnittene Bilder (Blaetter, Halme, Zweige): Farbe auf vollem Grund und eigene Maske, sonst dunkle Raender in der Ferne. z(c, w, h) zeichnet auf durchsichtigem Grund
 function ofSchnitt(w, h, grund, z, o = {}) { const [a, g] = ofBild(w, h), [f, k] = ofBild(w, h), [m, q] = ofBild(w, h); z(g, w, h); k.fillStyle = grund; k.fillRect(0, 0, w, h); k.drawImage(a, 0, 0); q.drawImage(a, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = "#fff"; q.fillRect(0, 0, w, h); q.globalCompositeOperation = "destination-over"; q.fillStyle = "#000"; q.fillRect(0, 0, w, h);
   const t = (c, farbe) => { const x = new THREE.CanvasTexture(c); x.colorSpace = farbe ? THREE.SRGBColorSpace : THREE.NoColorSpace; x.anisotropy = 4; return x; }, M = new THREE.MeshStandardMaterial({ map: t(f, true), alphaMap: t(m, false), alphaTest: 0.38, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.95, ...o });

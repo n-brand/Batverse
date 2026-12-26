@@ -345,7 +345,7 @@ function laden(i) {
 }
 // Fluegeltueren (BMW i8, Nicolas 2026-12-26): der Bauplan liefert tueren(k), k = 0 zu .. 1 offen. Knopf in der Infotafel; zu Fuss gehen sie auf, wenn man daneben steht; beim Fahren sind sie zu
 function tuerStep(dt) { const A = AKT; if (!A || !A.tueren) return; let s = A.tuerAuf ? 1 : 0; if (modus === "drive") s = 0;
-  else if (modus === "person" && typeof PERSON !== "undefined") { const dx = PERSON.pos.x - A.x, dz = PERSON.pos.z - A.z, c = Math.cos(A.h), n = Math.sin(A.h), q = Math.abs(dx * c - dz * n), l = dx * n + dz * c; if (q > 0.8 && q < 2.7 && l > -1.8 && l < 1.5) s = 1; }
+  else if (modus === "person" && typeof PERSON !== "undefined" && tuerNah(A, PERSON.pos.x, PERSON.pos.z)) s = 1;
   if (A.tuerK === s) return; A.tuerK = s > A.tuerK ? Math.min(1, A.tuerK + dt / 1.5) : Math.max(0, A.tuerK - dt / 1.2); A.tueren(A.tuerK * A.tuerK * (3 - 2 * A.tuerK)); }
 $info.addEventListener("click", e => { const b = e.target.closest?.("[data-tuer]"); if (!b || !AKT || !AKT.tueren) return; if (modus === "drive") { toast("Im Fahren bleiben die Türen zu"); return; } AKT.tuerAuf = !AKT.tuerAuf; b.textContent = AKT.tuerAuf ? "Türen schliessen" : "Türen öffnen"; });
 // Ton wie im Spiel (Nicolas 2026-11-12: in der Werkstatt sollen alle Sounds gehen): Motorton aus motorton.js (Profil nach spec.name), an beim Fahren,

@@ -93,6 +93,7 @@
     <p class="set-note">Wie weit Wald und Gelände geladen werden; dahinter liegt Nebel. Weniger = schneller (Handy 3-4, PC 6-8).</p>
     <div class="set-row"><span class="set-l">Gelände-Detail</span><div class="set-seg" id="set-detail"><button type="button" data-v="niedrig">Niedrig</button><button type="button" data-v="mittel">Mittel</button><button type="button" data-v="hoch">Hoch</button></div></div>
     <div class="set-row"><span class="set-l">Auflösung</span><div class="set-seg" id="set-res"><button type="button" data-v="niedrig">Niedrig</button><button type="button" data-v="mittel">Mittel</button><button type="button" data-v="hoch">Hoch</button><button type="button" data-v="max">Max</button></div></div>
+    <div class="set-row"><span class="set-l">Fahrzeuge in der Nähe</span><div class="set-seg" id="set-nah"><button type="button" data-v="0">Einfach</button><button type="button" data-v="1">Mittel</button><button type="button" data-v="2">Fein</button></div></div>
     <label class="set-row set-check"><span class="set-l">Schatten</span><input id="set-shadow" type="checkbox"></label>
     <label class="set-row set-check"><span class="set-l">Automatisch anpassen (unter 30 FPS)</span><input id="set-auto" type="checkbox"></label>
     <label class="set-row tp-vol"><span class="set-l">Lautstärke</span><input id="tp-vol" type="range" min="0" max="100" step="5" value="25" aria-label="Lautstärke"><span id="tp-vol-v">25 %</span></label>
@@ -169,13 +170,13 @@
       "kern/tore.js",
       "fahrzeuge/boot.js",
       "fahrzeuge/motorton.js",
-      "fahrzeuge/modelle.js", "fahrzeuge/spectre2.js", "fahrzeuge/panzer2.js",
+      "fahrzeuge/modelle.js",
       "fahrzeuge/boote.js",
       "fahrzeuge/aufstellung.js",
       "fahrzeuge/fahren.js",
       "fahrzeuge/the-bat.js", "fahrzeuge/heli.js", "fahrzeuge/militaer.js",
-      "fahrzeuge/jet.js", "fahrzeuge/jet2.js",
-      "fahrzeuge/schiessen.js",
+      "fahrzeuge/jet.js",
+      "fahrzeuge/schiessen.js", "fahrzeuge/nahfern.js",   // nahfern.js holt die feinen Fassungen (…2.js) nach dem Ladebildschirm
       "spieler/waffenmodelle.js", "spieler/waffen.js",
       "spieler/schusswaffen.js",
       "ui/handy.js", "gotham/gotham-parkautos.js", "ui/dating.js", "ui/kalender.js", "ui/aktien.js", "ui/vorschau.js", "ui/akte.js",
@@ -214,8 +215,9 @@
     } catch (e) { console.warn("Gelaende-Zwischenspeicher nicht verfuegbar", e); }
     FILES.forEach((f, n) => {
       const el = document.createElement("script"); el.src = "js/" + f + "?v=" + BV_V;   /* ?v: immer der aktuelle Stand (der Python-Server schickt keine Cache-Angaben, der Browser hielt geaenderte Skripte sonst noch eine Weile fuer frisch) */ el.async = false;
-      el.onload = () => { const now = performance.now(); LD.times.push([f, Math.round(now - prev)]); prev = now; bar.style.width = Math.round(4 + (n + 1) / FILES.length * 44) + "%";   /* zweite Haelfte: Aufbau der Stadt (kern/start.js) */  if (FILES[n + 1]) step.textContent = label(FILES[n + 1]); else LD.total = Math.round(now - LD.t0); };
-      el.onerror = () => { step.textContent = "Fehler beim Laden: " + f + " (Seite neu laden)"; };
+      el.onload = () => { const now = performance.now(); LD.times.push([f, Math.round(now - prev)]); prev = now; bar.style.width = Math.round(4 + (n + 1) / FILES.length * 44) + "%";   /* zweite Haelfte: Aufbau der Stadt (kern/start.js) */  if (FILES[n + 1]) step.textContent = label(FILES[n + 1]); else { LD.total = Math.round(now - LD.t0); try { sessionStorage.removeItem("bv-neu"); } catch (e) {} } };
+      // Datei abgewiesen (einfacher lokaler Server unter Last, wackliges Netz): bis zu dreimal von selbst neu laden, wie die Werkstatt
+      el.onerror = () => { let k = 0; try { k = +sessionStorage.getItem("bv-neu") || 0; if (k < 3) sessionStorage.setItem("bv-neu", k + 1); } catch (e) { k = 9; } if (k < 3) location.reload(); else step.textContent = "Fehler beim Laden: " + f + " (Seite neu laden)"; };
       document.body.appendChild(el);
     });
   </script>

@@ -4,6 +4,12 @@
 // Koordinaten wie ueberall: x rechts, y hoch, vorne = -z (f = vorne, z = -f).
 "use strict";
 
+// ---- Bauen in Stuecken ----
+// Ein Bauplan als Generator (function* ...T, yield = hier darf eine Pause sein) laeuft auf zwei Arten: mbLauf baut ihn in einem Zug fertig (Werkstatt, Vorschaubilder), das Spiel baut ihn ueber
+// viele Bilder verteilt (fahrzeuge/nahfern.js), damit nichts stockt. mbStuecke macht aus dem Generator die gewohnte Baufunktion; der Generator bleibt als .T daran
+const mbLauf = G => { let r = G.next(); while (!r.done) r = G.next(); return r.value; };
+const mbStuecke = T => Object.assign((...a) => mbLauf(T(...a)), { T });
+
 // ---- Kurven ----
 // Kubischer B-Spline mit festen Enden (n Punkte, Parameter u 0 .. n - 3): schreibt die 4 Gewichte nach N, Rueckgabe = erster beteiligter Punkt.
 // Flaechen daraus sind kruemmungsstetig (keine Kanten in den Spiegelungen).
@@ -116,11 +122,12 @@ function mbDreh(P, achse = "y", seg = 24) { const o = new THREE.LatheGeometry(P.
 function mbStab(p, q, r, seg = 8) { const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), l = d.length(); return new THREE.CylinderGeometry(r, r, l, seg).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(mbY, d.normalize())).translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2); }
 function mbRohr(P, r, n = 24, seg = 8) { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(...p))), n, r, seg, false); }
 // Nahtlose Tarnung: Grundfarbe und Flecken [Farbe, Schwelle, Rasterweite] aus weichem Rauschen, mit feiner Koernung
-function mbTarnung(grund, flecken, seed = 7, N = 256) {
+const mbTarnung = (...a) => mbLauf(mbTarnungT(...a));
+function* mbTarnungT(grund, flecken, seed = 7, N = 256) {
   const c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), img = g.createImageData(N, N), D = img.data, r = rng(seed), hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255];
   const feld = R => { const V = Float32Array.from({ length: R * R }, () => r()), w = t => t * t * (3 - 2 * t); return (x, y) => { const X = x / N * R, Y = y / N * R, i = Math.floor(X), j = Math.floor(Y), a = w(X - i), b = w(Y - j), q = (p, s) => V[((s + R) % R) * R + (p + R) % R]; return lerp(lerp(q(i, j), q(i + 1, j), a), lerp(q(i, j + 1), q(i + 1, j + 1), a), b); }; };
   const L = flecken.map(([f, s, R]) => { const A = feld(R), B = feld(R * 2), C = feld(R * 5); return { f: hex(f), s, n: (x, y) => A(x, y) * 0.62 + B(x, y) * 0.28 + C(x, y) * 0.1 }; }), G = hex(grund), fein = feld(64);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let q = G; const o = (y * N + x) * 4, k0 = 0.9 + 0.12 * fein(x, y) + 0.05 * r(); q = [q[0], q[1], q[2]];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (!x && y % 32 === 31) yield; let q = G; const o = (y * N + x) * 4, k0 = 0.9 + 0.12 * fein(x, y) + 0.05 * r(); q = [q[0], q[1], q[2]];
     for (const l of L) { const a = sst(l.s - 0.012, l.s + 0.012, l.n(x, y)); for (let k = 0; k < 3; k++) q[k] += (l.f[k] - q[k]) * a; } for (let k = 0; k < 3; k++) D[o + k] = q[k] * k0; D[o + 3] = 255; }
   g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
@@ -147,9 +154,10 @@ function mbTex(art, rx = 1, ry = 1) { const key = art + rx + "x" + ry; if (MB_TE
 // Nahtloses weiches Rauschen mit Rasterweite Rx x Ry: fn(u, v) fuer u, v in 0 .. 1 -> 0 .. 1
 function mbRauschen(Rx, Ry, r) { const V = Float32Array.from({ length: Rx * Ry }, () => r()), w = t => t * t * (3 - 2 * t), q = (i, j) => V[((j % Ry + Ry) % Ry) * Rx + (i % Rx + Rx) % Rx]; return (u, v) => { const X = u * Rx, Y = v * Ry, i = Math.floor(X), j = Math.floor(Y), a = w(X - i), b = w(Y - j); return lerp(lerp(q(i, j), q(i + 1, j), a), lerp(q(i, j + 1), q(i + 1, j + 1), a), b); }; }
 // Holzmaserung (Farbe, laengs = u): Jahrringe als verzogene Baender, feine Fasern, dunkle Poren. hell/dunkel = Farben, ringe = Baender je Kachel
-function mbHolz(hell, dunkel, rx = 1, ry = 1, ringe = 9, seed = 5) { const key = ["holz", hell, dunkel, rx, ry, ringe, seed].join(); if (MB_TEX.has(key)) return MB_TEX.get(key);
+const mbHolz = (...a) => mbLauf(mbHolzT(...a));
+function* mbHolzT(hell, dunkel, rx = 1, ry = 1, ringe = 9, seed = 5) { const key = ["holz", hell, dunkel, rx, ry, ringe, seed].join(); if (MB_TEX.has(key)) return MB_TEX.get(key);
   const N = 512, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), img = g.createImageData(N, N), D = img.data, r = rng(seed), A = mbRauschen(2, 5, r), B = mbRauschen(5, 13, r), F = mbRauschen(10, 256, r), G = mbRauschen(28, 512, r), P = mbRauschen(40, 200, r), H = [16, 8, 0].map(k => hell >> k & 255), K = [16, 8, 0].map(k => dunkel >> k & 255);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N, t = (v * ringe + A(u, v) * 3.2 + B(u, v) * 0.7) % 1, ring = t < 0.8 ? t / 0.8 : (1 - t) / 0.2, f = F(u, v) * 0.6 + G(u, v) * 0.4, k = Math.min(1, Math.max(0, 0.12 + ring * ring * 0.55 + (f - 0.5) * 0.7)), po = P(u, v) > 0.86 ? 0.72 : 1, o = (y * N + x) * 4;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (!x && y % 32 === 31) yield; const u = x / N, v = y / N, t = (v * ringe + A(u, v) * 3.2 + B(u, v) * 0.7) % 1, ring = t < 0.8 ? t / 0.8 : (1 - t) / 0.2, f = F(u, v) * 0.6 + G(u, v) * 0.4, k = Math.min(1, Math.max(0, 0.12 + ring * ring * 0.55 + (f - 0.5) * 0.7)), po = P(u, v) > 0.86 ? 0.72 : 1, o = (y * N + x) * 4;
     for (let i = 0; i < 3; i++) D[o + i] = lerp(H[i], K[i], k) * po; D[o + 3] = 255; }
   g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; MB_TEX.set(key, t); return t; }
 // Weiche Kurve ohne Ueberschwingen durch [[x, y] ...] mit steigendem x (monotone kubische Hermite-Stuecke)

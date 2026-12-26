@@ -226,6 +226,6 @@ function prhPose(B, dt) { cg2Pose(B, dt); const U = B.cg2; if (!U) return; const
   if (!B.on) { U.ein = U.zu = 0; U.rein = false; } else { U.rein = U.rein ? !(h < 3 || (h < 19 && B.vy < -0.6)) : h > 3.2 && (B.vy > 0.4 || h > 20); U.ein = lauf(U.ein, U.rein, 1.7); U.zu = lauf(U.zu, h > 0.25, 1.5); } U.stellen(U.ein, U.zu, Math.max(0, Math.min(0.055, h - 0.02))); }
 
 // ---- Anschluss: fliegt etwas schneller und ruhiger als der Schulungshelikopter ----
-const PRIVATHELI = cg2Spaeter("Privathelikopter", 1, [10.9, 3.56, 13.1], [0, 1.77, 0.93], () => buildPrivatheli(1.0), { spec: { ...SCHULHELI.spec, max: 62, acc: 16, tilt: 0.1, tiltV: 0.0019, turn: 0.9 }, cockpit: [-1.44, 1.79], pose: prhPose,
+const PRIVATHELI = cg2Spaeter("Privathelikopter", 1, [10.9, 3.56, 13.1], [0, 1.77, 0.93], [buildPrivatheli, 1.0], { spec: { ...SCHULHELI.spec, max: 62, acc: 16, tilt: 0.1, tiltV: 0.0019, turn: 0.9 }, cockpit: [-1.44, 1.79], pose: prhPose,
   pts: [[0, 0.95, -3.85], [0, 0.9, -2.4], [0, 0.9, 1.4], [-0.85, 1.4, -1.2], [0.85, 1.4, -1.2], [-0.85, 1.4, 1.1], [0.85, 1.4, 1.1], [0, 3.2, -0.2], [-5.2, 2.95, -0.2], [5.2, 2.95, -0.2], [0, 2.95, -5.4], [0, 2.95, 5], [0, 1.75, 4.2], [-1.4, 1.85, 5], [1.4, 1.85, 5], [0, 3.4, 7.2], [-0.3, 2, 7.4], [0, 1, 6.9]],
   feet: [[-0.92, 0.99], [0.92, 0.99], [-0.12, -2.43], [0.12, -2.43]], circPts: [[0, -3], [0, -1.4], [0, 0.2], [0, 1.6]], circR: 1.05, circH: 3.1, exitPts: [[2.1, -0.04], [2.1, -1.5], [-2.1, -1.5], [-2.1, 0.2], [2.3, 1.6], [0, -5]] });

@@ -70,10 +70,10 @@ function* gcpdGen() {
   // beschlagnahmte Fahrzeuge (fahrbar, spaet gebaut)
   if (typeof addVehicle === "function") { const fwd = [e2[0], e2[1]], hIn = Math.atan2(fwd[0], fwd[1]), hOut = Math.atan2(-fwd[0], -fwd[1]);
     // [Spezifikation, Bau, Reihe, Feld (0 = erstes), Name]; Feldmitte s = Reihenanfang + 3 * Feld + 1,5, t = Reihenmitte; Front zur Gasse = Heck zur Gasse, also Nase hinein
-    const V = [[SPEC_ROLLS, () => buildRolls(0x6b1f2a), 0, 2, "Rolls-Royce"], [SPEC_AVENTADOR, () => buildAventador(0x2a7a3a), 0, 5, "Aventador"], [SPEC_GCLASS, () => buildGClass(0x30343a), 0, 8, "G-Klasse"], [SPEC_TAXI, () => buildTaxi(), 0, 11, "Taxi"],
-      [SPEC_NACHTFALKE, () => buildNachtfalke(0x5a1010), 0, 15, "Muscle-Car"], [SPEC_BIKE, () => buildBike(0x1f4f9a), 0, 18, "Motorrad"], [SPEC_SPECTRE, () => buildSpectre(0x8a8f96), 1, 3, "Spectre"], [SPEC_DELOREAN, () => buildDelorean(), 1, 7, "DeLorean"],
-      [SPEC_STREETFIGHTER, () => buildStreetfighter(), 2, 4, "Streetfighter"], [SPEC_ROLLS, () => buildRolls(0x1a1a1a), 3, 6, "Rolls-Royce"]];
-    for (const [spec, build, r, k, lbl] of V) { if (!spec) continue; const [s0, , t0, t1, dir] = VW.rows[r], p = f.W(s0 + 3 * k + 1.5, (t0 + t1) / 2, 0); addVehicle(spec, build, p[0], p[2], Y, dir < 0 ? hIn : hOut, lbl + " (beschlagnahmt)", 0x6b6f76); } }
+    const V = [[SPEC_ROLLS, () => buildRolls(0x6b1f2a), 0, 2, "Rolls-Royce", 0x6b1f2a], [SPEC_AVENTADOR, () => buildAventador(0x2a7a3a), 0, 5, "Aventador", 0x2a7a3a], [SPEC_GCLASS, () => buildGClass(0x30343a), 0, 8, "G-Klasse", 0x30343a], [SPEC_TAXI, () => buildTaxi(), 0, 11, "Taxi"],
+      [SPEC_NACHTFALKE, () => buildNachtfalke(0x5a1010), 0, 15, "Muscle-Car", 0x5a1010], [SPEC_BIKE, () => buildBike(0x1f4f9a), 0, 18, "Motorrad", 0x1f4f9a], [SPEC_SPECTRE, () => buildSpectre(0x8a8f96), 1, 3, "Spectre", 0x8a8f96], [SPEC_DELOREAN, () => buildDelorean(), 1, 7, "DeLorean"],
+      [SPEC_STREETFIGHTER, () => buildStreetfighter(), 2, 4, "Streetfighter"], [SPEC_ROLLS, () => buildRolls(0x1a1a1a), 3, 6, "Rolls-Royce", 0x1a1a1a]];
+    for (const [spec, build, r, k, lbl, farbe = 0x6b6f76] of V) { if (!spec) continue; const [s0, , t0, t1, dir] = VW.rows[r], p = f.W(s0 + 3 * k + 1.5, (t0 + t1) / 2, 0); addVehicle(spec, build, p[0], p[2], Y, dir < 0 ? hIn : hOut, lbl + " (beschlagnahmt)", farbe); } }
   if (typeof gpaBay === "function") { const n = f.dirW(0, -1), hIn = Math.atan2(-n[0], -n[2]), n2 = f.dirW(0, 1), hOut = Math.atan2(-n2[0], -n2[2]);   // alle Felder als Stellplaetze mit P (gotham-parkautos.js)
     for (const [s0, s1, t0, t1, dir] of VW.rows) for (let ss = s0; ss + 3 <= s1 + 0.01; ss += 3) { const p = f.W(ss + 1.5, (t0 + t1) / 2, 0); gpaBay(p[0], Y, p[2], dir < 0 ? hIn : hOut, 3, t1 - t0, "Verwahrstelle"); } }
   // Ueberdachung wie ein Solar-Carport: Paneele auf weissen Stuetzen, leicht geneigt; einzeln ueber Reihe 1 und 4, doppelt ueber Reihe 2 und 3 (Stuetzen in der Mitte)

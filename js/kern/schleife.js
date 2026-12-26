@@ -62,6 +62,7 @@ function frame() {
   }
   if (FLY.landing) schritt("Landung", batLandStep, dt);                                          // The Bat landet nach dem Holen (the-bat.js), auch wenn man inzwischen Geist ist
   schritt("Fahrzeuge", carFrame, dt); if (typeof gpaFrame === "function") schritt("Parkautos", gpaFrame, dt);   // Parkautos nah echt, fern als Instanz (gotham-parkautos.js)
+  if (typeof nahFrame === "function") schritt("Feine Fahrzeuge", nahFrame, dt);   // in der Naehe die feine, in der Ferne die einfache Fassung (fahrzeuge/nahfern.js)
   schritt("Schüsse", shotsStep, dt); schritt("Wasserwerfer", wasserFrame, dt);                                                             // Panzer: Schiessen, Granaten, Explosionen, Wracks (schiessen.js)
   if (typeof ggebCollStep === "function") schritt("Gebäude-Kollision", ggebCollStep);   // Gebaeude: Kollision nur in der Naehe (gotham-gebaeude.js)
   if (typeof gbstCollStep === "function") schritt("Baustellen-Kollision", gbstCollStep);                                      // Baustellen: Kollision nur in der Naehe (gotham-baustellen.js)

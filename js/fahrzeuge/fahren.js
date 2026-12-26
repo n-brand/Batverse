@@ -13,7 +13,7 @@ function carNear() {
 }
 function carSupport(x, z, feet) {
   let top = groundAt(x, z, feet);
-  for (const s of nearS) { if (!s.on || s.y1 > feet + CAR_STEP || s.y1 <= top) continue; if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) top = s.y1; }
+  for (const s of nearS) { if (!s.on || s.y1 > feet + CAR_STEP || s.y1 <= top) continue; if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) top = s.y1; }   // Rand zaehlt mit: genau auf der Naht zweier Bodenplatten war sonst kein Boden (ein Wagen in der Batcave stand senkrecht, 2026-12-26)
   return top;
 }
 // Wie pushOut, aber mit Radius R, Stufe 0,6 m, Fahrzeughoehe; die eigenen Parkkreise zaehlen nicht

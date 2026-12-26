@@ -26,6 +26,8 @@ const boxIn = (g, x0, x1, y0, y1, z0, z1, m) => B(Math.min(x0, x1), Math.max(x0,
 // Fensterglas (dunkel, deckend) mit Kennzeichen: in der Fahrersicht (V) blendet scheibenAus die eigenen Scheiben aus (vorher sah man bei 18 Fahrzeugen nur Schwarz, Review 2026-12-24)
 const Glas = (color, o = {}) => { const m = M(color, o); m.userData.glas = 1; return m; };
 function scheibenAus(C, aus) { if (!!C.scheibenWeg === aus) return; C.scheibenWeg = aus; C.g.traverse(o => { if (o.isMesh && o.material && o.material.userData && o.material.userData.glas) o.visible = !aus; }); }
+// Steht jemand bei (x, z) neben den Tueren des Fahrzeugs A (spec.tuerHeck: hinter den Hecktueren)? Spiel (nahfern.js) und Werkstatt (tuerStep)
+const tuerNah = (A, x, z) => { const dx = x - A.x, dz = z - A.z, c = Math.cos(A.h), n = Math.sin(A.h), q = Math.abs(dx * c - dz * n), l = dx * n + dz * c; return A.spec && A.spec.tuerHeck ? q < 1.6 && l > 2.4 && l < 5 : q > 0.8 && q < 2.7 && l > -1.8 && l < 1.5; };
 const meshIn = (g, geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; g.add(o); return o; };
 // Feste Teile eines Fahrzeugs je Material zu einem Netz zusammenfassen (Fahrzeuge sind "dynamisch" und werden sonst nicht zusammengefasst). Gleich aussehende Materialien
 // (nicht leuchtend, nicht durchsichtig) zaehlen als eines, weil viele Teile ihr Material selbst anlegen (Review 2026-12-24: 19 Fahrzeuge brauchten 1893 Zeichenaufrufe)

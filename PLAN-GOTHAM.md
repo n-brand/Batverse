@@ -251,6 +251,18 @@ Entwurf auf der Planungskarte steht (gotham/daten.js `militaerbasis2`, `zugnetz`
 
 Gotham Marina (nur ein kleiner Bootshafen mit 4 Stegen neben dem heutigen Containerterminal; Nicolas 2026-11-23: "Hafen bei Gotham viel zu hässlich und zu gross … ganz klein, Harbour und Westfield grösser"), Eastport Harbor (gross: 3 Docks, 6 Kräne, Containerlager, Yachthafen mit Mole, Fähre), Southcliff Harbor (mittel, 2 Docks, Yachthafen, Kräne), Marinehafen Fort Graystone (3 Piers, Bootshalle), Corsair Ferry Terminal (Fähre nach Eastport Harbor, 10,6 km, und 3 Bootsstege), Port Westfield in einer neuen Bucht der Westküste (grösster Hafen: 5 Docks, ca. 28 Kräne, grosses Containerlager, Hafenbahn; Bucht 2026-11-23 überarbeitet: ca. 2,6 km breit, 950 m tief, weiche Schultern). Gotham International Airport (2 Pisten 3,2 und 2,6 km, Terminal, Vorfeld, Frachthalle, Tower, Parkplätze, Bahnhof der Flughafenlinie ab Westfield), Corsair Airfield (Graspiste 900 m, 3 kleine Flugzeughallen, Fliegerclub). Daten: `haefen`, `faehreCorsair`, `flughaefen` in gotham/daten.js. Im Spiel: die Bucht (Küste der Insel-Welt) und die **Gotham Marina in 3D** (2026-11-23, js/gotham/gotham-marina.js); alle anderen Häfen und Flughäfen nur auf der Planungskarte. Ersetzt die Planung von N53 (Hafen neu, viel grösser, mit Docks).
 
+## Phase 13 – Notizen 26.12.2026 (Fahrzeuge)
+
+| Nr | Was | Stand |
+|----|-----|-------|
+| N55 | **Alle 39 Fahrzeuge im Spiel durch die feinen Fassungen ersetzen**, mit einfacher Fassung für die Ferne | fertig 2026-12-26 (`js/fahrzeuge/nahfern.js`) |
+| N56 | **BMW R 1300 "Titan"** als neues Motorrad, nach zwei Fotos (Zebra-Karbontank, Boxer, blaue Hinterfelge, Titanauspuff, Lachgasflasche) | in Arbeit, zuerst in der Werkstatt |
+| N57 | **Lamborghini Terzo Millennio 3**, von Grund auf neu, nach einem Foto | in Arbeit, zuerst in der Werkstatt |
+| N58 | **Police Pickup 3 und Police Van 3**, komplett neu gebaut | offen |
+| N59 | **Geldtransporter 3 und Abschleppwagen 3**, komplett neu gebaut (Hecktüren und Laderaum wie beim Geldtransporter 2, `heckTuer`) | offen |
+| N60 | **Körper in jedes Fahrzeug setzen** und je Fahrzeug einzeln Sitzposition, Haltung, Arme und Beine anpassen, damit es überall gut aussieht (auch Motorräder und Fluggeräte) | offen; bisher wird die Figur in den feinen Autos nur unter das Dach eingepasst |
+| N61 | **Private Limousine** mit Wayne-Aufschrift wie beim Privathelikopter | offen |
+
 ## Nicht Teil von Wayne Manor
 
 - **„Rampe und Polytrack game“** – klingt nach einem eigenen Spiel (Strecke mit Rampen, Stil wie Polytrack). Vorschlag: eigenes Projekt unter `sachen/`, eigener Plan.

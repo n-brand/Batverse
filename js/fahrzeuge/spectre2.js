@@ -41,11 +41,11 @@ function sp2Flaeche() {
   return { pkt, nrm, tY, sF, stelle, oben, sM, tM };
 }
 
-function buildSpectre2(col = 0xd2aa3c) {
+function* buildSpectre2T(col = 0xd2aa3c) {
   const g = new THREE.Group(), env = mbUmgebung(), F = sp2Flaeche(), { pkt, nrm, tY, sF, stelle, oben, sM, tM } = F;
   const phy = (c, o, e = 0.8) => { const m = new THREE.MeshPhysicalMaterial({ color: c, envMap: env, envMapIntensity: e, ...o }); m.userData.env0 = e; return m; };
   const std = (c, o, e = 0) => { const m = M(c, e ? { envMap: env, envMapIntensity: e, ...o } : o); if (e) m.userData.env0 = e; return m; };
-  const lack = phy(col, { metalness: 0.78, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 }, 0.95), schwarz = phy(0x07080a, { metalness: 0.3, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 });
+  const lack = phy(col, { userData: { lack: 1 }, metalness: 0.78, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 }, 0.95), schwarz = phy(0x07080a, { metalness: 0.3, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 });
   const chrom = std(0xe9ebee, { metalness: 1, roughness: 0.1 }, 1), silber = std(0xc3c8ce, { metalness: 0.9, roughness: 0.28 }, 0.9), dunkel = M(0x0b0c0e, { roughness: 0.85 }), rand = M(0x0a0b0d, { roughness: 0.7, side: THREE.DoubleSide });
   const glas = phy(0x1a232b, { metalness: 0.3, roughness: 0.03, transparent: true, opacity: 0.44, depthWrite: false }, 1.25);
 
@@ -67,7 +67,7 @@ function buildSpectre2(col = 0xd2aa3c) {
   const gB = mbKurve([[0.82, 0.822], [0.4, 0.836], [0, 0.838], [-0.6, 0.832], [-1.2, 0.812], [-1.7, 0.772], [-2.1, 0.716], [-2.5, 0.635], [-2.78, 0.56]]);   // halbe Breite an der Guertellinie (Scheibenfuss)
   const scheibe = f => f > 1.13 ? 0 : f > 0.81 ? 0.822 * Math.sqrt((1.13 - f) / 0.32) : gB(f);                                  // innerer Rand der Karosserie: Frontscheibenfuss, dann Guertellinie
   const bogen = fw => { const L = []; for (let k = 0; k <= 40; k++) { const a = k / 40 * Math.PI, f = fw + RA * Math.cos(a), y = YA + RA * Math.sin(a), [s, t] = stelle(f, y); L.push({ s, t0: t, f }); } return L; };
-  const bV = bogen(FV), bH = bogen(FH), sV0 = bV[0].s, sV1 = bV[40].s, sH0 = bH[0].s, sH1 = bH[40].s;
+  const bV = bogen(FV), bH = bogen(FH), sV0 = bV[0].s, sV1 = bV[40].s, sH0 = bH[0].s, sH1 = bH[40].s; yield;
   const innen = L => L.map(q => { const f = pkt(q.s, 8)[2], x = scheibe(f); return { ...q, t1: x > 0 ? mbNull(t => pkt(q.s, t)[0] - (x - 0.012), 6, tM) : tM }; });
   const ecke = (a, b, n, k) => mbLin(0, 1, n).map(u => ({ s: a + (b - a) * (1 - (1 - u) ** k) }));
   const sCowl = sF(0.81, 7.5), segs = [
@@ -76,7 +76,7 @@ function buildSpectre2(col = 0xd2aa3c) {
     { L: [...mbLin(sH1, sM - 2.6, 26).map(s => ({ s })), ...mbLin(sM - 2.6, sM, 16).slice(1).map(s => ({ s }))], h: 0 }];
   const T1 = mbLin(0, TS, 5), T2 = [...mbLin(TS, 4.6, 17), ...mbLin(4.6, TH, 15).slice(1)], T3 = mbLin(TH, tM, 14);
   for (const { L, h } of segs) for (const [T, m] of [[T1, silber], [T2, lack], [T3, h ? schwarz : lack]])
-    gitter(m, L.length - 1, T.length - 1, (i, j) => { const q = L[i], t = Math.max(q.t0 || 0, Math.min(q.t1 ?? tM, T[j])); return vP(q.s, t); });
+    gitter(m, L.length - 1, T.length - 1, (i, j) => { const q = L[i], t = Math.max(q.t0 || 0, Math.min(q.t1 ?? tM, T[j])); return vP(q.s, t); }); yield;
   // Radhaeuser (Regel "Radhaus geschlossen"): Kante des Kotfluegels nach innen, dunkle Schale und Wand bis zum Wagenboden
   for (const [L, fw] of [[bV, FV], [bH, FH]]) { const K = [{ s: L[0].s, t0: 0 }, ...L, { s: L[40].s, t0: 0 }], xi = 0.6;
     gitter(lack, K.length - 1, 1, (i, j) => { const p = pkt(K[i].s, K[i].t0), a = i <= 1 ? 0 : i >= 41 ? Math.PI : (i - 1) / 40 * Math.PI; return [[p[0] - j * 0.03, p[1], -p[2]], [0, -Math.sin(a), Math.cos(a)]]; }, 2, true);
@@ -104,7 +104,7 @@ function buildSpectre2(col = 0xd2aa3c) {
   haut(lack, [0.165, 0.13, 0.1], wR, oP, oN); haut(schwarz, dichte(0.1, -1.16), wR, oP, oN);                                      // Rahmen in Wagenfarbe, Dach schwarz
   haut(rand, [-1.16, -1.2], wR, oP, oN); haut(glas, dichte(-1.2, -1.9), wG, oP, oN); haut(rand, dichte(-1.2, -1.9), wF, oP, oN); haut(rand, [-1.9, -1.945], wR, oP, oN);   // Heckscheibe
   haut(schwarz, dichte(-1.945, -2.8, 0.04), wR, oP, oN);                                                                              // Heckdeckel schwarz, so schmal wie das Dach
-  haut(lack, dichte(1.15, -2.8, 0.04), mbLin(0, 1, 6), kP, kN);                                                                        // Holme in Wagenfarbe
+  haut(lack, dichte(1.15, -2.8, 0.04), mbLin(0, 1, 6), kP, kN); yield;                                                                        // Holme in Wagenfarbe
   const FE = q => { const f = rf(q); if (f > -0.95) return V0; const u = Math.min(1, (-0.95 - f) / 0.56); return 0.06 + (V0 - 0.06) * (1 - u ** 1.9); }, vL = q => Math.min(0.06, FE(q));
   haut(lack, dichte(1.15, -2.8, 0.04), [0, 0.03, vL], sP, sN);
   haut(rand, dichte(1.15, 0.86, 0.04), [vL, 0.35, 0.65, FE], sP, sN);                                                                 // Spiegeldreieck
@@ -139,7 +139,7 @@ function buildSpectre2(col = 0xd2aa3c) {
   const gf = (x, y) => 2.613 - 0.02 * (x / 0.48) ** 2 - 0.032 * Math.max(0, y - 0.5) / 0.5, bieg = geo => { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, -(gf(P.getX(i), P.getY(i)) + P.getZ(i))); const I = geo.index; if (I) for (let i = 0; i < I.count; i += 3) { const a = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, a); } geo.computeVertexNormals(); return geo; };
   { const rahmen = (o, h) => { const [xu, xo, yu, yo, r] = o, s = h || new THREE.Shape(); s.moveTo(-xu + r, yu); s.lineTo(xu - r, yu); s.quadraticCurveTo(xu, yu, xu - 0.001, yu + r); s.lineTo(xo, yo - r); s.quadraticCurveTo(xo, yo, xo - r, yo); s.lineTo(-xo + r, yo); s.quadraticCurveTo(-xo, yo, -xo, yo - r); s.lineTo(-xu + 0.001, yu + r); s.quadraticCurveTo(-xu, yu, -xu + r, yu); return s; };
     const sh = rahmen([0.505, 0.482, 0.44, 0.984, 0.03]); sh.holes.push(rahmen([0.477, 0.455, 0.468, 0.936, 0.012], new THREE.Path()));
-    const eg = new THREE.ExtrudeGeometry(sh, { depth: 0.036, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.007, bevelSegments: 3, curveSegments: 6 }); eg.setIndex(Array.from({ length: eg.attributes.position.count }, (_, i) => i)); geoZu(chrom, bieg(eg));
+    const eg = new THREE.ExtrudeGeometry(sh, { depth: 0.036, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.007, bevelSegments: 3, curveSegments: 6 }); eg.setIndex(Array.from({ length: eg.attributes.position.count }, (_, i) => i)); geoZu(chrom, bieg(eg)); yield;
     gitter(grillL, 8, 6, (i, j) => { const y = lerp(0.46, 0.945, j / 6), x = lerp(-0.485, 0.485, i / 8); return [[x, y, -gf(x, y) - 0.004], [0, 0, -1], [i / 8, j / 6]]; }, 1);
     for (let k = 0; k < 23; k++) { const x = lerp(-0.445, 0.445, k / 22), W = [[-0.0085, 0.006], [-0.0075, 0.026], [0, 0.033], [0.0075, 0.026], [0.0085, 0.006]], NW = [[-1, 0], [-0.75, 0.65], [0, 1], [0.75, 0.65], [1, 0]];   // Staebe
       gitter(chrom, 4, 4, (i, j) => { const y = lerp(0.466, 0.94, j / 4), xx = x * lerp(1.045, 1, j / 4) + W[i][0]; return [[xx, y, -gf(xx, y) - W[i][1]], [NW[i][0], 0, -NW[i][1]]]; }, 1); } }
@@ -147,7 +147,7 @@ function buildSpectre2(col = 0xd2aa3c) {
     linie(dunkel, K, 0.036, 0.003); linie(licht, K, 0.017, 0.007); const e = K[K.length - 1][0]; linie(licht, mbLin(0.892, 0.835, 5).map(y => st(e, y)), 0.012, 0.007); }
   { const s0 = vX(0.6, 0.71), s1 = vX(0.93, 0.71), R = feld(lampe, s0, s1, 0.648, 0.782, 0.006, 0.03, 20); linie(silber, R, 0.008, 0.009, 2, true);   // Scheinwerfer: dunkles Glas mit drei Linsen
     for (const k of [0.2, 0.48, 0.76]) feld(licht, lerp(s0, s1, k - 0.09), lerp(s0, s1, k + 0.09), 0.695, 0.737, 0.01, 0.012, 6); }
-  { const e = vX(0.86, 0.33); feld(dunkel, 0, e, 0.278, 0.392, 0.004, 0.02, 26); for (const y of [0.312, 0.354]) linie(chrom, mbLin(0, e - 0.1, 26).map(s => st(s, y)), 0.009, 0.012);   // Lufteinlass mit zwei Leisten
+  { const e = vX(0.86, 0.33); feld(dunkel, 0, e, 0.278, 0.392, 0.004, 0.02, 26); for (const y of [0.312, 0.354]) linie(chrom, mbLin(0, e - 0.1, 26).map(s => st(s, y)), 0.009, 0.012); yield;   // Lufteinlass mit zwei Leisten
     linie(chrom, mbLin(0, e, 26).map(s => st(s, 0.272)), 0.008, 0.004); }
   { const o = [0, 0.993, 2.5], L = pr => new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 14);                       // Kuehlerfigur, stilisiert: nach vorne gebeugt, Gewand nach hinten
     geoZu(chrom, L([[0, 0], [0.03, 0], [0.028, 0.006], [0.016, 0.012], [0.011, 0.02], [0, 0.02]]).translate(o[0], o[1], -o[2])); geoZu(chrom, L([[0.012, 0], [0.013, 0.02], [0.009, 0.045], [0.012, 0.062], [0.006, 0.074], [0, 0.076]]).rotateX(-0.42).translate(o[0], o[1] + 0.016, -o[2]));
@@ -162,7 +162,7 @@ function buildSpectre2(col = 0xd2aa3c) {
   band(chrom, dichte(0.86, -1.5, 0.04).map(q => { const v = FE(q), p = sP(q, v), k = sN(q, v); return [p.map((w, i) => w + k[i] * 0.003), k]; }).reverse(), 0.009);                                 // und schmal darueber
   band(dunkel, mbLin(0.07, 0.99, 6).map(k => { const q = -0.69, v = k * FE(q), p = sP(q, v), a = sN(q, v); return [p.map((w, i) => w + a[i] * 0.003), a]; }), 0.016);                             // Stoss der beiden Seitenscheiben
   linie(chrom, mbLin(0, 1, 70).map(u => [lerp(0, sCowl, u), TH]), 0.007, 0.0015);                                                          // Zierlinie zwischen Haube und Kotfluegel
-  { const w = L => gitter(dunkel, 24, 2, (i, j) => { const x = 0.8 * i / 24, f = 1.145 - 0.32 * (x / 0.83) ** 2 + L[j] * (1 - 0.6 * (i / 24) ** 4), [s, t] = oben(f, Math.max(0.004, x)); return vP(s, t, 0.004); }); w([0.034, 0.01, -0.02]);   // Windlauf: schwarzer Streifen vor der Frontscheibe
+  { const w = L => gitter(dunkel, 24, 2, (i, j) => { const x = 0.8 * i / 24, f = 1.145 - 0.32 * (x / 0.83) ** 2 + L[j] * (1 - 0.6 * (i / 24) ** 4), [s, t] = oben(f, Math.max(0.004, x)); return vP(s, t, 0.004); }); w([0.034, 0.01, -0.02]); yield;   // Windlauf: schwarzer Streifen vor der Frontscheibe
     const nah = (q, k, h) => { const p = oP(q, k), n = oN(q, k); return [[p[0] + n[0] * h, p[1] + n[1] * h, p[2] + n[2] * h], n]; };
     for (const [k0, k1] of [[0.62, -0.05], [-0.08, -0.78]]) { band(dunkel, mbLin(0, 1, 12).map(u => nah(lerp(1.075, 1.02, u), lerp(k0, k1, u), 0.012)), 0.014, 1); band(dunkel, mbLin(0, 1, 5).map(u => nah(lerp(1.12, 1.05, u), lerp(k0, k0 - 0.28, u), 0.018)), 0.016, 1); } }   // Scheibenwischer
   { const o = new THREE.SphereGeometry(1, 22, 14), P = o.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); P.setXYZ(i, x * 0.115 * (1 - 0.12 * z), Math.sign(y) * Math.abs(y) ** 0.8 * 0.068 + x * 0.008, z > 0 ? Math.min(z, 0.62) * 0.07 : z * 0.105); } o.computeVertexNormals(); geoZu(lack, o.translate(1.0, 1.165, -0.62), 2);   // Spiegel: runde Schale, Glas hinten
@@ -174,7 +174,7 @@ function buildSpectre2(col = 0xd2aa3c) {
   const rot = phy(0x5c0307, { metalness: 0.1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0xff1a0c, emissiveMap: tafel(256, 64, (c, w, h) => { c.fillStyle = "#3a3a3a"; c.fillRect(0, 0, w, h); c.strokeStyle = "#fff"; c.lineWidth = 6; c.beginPath(); c.moveTo(w, h * 0.22); c.lineTo(14, h * 0.16); c.lineTo(14, h * 0.86); c.lineTo(w * 0.42, h * 0.8); c.stroke(); c.lineWidth = 3; for (let k = 0; k < 9; k++) { c.beginPath(); c.moveTo(34 + k * 11, h * 0.34); c.lineTo(34 + k * 11, h * 0.68); c.stroke(); } }) }, 0.7); rot.userData.em = [1.25, 1.9];
   { const s0 = sF(-2.4, 5, 10, sM - 1), s1 = hX(0.68, 0.82), u0 = u => lerp(0.885, 0.705, Math.min(1, u * 1.5) ** 0.8), u1 = u => lerp(0.93, 0.925, u);
     const R = feld(null, s1, s0, u => u0(1 - u), u => u1(1 - u), 0, 0.012, 26); gitter(rot, 30, 8, (i, j) => { const u = i / 30, [p, q] = vP(...st(lerp(s0, s1, u), lerp(u0(u), u1(u), j / 8)), 0.006); return [p, q, [1 - u, j / 8]]; }); linie(chrom, R.reverse(), 0.007, 0.008, 2, true); }
-  { const s0 = hX(0.6, 0.95), bot = x => 0.915 + 0.12 * (x / 0.6) ** 2; gitter(schwarz, 24, 6, (i, j) => { const s = lerp(s0, sM, i / 24), a = tY(s, bot(pkt(s, 5)[0]), 0, 6.5); return vP(s, lerp(a, 6.9, j / 6), 0.004); }); }                              // schwarze Heckblende bis zum Bogen
+  { const s0 = hX(0.6, 0.95), bot = x => 0.915 + 0.12 * (x / 0.6) ** 2; gitter(schwarz, 24, 6, (i, j) => { const s = lerp(s0, sM, i / 24), a = tY(s, bot(pkt(s, 5)[0]), 0, 6.5); return vP(s, lerp(a, 6.9, j / 6), 0.004); }); } yield;                              // schwarze Heckblende bis zum Bogen
   { const s0 = hX(0.27, 0.6); feld(dunkel, s0, sM, 0.545, 0.665, 0.004, 0.02, 12); feld(M(0xdfe2e4, { roughness: 0.45 }), hX(0.25, 0.6), sM, 0.558, 0.652, 0.008, 0.012, 12); }                      // Kennzeichenfeld (leer)
   linie(chrom, mbLin(sF(-2.5, 3, 10, sM - 1), sM, 40).map(s => st(s, 0.47)), 0.014, 0.006); linie(rot, mbLin(hX(0.82, 0.41), hX(0.62, 0.41), 8).map(s => st(s, 0.41)), 0.022, 0.006);
   { const s0 = sF(-2.12, 1.5, 10, sM - 1), y1 = u => lerp(0.3, 0.435, Math.min(1, u * 2.2) ** 0.7); gitter(silber, 34, 4, (i, j) => { const u = i / 34, s = lerp(s0, sM, u); return vP(s, lerp(0, tY(s, y1(u), 0, 4), j / 4), 0.005); });   // Diffusor silbern, steigt nach hinten an und folgt dem runden Heck
@@ -188,7 +188,7 @@ function buildSpectre2(col = 0xd2aa3c) {
   haut(himmel, dichte(0.165, -1.17, 0.12), wR, oP, oN, -0.03, true); haut(stoff, dichte(1.1, -2.0, 0.1), [0, 0.5, 1], kP, kN, -0.028, true); haut(stoff, dichte(-0.93, -2.0, 0.1), [q => FE(q), V0], sP, sN, -0.026, true);
   const innenF = f => sst(-0.86, -1.04, f);                                                                     // 0 = Tuer, 1 = neben der Rueckbank (vor dem Radhaus)
   const wand = (f, y) => { const yo = gBy(f) + 0.024, xo = gB(f) - 0.01, k = innenF(f), xt = lerp(xo, 0.775, clamp01((yo - y) / 0.14) ** 0.6), xr = lerp(xo, 0.585, clamp01((yo - y) / 0.2)); return lerp(xt, xr, k); };
-  const wandN = [-1, 0.05, 0], WF = dichte(0.86, -1.95, 0.08), wandY = (f, v) => lerp(gBy(f) + 0.024, 0.31, v);
+  const wandN = [-1, 0.05, 0], WF = dichte(0.86, -1.95, 0.08), wandY = (f, v) => lerp(gBy(f) + 0.024, 0.31, v); yield;
   gitter(leder2, WF.length - 1, 4, (i, j) => { const f = WF[i], y = wandY(f, j / 4 * 0.3); return [[wand(f, y), y, -f], j ? wandN : [-0.7, 0.7, 0]]; }); gitter(leder, WF.length - 1, 4, (i, j) => { const f = WF[i], y = wandY(f, 0.3 + j / 4 * 0.7); return [[wand(f, y), y, -f], wandN]; });   // Tuertafel oben dunkel, unten hell
   gitter(gold, 24, 1, (i, j) => { const f = lerp(0.72, -0.82, i / 24), y = wandY(f, 0.3) + 0.012 - j * 0.014; return [[wand(f, y) - 0.004, y, -f], wandN]; });
   kissen(leder, 0.752, 0.71, 0.0, 0.05, 0.045, 0.42, 0.5, 0, 2);                                                  // Armlehne
@@ -204,7 +204,7 @@ function buildSpectre2(col = 0xd2aa3c) {
   for (const sd of [-1, 1]) {
     kissen(leder, sd * 0.41, 0.52, -0.42, 0.25, 0.1, 0.28, 0.42, 0.06); kissen(leder, sd * 0.41, 0.86, -0.74, 0.235, 0.33, 0.085, 0.45, 0.2); kissen(leder, sd * 0.41, 1.225, -0.83, 0.13, 0.085, 0.05, 0.55, 0.12);            // Vordersitze (Lehnen nach hinten geneigt; kippten bis 2026-12-26 nach vorne)
     for (const k of [-1, 1]) { kissen(leder, sd * 0.41 + k * 0.205, 0.83, -0.69, 0.045, 0.27, 0.1, 0.6, 0.2); kissen(leder, sd * 0.41 + k * 0.215, 0.575, -0.42, 0.04, 0.07, 0.25, 0.6, 0.06); }
-    kissen(leder2, sd * 0.41, 0.84, -0.815, 0.2, 0.28, 0.045, 0.4, 0.2);                                         // dunkle Lehnenrueckseite
+    kissen(leder2, sd * 0.41, 0.84, -0.815, 0.2, 0.28, 0.045, 0.4, 0.2); yield;                                         // dunkle Lehnenrueckseite
     kissen(leder, sd * 0.33, 0.55, -1.3, 0.25, 0.1, 0.26, 0.42, 0.05); kissen(leder, sd * 0.33, 0.86, -1.6, 0.245, 0.27, 0.085, 0.45, 0.32); kissen(leder, sd * 0.33, 1.13, -1.71, 0.12, 0.075, 0.05, 0.55, 0.25); }                // Rueckbank
   gitter(leder2, 4, 1, (i, j) => { const f = lerp(-1.64, -2.0, i / 4); return [[(gB(f) - 0.045) * (1 - 2 * j), 1.046, -f], [0, 1, 0]]; }, 1);           // Hutablage
 
@@ -221,7 +221,7 @@ function buildSpectre2(col = 0xd2aa3c) {
   const dreh = (m, P, n = 48) => geoZu(m, new THREE.LatheGeometry(P.map(([r, x]) => new THREE.Vector2(r, x)), n).rotateZ(-Math.PI / 2));   // Drehkoerper um die Radachse, x nach aussen
   dreh(felge, [[0.25, 0.092], [0.268, 0.112], [0.284, 0.132], [0.293, 0.138], [0.299, 0.133], [0.3, 0.1]]); dreh(bett, [[0.256, 0.1], [0.248, 0.02], [0.246, -0.06], [0.262, -0.12], [0.29, -0.134]]);
   dreh(felge, [[0.045, 0.118], [0.052, 0.12], [0.06, 0.116], [0.062, 0.09]], 30); dreh(bett, [[0, 0.106], [0.047, 0.106]], 30);
-  for (let k = 0; k < 7; k++) gitter(felge, 10, 4, (i, j) => { const u = i / 10, r = 0.052 + 0.208 * u, a = k / 7 * Math.PI * 2 + 0.34 * u ** 1.25, h = (0.31 - 0.15 * u + 0.17 * u * u) * [-1, -0.86, 0, 0.86, 1][j], x = 0.104 + 0.026 * u ** 1.6 - [0.026, 0.001, 0, 0.001, 0.026][j]; return [[x, Math.cos(a + h) * r, Math.sin(a + h) * r], ein([1, [-0.9, -0.12, 0, 0.12, 0.9][j] * -Math.sin(a + h), [-0.9, -0.12, 0, 0.12, 0.9][j] * Math.cos(a + h)])]; }, 1);
+  for (let k = 0; k < 7; k++) gitter(felge, 10, 4, (i, j) => { const u = i / 10, r = 0.052 + 0.208 * u, a = k / 7 * Math.PI * 2 + 0.34 * u ** 1.25, h = (0.31 - 0.15 * u + 0.17 * u * u) * [-1, -0.86, 0, 0.86, 1][j], x = 0.104 + 0.026 * u ** 1.6 - [0.026, 0.001, 0, 0.001, 0.026][j]; return [[x, Math.cos(a + h) * r, Math.sin(a + h) * r], ein([1, [-0.9, -0.12, 0, 0.12, 0.9][j] * -Math.sin(a + h), [-0.9, -0.12, 0, 0.12, 0.9][j] * Math.cos(a + h)])]; }, 1); yield;
   const RAD_T = [...TEILE].map(([m, l]) => [m, mergeGeometries(l, false)]); TEILE.clear();
   dreh(stahl, [[0.07, 0.05], [0.085, 0.05], [0.09, 0.03], [0.205, 0.03], [0.207, 0.026], [0.207, 0.004], [0.205, 0], [0.09, 0]], 40); const SCH_T = [...TEILE].map(([m, l]) => [m, mergeGeometries(l, false)]); TEILE.clear();
   { const sh = new THREE.Shape(); sh.absarc(0, 0, 0.222, 0.35, 1.3, false); sh.absarc(0, 0, 0.135, 1.3, 0.35, true); sh.closePath(); geoZu(gold, new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 10 }).rotateY(Math.PI / 2).translate(-0.02, 0, 0)); }
@@ -237,6 +237,7 @@ function buildSpectre2(col = 0xd2aa3c) {
     nadeln[0].rotation.z = 2.356 - 4.712 * Math.min(1, T0.v / 55.6); nadeln[1].rotation.z = 2.356 - 4.712 * Math.min(1, Math.abs(T0.a) / 20); };
   return { g, wheels };
 }
+const buildSpectre2 = mbStuecke(buildSpectre2T);
 // Werte wie beim Spectre (Fahrgefuehl gleich), Raeder, Radstand, Spur und Sitz nach dem neuen Modell
 const SPEC_SPECTRE2 = { ...SPEC_SPECTRE, name: "Rolls-Royce Spectre 2", wheels: [[-0.845, -1.735], [0.845, -1.735], [-0.875, 1.475], [0.875, 1.475]], wb: 3.21, track: 1.72, seat: [-0.42, 1.17, 0.3], bodyH: 1.57,
   msg: "Rolls-Royce Spectre 2: W/S Gas/Bremse, A/D lenken, V Fahrersicht, R zurücksetzen, L Autoaufzug, Shift aussteigen" };

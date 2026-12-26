@@ -107,17 +107,20 @@ function vehHit(v, p) {
   if (v.hp > 0) { toast(vehName(v) + " getroffen – hält noch " + v.hp + " von " + max); return; }
   vehDestroy(v);
 }
+// Modell g verkohlt (an) oder wieder heil; Spiegelung und Klarlack der feinen Fassungen gehen mit weg
+function vehKohle(g, an) { if (!!g.userData.kohle === an) return; g.userData.kohle = an;
+  const burn = m => { const c = m.clone(); if (c.color) c.color.lerp(new THREE.Color(0x1b1815), 0.86); if (c.emissive) c.emissive.set(0); if (c.map && !c.transparent) c.map = null; if (c.userData.env0) { c.userData.env0 *= 0.1; c.roughness = Math.max(0.8, c.roughness || 0); if (c.clearcoat) c.clearcoat = 0; } return c; };
+  g.traverse(o => { if (!o.isMesh) return; if (an) { o.userData.mat0 = o.material; o.material = Array.isArray(o.material) ? o.material.map(burn) : burn(o.material); } else if (o.userData.mat0) { o.material = o.userData.mat0; delete o.userData.mat0; } }); }
 function vehDestroy(v) {
   if (v.on && v.leave) { v.leave(); if (walking && !ghost) { player.pos.set(v.x + Math.cos(v.h) * 2.2, v.y + 0.5, v.z - Math.sin(v.h) * 2.2); player.vy = 0; } }   // wer darin sitzt, steht daneben (vorher fuhr das brennende Wrack weiter)
   v.dead = true; v.boomT = clock.elapsedTime; v.wreckRoll = (Math.random() - 0.5) * 0.25; v.wreckPitch = (Math.random() - 0.5) * 0.12;
   fxBoom(new THREE.Vector3(v.x, v.y + (JETS.includes(v) ? 0 : bodyHOf(v) * 0.6), v.z), true); toast(vehName(v) + " zerstört");
-  v.g.traverse(o => { if (!o.isMesh) return; o.userData.mat0 = o.material; const burn = m => { const c = m.clone(); if (c.color) c.color.lerp(new THREE.Color(0x1b1815), 0.86); if (c.emissive) c.emissive.set(0); if (c.map && !c.transparent) c.map = null; return c; };
-    o.material = Array.isArray(o.material) ? o.material.map(burn) : burn(o.material); });
+  vehKohle(v.g, true);
   SHOT.fires.push({ v, t0: clock.elapsedTime, cones: [0, 1, 2].map(i => { const c = fxAddMesh(fxCone, fxAdd(i ? 0xff6a10 : 0xffc040), new THREE.Vector3(), 1); return c; }), puff: 0 });
 }
 function vehRepair(v) {
   if (!v.dead) { v.hp = undefined; return; }
-  v.g.traverse(o => { if (o.isMesh && o.userData.mat0) { o.material = o.userData.mat0; delete o.userData.mat0; } });
+  vehKohle(v.g, false);
   v.dead = false; v.hp = undefined; const f = SHOT.fires.findIndex(q => q.v === v); if (f >= 0) { for (const c of SHOT.fires[f].cones) scene.remove(c); SHOT.fires.splice(f, 1); }
 }
 // Einsteigen in Wracks sperren, Holen repariert

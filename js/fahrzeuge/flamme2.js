@@ -1,5 +1,5 @@
 // Batverse – Flammen, Version 2: Nitro, Sprungduese und Nachbrenner (Nicolas 2026-12-26: "nitro und boost animation - flamme die hinten rauskommt auch noch ueberarbeiten"). Klassisches Skript nach
-// kern/basis.js, bisher nur in der Werkstatt geladen (werkstatt/index.html). Die bisherigen Kegel in modelle.js und jet.js bleiben unveraendert.
+// kern/basis.js; Werkstatt (werkstatt/index.html) und Spiel (mit den feinen Fassungen, nahfern.js). Die bisherigen Kegel in modelle.js und jet.js gehoeren zur einfachen Fassung fuer die Ferne.
 // flamme2(par, { art, r, l, pos, q, duesen, kraft }) -> unsichtbare Gruppe mit demselben Vertrag wie die alte flame: fahren.js, werkstatt.js und jet.js setzen daran nur visible und scale.z, das Bild daneben folgt.
 //   art = "nitro" (blau mit Stossrauten) | "schub" (kurzer Feuerstoss beim Sprung) | "brenner" (Nachbrenner des Jets); r = Halbmesser der Duese, l = Laenge bei voller Kraft, pos = Mitte der Duese in par (+z = hinten),
 //   q = [breit, hoch] Querschnitt, duesen = [[x, y, z, Massstab], ...] weitere Duesen neben pos, kraft(steuer) -> 0 .. 1
@@ -110,6 +110,7 @@ function flamme2(par, { art = "nitro", r = 0.17, l = 2.4, pos = [0, 0, 0], q = [
     { const g = r * (6.5 + 3 * (1 - Z.blitz)); blitz.scale.set(g, g, 1); blitz.material.opacity = Math.min(1, Z.blitz * 1.1); blitz.material.rotation = Z.bx + (Z.an ? 0 : 0.6); blitz.visible = Z.blitz > 0.02; }
     { const L = l * (0.3 + 0.7 * Z.k), y0 = FLA2.boden(V.x, V.z, V.y + 0.3), h = Math.max(0, V.y - y0), f = Math.exp(-h * 0.9), w = Math.hypot(ez.x, ez.z) || 1; W.set(ez.x / w, 0, ez.z / w); const b = 1.5 + r * 9 + h * 1.2; boden.matrixWorld.set(W.z * b, 0, W.x * L * 2.1, V.x + W.x * L * 0.42, 0, 1, 0, y0 + 0.03, -W.x * b, 0, W.z * L * 2.1, V.z + W.z * L * 0.42, 0, 0, 0, 1); boden.material.opacity = Math.min(0.9, (0.62 * k1 + 0.6 * Z.blitz) * f * fl * 1.5); boden.material.color.copy(S[0].hof.material.color); boden.visible = boden.material.opacity > 0.01; }
     if (Z.an) { Z.fu += A.funken * dt * soll; while (Z.fu >= 1) { Z.fu--; wurf(1, 0.8); } Z.ra += A.rauch * dt * soll; while (Z.ra >= 1) { Z.ra--; qualm(1, art === "schub" ? 0.42 : 0.16); } } };
+  steuer.bild = bild;   // nahfern.js nimmt beides aus Kopien geparkter Fahrzeuge heraus
   const um = steuer.updateMatrixWorld; steuer.updateMatrixWorld = function (x) { um.call(this, x); schritt(); };   // laeuft mit jedem Bild mit, solange das Fahrzeug in der Szene ist
   return steuer; }
 FLA2.glutfarbe = new THREE.Color(0xff6a18);

@@ -273,10 +273,11 @@ function windeTaste() { const W = WINDE; if (W.last) { W.fall.push(W.last); W.la
   if (W.st === "ab") { W.st = "ein"; if (typeof toast === "function") toast("Seil wird eingezogen"); } else { W.st = "ab"; if (typeof toast === "function") toast("Seilwinde: Haken wird abgelassen – über ein Fahrzeug fliegen"); } }
 function windeBoden(x, z, y) { return typeof groundAt === "function" ? groundAt(x, z, y) : 0; }
 const windeAkt = () => { try { return typeof AKT !== "undefined" ? AKT : null; } catch (e) { return null; } };   // Werkstatt-Modell (let, beim Laden noch nicht da)
-function windeStep(B, dt) { const W = WINDE; if (!B.on && W.L < 0.01 && !W.last && !W.fall.length) return; if (!W.tip) { W.tip = new THREE.Object3D(); W.tip.position.set(1.28, 1.45, -0.4); B.g.children[0].add(W.tip);
+function windeStep(B, dt) { const W = WINDE; if (!B.on && W.L < 0.01 && !W.last && !W.fall.length) return; if (!W.tip) { W.tip = new THREE.Object3D();
     W.seil = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 6).translate(0, -0.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.8 })); W.seil.userData.dynamic = true; W.seil.visible = false; scene.add(W.seil);
     W.haken = new THREE.Group(); const st = new THREE.MeshStandardMaterial({ color: 0xd4a640, metalness: 0.6, roughness: 0.35 }); W.haken.add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.12), st)); const h = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 6, 12, Math.PI * 1.5), st); h.position.y = -0.3; W.haken.add(h);
     W.haken.userData.dynamic = true; W.haken.visible = false; scene.add(W.haken); }
+  if (W.tip.parent !== B.g.children[0]) { W.tip.position.set(...(B.cg2 ? CG2_WINDE : [1.28, 1.45, -0.4])); B.g.children[0].add(W.tip); }   // einfache oder feine Fassung (nahfern.js)
   B.g.updateMatrixWorld(true); const T = W.tip.getWorldPosition(new THREE.Vector3()), gr = windeBoden(T.x, T.z, T.y);
   W.ziel = W.last ? 9 : W.st === "ab" ? Math.min(30, Math.max(0, T.y - gr - 0.5)) : 0; W.L += Math.sign(W.ziel - W.L) * Math.min(Math.abs(W.ziel - W.L), 5 * dt);
   const P = T.clone(); P.y -= W.L; W.seil.visible = W.haken.visible = W.L > 0.15; W.seil.position.copy(T); W.seil.scale.set(1, Math.max(0.01, W.L), 1); W.haken.position.copy(P); W.haken.rotation.y = B.h;

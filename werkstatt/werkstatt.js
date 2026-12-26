@@ -338,7 +338,7 @@ let setModus = m => { const war = modus; modus = m; if (m !== "orbit" && typeof 
   if (m !== "drive" && m !== "person" && m !== "geist" && document.pointerLockElement) document.exitPointerLock();
   if (m === "drive" && AKT && !AKT.flug) { kYaw = AKT.h; kPitch = -0.12; A_view = 0; }
   if (m === "drive" && AKT && AKT.flug && war !== "drive") flugStart();
-  if (m !== "drive") { ZOOM.z = ZOOM.t = 1; ZOOM.un = 0; }
+  if (m !== "drive") { ZOOM.z = ZOOM.t = 1; ZOOM.un = 0; if (AKT && AKT.flame) { AKT.flame.visible = false; AKT.boostOn = false; AKT.jet = 0; if (AKT.jetM) AKT.jetM.emissiveIntensity = 0; } }   // Nitro und Duese gehen aus, wenn man mitten im Schub aufhoert zu fahren
   camera.fov = m === "drive" || m === "person" || m === "geist" ? 70 : 45; if (m === "drive") camera.near = 0.15; camera.updateProjectionMatrix();   // Nahgrenze wie im Spiel (startWalk), sonst fehlt in der Fahrersicht das Lenkrad
   if (m === "person" && typeof personStart === "function") personStart();
   if (m === "geist" && war !== "geist" && typeof geistStart === "function") geistStart();   // Geist-Modus (geist.js)

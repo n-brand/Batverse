@@ -79,6 +79,7 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 | Werkstatt: Gebäude alt und neu | Auswahl oben "Gebäude (alt und neu)"; Knopf "Zu Fuss davor" in der Infotafel |
 | Werkstatt: Figuren alt und neu | Auswahl oben "Figuren (alt und neu)"; Knopf "Zu Fuss davor" in der Infotafel, auch im Teleport-Menü (T) |
 | Werkstatt: weitere zweite Fassungen | Auswahl oben: "Fahrzeuge", "Wayne Manor Fassade", "Wayne Manor innen", "Strasse in Gotham", "U-Bahn", "Wald", "Batman und Bruce", "Nitro und Boost" (je alt und neu), Knöpfe "Zu Fuss" in der Infotafel und im Teleport-Menü (T); einzelne Fahrzeuge zum Fahren und Fliegen in der Modell-Liste ("… 2 (neu)") |
+| Werkstatt: Autotüren öffnen | Knopf "Türen öffnen" in der Infotafel, oder zu Fuss daneben stehen (BMW i8, McLaren Artura Spider, Lykan, Aventador 3, Revuelto; beim Police Van 2 die Hecktüren) |
 | Werkstatt: Geheimgang (Manor innen 2) | in der Bibliothek vor der Standuhr stehen bleiben, sie gleitet zur Seite |
 | Werkstatt: als neuer Batman oder Bruce laufen | Knopf in der Infotafel bei "Batman und Bruce"; V = dritte Person, C = hocken |
 | Werkstatt-Teleport und Einsteigen | **T** = Teleport-Menü (Orte und Fahrzeuge, immer als Person); vor dem Fahrzeug **Rechtsklick oder F** = einsteigen, im Fahrzeug **F oder E** (Fluggeräte Shift) = aussteigen, du stehst wieder als Person daneben |

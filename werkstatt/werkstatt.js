@@ -11,35 +11,53 @@ const MODELLE = [
   { name: "Nachtfalke 2 (neu)", spec: SPEC_NACHTFALKE2, bau: () => buildNachtfalke2() },
   { name: "Aventador LP 700-4", spec: SPEC_AVENTADOR, bau: () => buildAventador() },
   { name: "Aventador LP 700-4 2 (neu)", spec: SPEC_AVENTADOR2, bau: () => buildAventador2() },
-  { name: "Lamborghini Aventador LP 700-4 (3, in Arbeit)", spec: SPEC_AVENTADOR3, bau: () => buildAventador3() },
+  { name: "Lamborghini Aventador LP 700-4 (3. Fassung)", spec: SPEC_AVENTADOR3, bau: () => buildAventador3() },
   { name: "Rolls-Royce Spectre", spec: SPEC_SPECTRE, bau: () => buildSpectre() },
   { name: "Rolls-Royce Spectre 2 (neu)", spec: SPEC_SPECTRE2, bau: () => buildSpectre2() },
   { name: "Rolls-Royce (grau)", spec: SPEC_ROLLS, bau: () => buildRolls(0x55585e) },
   { name: "Rolls-Royce (grau) 2 (neu)", spec: SPEC_ROLLS2, bau: () => buildRolls2(0x55585e) },
   { name: "Mercedes-Benz G-Klasse", spec: SPEC_GCLASS, bau: () => buildGClass(0x141a22) },
-  { name: "Mercedes-Benz G-Klasse 2 (in Arbeit)", spec: SPEC_GKLASSE2, bau: () => buildGKlasse2(0x141a22) },
-  { name: "BMW i8 (in Arbeit)", spec: SPEC_BMWI8, bau: () => buildBmwI8() },
-  { name: "McLaren Artura Spider (in Arbeit)", spec: SPEC_ARTURA, bau: () => buildArtura() },
-  { name: "Lykan HyperSport (in Arbeit)", spec: SPEC_LYKAN, bau: () => buildLykan() },
-  { name: "Lamborghini Revuelto (in Arbeit)", spec: SPEC_REVUELTO, bau: () => buildRevuelto() },
+  { name: "Mercedes-Benz G-Klasse 2 (neu)", spec: SPEC_GKLASSE2, bau: () => buildGKlasse2(0x141a22) },
+  { name: "BMW i8 (blau-weiss)", spec: SPEC_BMWI8, bau: () => buildBmwI8() },
+  { name: "McLaren Artura Spider", spec: SPEC_ARTURA, bau: () => buildArtura() },
+  { name: "Lykan HyperSport", spec: SPEC_LYKAN, bau: () => buildLykan() },
+  { name: "Lamborghini Revuelto", spec: SPEC_REVUELTO, bau: () => buildRevuelto() },
   { name: "Gotham Police", spec: SPEC_POLICE, bau: () => buildPolice() },
+  { name: "Gotham Police 2 (neu)", spec: SPEC_POLICE2, bau: () => buildPolice2() },
   { name: "Gotham Taxi", spec: SPEC_TAXI, bau: () => buildTaxi() },
+  { name: "Gotham Taxi 2 (neu)", spec: SPEC_TAXI2, bau: () => buildTaxi2() },
   { name: "Gotham Police Van", spec: SPEC_POLIZEIVAN, bau: () => buildPolizeiVan() },
+  { name: "Gotham Police Van 2 (neu)", spec: SPEC_POLIZEIVAN2, bau: () => buildPolizeiVan2() },
   { name: "Gotham Police Motorrad", spec: SPEC_POLIZEIMOTORRAD, bau: () => buildPolizeiMotorrad() },
+  { name: "Gotham Police Motorrad 2 (neu)", spec: SPEC_POLIZEIMOTORRAD2, bau: () => buildPolizeiMotorrad2() },
   { name: "Gotham Police Pickup", spec: SPEC_POLIZEIPICKUP, bau: () => buildPolizeiPickup() },
+  { name: "Gotham Police Pickup 2 (neu)", spec: SPEC_POLIZEIPICKUP2, bau: () => buildPolizeiPickup2() },
   { name: "Piranha I Kommandofahrzeug", spec: SPEC_PIRANHA_K, bau: () => buildPiranha("kommando") },
+  { name: "Piranha I Kommandofahrzeug 2 (neu)", spec: SPEC_PIRANHA_K2, bau: () => buildPiranha2("kommando") },
   { name: "Piranha I Sanitätsfahrzeug", spec: SPEC_PIRANHA_S, bau: () => buildPiranha("sanitaet") },
+  { name: "Piranha I Sanitätsfahrzeug 2 (neu)", spec: SPEC_PIRANHA_S2, bau: () => buildPiranha2("sanitaet") },
   { name: "Panzerjäger 90", spec: SPEC_PZJ90, bau: () => buildPiranha("pzj90") },
+  { name: "Panzerjäger 90 2 (neu)", spec: SPEC_PZJ90_2, bau: () => buildPiranha2("pzj90") },
   { name: "Duro IIIP", spec: SPEC_DURO, bau: () => buildDuro() },
+  { name: "Duro IIIP 2 (neu)", spec: SPEC_DURO2, bau: () => buildDuro2() },
   { name: "Minotaurus (Drohnenpanzer)", spec: SPEC_MINOTAURUS, bau: () => buildMinotaurus() },
+  { name: "Minotaurus 2 (neu)", spec: SPEC_MINOTAURUS2, bau: () => buildMinotaurus2() },
   { name: "Gotham Secure (Geldtransporter)", spec: SPEC_GELDTRANSPORTER, bau: () => buildGeldtransporter() },
+  { name: "Gotham Secure 2 (neu)", spec: SPEC_GELDTRANSPORTER2, bau: () => buildGeldtransporter2() },
   { name: "Gotham Fire Engine", spec: SPEC_FIRE_ENGINE, bau: () => buildFireTruck("engine") },
+  { name: "Gotham Fire Engine 2 (neu)", spec: SPEC_FIRE_ENGINE2, bau: () => buildFireTruck2("engine") },
   { name: "Gotham Fire Ladder", spec: SPEC_FIRE_LADDER, bau: () => buildFireTruck("ladder") },
+  { name: "Gotham Fire Ladder 2 (neu)", spec: SPEC_FIRE_LADDER2, bau: () => buildFireTruck2("ladder") },
   { name: "Gotham Fire Chief", spec: SPEC_FIRE_CHIEF, bau: () => buildFireChief() },
+  { name: "Gotham Fire Chief 2 (neu)", spec: SPEC_FIRE_CHIEF2, bau: () => buildFireChief2() },
   { name: "Gotham Fire Crane", spec: SPEC_FIRE_CRANE, bau: () => buildFireCrane() },
+  { name: "Gotham Fire Crane 2 (neu)", spec: SPEC_FIRE_CRANE2, bau: () => buildFireCrane2() },
   { name: "Gotham Towing (Abschleppwagen)", spec: SPEC_TOW, bau: () => buildTowTruck() },
+  { name: "Gotham Towing 2 (neu)", spec: SPEC_TOW2, bau: () => buildTowTruck2() },
   { name: "Gotham Transit (Bus)", spec: SPEC_BUS, bau: () => buildBus() },
+  { name: "Gotham Transit 2 (neu)", spec: SPEC_BUS2, bau: () => buildBus2() },
   { name: "Gotham Construction (Grossmuldenkipper)", spec: SPEC_HAUL, bau: () => buildHaulTruck() },
+  { name: "Gotham Construction 2 (neu)", spec: SPEC_HAUL2, bau: () => buildHaulTruck2() },
   { name: "Panzer", spec: SPEC_TANK, bau: () => buildTank() },
   { name: "Panzer 2 (neu)", spec: SPEC_PANZER2, bau: () => buildPanzer2() },
   { name: "Gemini Concept GT", spec: SPEC_GEMINI, bau: () => buildGemini() },
@@ -51,13 +69,13 @@ const MODELLE = [
   { name: "Batpod", spec: SPEC_BATPOD, bau: () => buildBatpod() },
   { name: "Batpod 2 (neu)", spec: SPEC_BATPOD2, bau: () => buildBatpod2() },
   { name: "Boxer-Streetfighter", spec: SPEC_STREETFIGHTER, bau: () => buildStreetfighter() },
-  { name: "Boxer-Streetfighter 2 (in Arbeit)", spec: SPEC_STREETFIGHTER2, bau: () => buildStreetfighter2() },
+  { name: "Boxer-Streetfighter 2 (neu)", spec: SPEC_STREETFIGHTER2, bau: () => buildStreetfighter2() },
   { name: "Motorrad (rot)", spec: SPEC_BIKE, bau: () => buildBike(0xb0141e) },
   { name: "Motorrad 2 (neu)", spec: SPEC_BIKE2, bau: () => buildBike2(0xb0141e) },
   { name: "Lamborghini Terzo Millennio", spec: SPEC_TERZO, bau: () => buildTerzo() },
   { name: "Lamborghini Terzo Millennio 2 (neu)", spec: SPEC_TERZO2, bau: () => buildTerzo2() },
   { name: "DeLorean (Zeitmaschine, Leertaste: abheben)", spec: SPEC_DELOREAN, bau: () => buildDelorean() },
-  { name: "DeLorean 2 (in Arbeit, Leertaste: abheben)", spec: SPEC_DELOREAN2, bau: () => buildDelorean2() },
+  { name: "DeLorean 2 (neu, Leertaste: abheben)", spec: SPEC_DELOREAN2, bau: () => buildDelorean2() },
   { name: "Gürteltier (Zusatz, eigener Entwurf)", spec: SPEC_GUERTELTIER, bau: () => buildGuerteltier() },
   { name: "Hornisse (Zusatz, eigener Entwurf)", spec: SPEC_HORNISSE, bau: () => buildHornisse() },
   // Fluggeraete (Nicolas 2026-11-12): Modell, Flugphysik, Kamera und Ton direkt aus jet.js / the-bat.js des Spiels (flache Welt aus flug-shim.js)
@@ -66,12 +84,14 @@ const MODELLE = [
   { name: "The Bat (Batwing)", flug: "bat" },
   { name: "The Bat 2 (neu)", flug: "bat2" },
   { name: "Polizei-Helikopter", flug: "heli" },
+  { name: "Polizei-Helikopter 2 (neu)", flug: "heli2" },
   { name: "Transporthelikopter Cougar", flug: "cougar" },
   { name: "Transporthelikopter Cougar 2 (neu)", flug: "cougar2" },
   { name: "Schulungshelikopter", flug: "schulheli" },
   { name: "Schulungshelikopter 2 (neu)", flug: "schulheli2" },
-  { name: "Privathelikopter (in Arbeit)", flug: "privatheli" },
+  { name: "Privathelikopter", flug: "privatheli" },
   { name: "Kampfhubschrauber", flug: "kampfheli" },
+  { name: "Kampfhubschrauber 2 (neu)", flug: "kampfheli2" },
 ];
 
 // ---------- Szene: Licht, Boden, Rundkurs, Slalom ----------
@@ -185,18 +205,19 @@ function groesseZeigen() { if (modus !== "orbit") setModus("orbit"); if (!GROESS
     if (typeof buildFigur === "function") { const f = buildFigur({}); f.position.set(-2, 0, 0); G.add(f); groesseSchild(G, "Spielfigur", "1,78 m", 2.4, -2); }
     const tm = new THREE.MeshStandardMaterial({ color: 0x8a6a4a }); for (const [w, h, px, py] of [[0.1, 2.2, -4.5, 1.1], [0.1, 2.2, -3.5, 1.1], [1.1, 0.1, -4.0, 2.25]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), tm); b.position.set(px, py, 0); G.add(b); }
     groesseSchild(G, "Tür", "2,2 m", 2.8, -4); x = 1;
-    for (const m of MODELLE) { if (!m.bau) continue; let b; try { b = m.bau(); } catch (e) { continue; } const o = b.g; o.updateMatrixWorld(true); const box = new THREE.Box3();
+    for (const m of MODELLE) { if (!m.bau || /\(neu|3\. Fassung/.test(m.name)) continue; let b;   // zweite Fassungen haben dieselben Masse und sind zehnmal so fein: hier nicht doppelt aufbauen
+ try { b = m.bau(); } catch (e) { continue; } const o = b.g; o.updateMatrixWorld(true); const box = new THREE.Box3();
       o.traverse(q => { if (q.isMesh && q.geometry && q.visible) { if (!q.geometry.boundingBox) q.geometry.computeBoundingBox(); box.union(q.geometry.boundingBox.clone().applyMatrix4(q.matrixWorld)); } });
       const sz = box.getSize(new THREE.Vector3()), cx = (box.min.x + box.max.x) / 2; x += sz.x / 2 + 0.8; o.position.set(x - cx, 0, 0); o.userData.dynamic = true; G.add(o);
       groesseSchild(G, m.name.split(" (")[0], [sz.z, sz.x, sz.y].map(v => v.toFixed(2).replace(".", ",")).join(" × ") + " m", sz.y + 0.6, x); x += sz.x / 2 + 0.8; }
     const n = Math.ceil(x + 8), grid = new THREE.GridHelper(n, n, 0x3a4048, 0x5a6068); grid.position.set(x / 2, 0.02, 0); G.add(grid); GROESSE.breite = x; }
   controls.target.set(GROESSE.x + 12, 1.5, GROESSE.z); camera.position.set(GROESSE.x + 6, 4, GROESSE.z - 22); controls.update();
-  $info.innerHTML = "<table><tr><td>Ansicht</td><td>Grössenvergleich</td></tr><tr><td>Fahrzeuge</td><td>" + MODELLE.filter(m => m.bau).length + "</td></tr></table><div class=\"note\">Alle Fahrzeuge nebeneinander, Raster 1 m, Spielfigur 1,78 m und Tür 2,2 m als Massstab. Masse mit Spiegeln und Aufbauten. Soll- und Ist-Werte: MASSE-FAHRZEUGE.md. Mit der Maus entlang der Reihe schwenken.</div>"; }
+  $info.innerHTML = "<table><tr><td>Ansicht</td><td>Grössenvergleich</td></tr><tr><td>Fahrzeuge</td><td>" + MODELLE.filter(m => m.bau && !/\(neu|3\. Fassung/.test(m.name)).length + "</td></tr></table><div class=\"note\">Alle Fahrzeuge nebeneinander (zweite Fassungen sind gleich gross und stehen nicht doppelt da), Raster 1 m, Spielfigur 1,78 m und Tür 2,2 m als Massstab. Masse mit Spiegeln und Aufbauten. Soll- und Ist-Werte: MASSE-FAHRZEUGE.md. Mit der Maus entlang der Reihe schwenken.</div>"; }
 function projektZeigen() { if (modus !== "orbit") setModus("orbit"); const b = new THREE.Box3().setFromObject(projektG), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.y, s.z);
   const fx = -Math.sin(PROJEKT.h), fz = -Math.cos(PROJEKT.h); controls.target.copy(c); camera.position.set(c.x + fx * r * 1.9 + fz * r * 0.45, c.y + r * 0.25, c.z + fz * r * 1.9 - fx * r * 0.45); controls.update();
   $info.innerHTML = "<table><tr><td>Projekt</td><td>" + PROJEKT.name + "</td></tr><tr><td>Masse</td><td>" + fmt(s.x) + " x " + fmt(s.z) + " x " + fmt(s.y) + " m</td></tr></table><div class=\"note\">Aktuelles Umbauprojekt, Plan: " + PROJEKT.plan + "</div>"; }
 // ---------- Fluggeraete ----------
-const FLUG = { jet: () => JETS[0], jet2: () => JETS[1], bat: () => BAT_FLY, bat2: () => BAT2, heli: () => HELI, cougar: () => COUGAR, cougar2: () => COUGAR2, schulheli: () => SCHULHELI, schulheli2: () => SCHULHELI2, privatheli: () => PRIVATHELI, kampfheli: () => KAMPFHELI };
+const FLUG = { jet: () => JETS[0], jet2: () => JETS[1], bat: () => BAT_FLY, bat2: () => BAT2, heli: () => HELI, cougar: () => COUGAR, cougar2: () => COUGAR2, schulheli: () => SCHULHELI, schulheli2: () => SCHULHELI2, privatheli: () => PRIVATHELI, kampfheli: () => KAMPFHELI, kampfheli2: () => KAMPFHELI2, heli2: () => HELI2 };
 // Startbahn (Kampfjet) und Landeplatz (The Bat) am Nordrand der Flaeche
 const PAD = { x: -100, z: -200 };
 { const asph = new THREE.MeshStandardMaterial({ color: 0x2c2f33, roughness: 0.9 }), weiss = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.6 });
@@ -208,7 +229,7 @@ const PAD = { x: -100, z: -200 };
   for (const [w, d, x, z] of [[1, 7, -2.2, 0], [1, 7, 2.2, 0], [3.4, 1, 0, 0]]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), weiss); b.position.set(PAD.x + x, 0.03, PAD.z + z); flaeche.add(b); }   // H
 }
 heliStand(COUGAR, PAD.x - 32, 0, PAD.z, -Math.PI / 2); heliStand(SCHULHELI, PAD.x + 26, 0, PAD.z, -Math.PI / 2);   // Militaer-Hubschrauber neben dem Landeplatz (N52)
-for (const [F, x] of [[COUGAR2, PAD.x - 32], [SCHULHELI2, PAD.x + 26], [BAT2, PAD.x], [PRIVATHELI, PAD.x + 55]]) heliStand(F, x, 0, PAD.z - 38, -Math.PI / 2);   // zweite Fassungen und Privathelikopter in der Reihe dahinter (2026-12-25)
+for (const [F, x] of [[COUGAR2, PAD.x - 32], [SCHULHELI2, PAD.x + 26], [BAT2, PAD.x], [PRIVATHELI, PAD.x + 55]]) heliStand(F, x, 0, PAD.z - 38, -Math.PI / 2); heliStand(HELI2, PAD.x + 26, 0, PAD.z - 72, -Math.PI / 2); heliStand(KAMPFHELI2, PAD.x + 55, 0, PAD.z - 72, -Math.PI / 2);   // zweite Fassungen und Privathelikopter in der Reihe dahinter (2026-12-25)
 heliStand(KAMPFHELI, PAD.x + 55, 0, PAD.z, -Math.PI / 2);   // Kampfhubschrauber neben dem Landeplatz (2026-11-19)
 drohneStand(100, 0, RUNWAY.z + RUNWAY.w / 2 + 30, -Math.PI / 2);   // Aufklaerungsdrohne neben der Piste (N52), Nase nach Osten
 Object.assign(FLY, { x: PAD.x, y: 0, z: PAD.z, h: -Math.PI / 2 }); FLY.home = { x: FLY.x, y: FLY.y, z: FLY.z, h: FLY.h }; batPose(FLY, 0);

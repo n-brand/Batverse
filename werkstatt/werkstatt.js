@@ -6,11 +6,14 @@
 // ---------- Modelle (Bauplan + Werte aus modelle.js) ----------
 const MODELLE = [
   { name: "Tumbler", spec: SPEC_TUMBLER, bau: () => buildTumbler(0x16181b, 0x0d0e10) },
+  { name: "Tumbler 2 (neu)", spec: SPEC_TUMBLER2, bau: () => buildTumbler2() },
   { name: "Nachtfalke", spec: SPEC_NACHTFALKE, bau: () => buildNachtfalke() },
+  { name: "Nachtfalke 2 (neu)", spec: SPEC_NACHTFALKE2, bau: () => buildNachtfalke2() },
   { name: "Aventador LP 700-4", spec: SPEC_AVENTADOR, bau: () => buildAventador() },
   { name: "Rolls-Royce Spectre", spec: SPEC_SPECTRE, bau: () => buildSpectre() },
   { name: "Rolls-Royce Spectre 2 (neu)", spec: SPEC_SPECTRE2, bau: () => buildSpectre2() },
   { name: "Rolls-Royce (grau)", spec: SPEC_ROLLS, bau: () => buildRolls(0x55585e) },
+  { name: "Rolls-Royce (grau) 2 (neu)", spec: SPEC_ROLLS2, bau: () => buildRolls2(0x55585e) },
   { name: "Mercedes-Benz G-Klasse", spec: SPEC_GCLASS, bau: () => buildGClass(0x141a22) },
   { name: "Gotham Police", spec: SPEC_POLICE, bau: () => buildPolice() },
   { name: "Gotham Taxi", spec: SPEC_TAXI, bau: () => buildTaxi() },
@@ -33,20 +36,30 @@ const MODELLE = [
   { name: "Panzer", spec: SPEC_TANK, bau: () => buildTank() },
   { name: "Panzer 2 (neu)", spec: SPEC_PANZER2, bau: () => buildPanzer2() },
   { name: "Gemini Concept GT", spec: SPEC_GEMINI, bau: () => buildGemini() },
+  { name: "Gemini Concept GT 2 (neu)", spec: SPEC_GEMINI2, bau: () => buildGemini2() },
   { name: "ChatGPT GPT-6 Concept GT", spec: SPEC_CHATGPT, bau: () => buildChatGPT() },
+  { name: "ChatGPT GPT-6 Concept GT 2 (neu)", spec: SPEC_CHATGPT2, bau: () => buildChatGPT2() },
   { name: "DeepSeek Concept Car", spec: SPEC_DEEPSEEK, bau: () => buildDeepSeek() },
+  { name: "DeepSeek Concept Car 2 (neu)", spec: SPEC_DEEPSEEK2, bau: () => buildDeepSeek2() },
   { name: "Batpod", spec: SPEC_BATPOD, bau: () => buildBatpod() },
+  { name: "Batpod 2 (neu)", spec: SPEC_BATPOD2, bau: () => buildBatpod2() },
   { name: "Boxer-Streetfighter", spec: SPEC_STREETFIGHTER, bau: () => buildStreetfighter() },
   { name: "Motorrad (rot)", spec: SPEC_BIKE, bau: () => buildBike(0xb0141e) },
+  { name: "Motorrad 2 (neu)", spec: SPEC_BIKE2, bau: () => buildBike2(0xb0141e) },
   { name: "Lamborghini Terzo Millennio", spec: SPEC_TERZO, bau: () => buildTerzo() },
   { name: "DeLorean (Zeitmaschine, Leertaste: abheben)", spec: SPEC_DELOREAN, bau: () => buildDelorean() },
+  { name: "Gürteltier (Zusatz, eigener Entwurf)", spec: SPEC_GUERTELTIER, bau: () => buildGuerteltier() },
+  { name: "Hornisse (Zusatz, eigener Entwurf)", spec: SPEC_HORNISSE, bau: () => buildHornisse() },
   // Fluggeraete (Nicolas 2026-11-12): Modell, Flugphysik, Kamera und Ton direkt aus jet.js / the-bat.js des Spiels (flache Welt aus flug-shim.js)
   { name: "Kampfjet", flug: "jet" },
   { name: "Kampfjet 2 (neu)", flug: "jet2" },
   { name: "The Bat (Batwing)", flug: "bat" },
+  { name: "The Bat 2 (neu)", flug: "bat2" },
   { name: "Polizei-Helikopter", flug: "heli" },
   { name: "Transporthelikopter Cougar", flug: "cougar" },
+  { name: "Transporthelikopter Cougar 2 (neu)", flug: "cougar2" },
   { name: "Schulungshelikopter", flug: "schulheli" },
+  { name: "Schulungshelikopter 2 (neu)", flug: "schulheli2" },
   { name: "Kampfhubschrauber", flug: "kampfheli" },
 ];
 
@@ -172,7 +185,7 @@ function projektZeigen() { if (modus !== "orbit") setModus("orbit"); const b = n
   const fx = -Math.sin(PROJEKT.h), fz = -Math.cos(PROJEKT.h); controls.target.copy(c); camera.position.set(c.x + fx * r * 1.9 + fz * r * 0.45, c.y + r * 0.25, c.z + fz * r * 1.9 - fx * r * 0.45); controls.update();
   $info.innerHTML = "<table><tr><td>Projekt</td><td>" + PROJEKT.name + "</td></tr><tr><td>Masse</td><td>" + fmt(s.x) + " x " + fmt(s.z) + " x " + fmt(s.y) + " m</td></tr></table><div class=\"note\">Aktuelles Umbauprojekt, Plan: " + PROJEKT.plan + "</div>"; }
 // ---------- Fluggeraete ----------
-const FLUG = { jet: () => JETS[0], jet2: () => JETS[1], bat: () => BAT_FLY, heli: () => HELI, cougar: () => COUGAR, schulheli: () => SCHULHELI, kampfheli: () => KAMPFHELI };
+const FLUG = { jet: () => JETS[0], jet2: () => JETS[1], bat: () => BAT_FLY, bat2: () => BAT2, heli: () => HELI, cougar: () => COUGAR, cougar2: () => COUGAR2, schulheli: () => SCHULHELI, schulheli2: () => SCHULHELI2, kampfheli: () => KAMPFHELI };
 // Startbahn (Kampfjet) und Landeplatz (The Bat) am Nordrand der Flaeche
 const PAD = { x: -100, z: -200 };
 { const asph = new THREE.MeshStandardMaterial({ color: 0x2c2f33, roughness: 0.9 }), weiss = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.6 });
@@ -184,6 +197,7 @@ const PAD = { x: -100, z: -200 };
   for (const [w, d, x, z] of [[1, 7, -2.2, 0], [1, 7, 2.2, 0], [3.4, 1, 0, 0]]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), weiss); b.position.set(PAD.x + x, 0.03, PAD.z + z); flaeche.add(b); }   // H
 }
 heliStand(COUGAR, PAD.x - 32, 0, PAD.z, -Math.PI / 2); heliStand(SCHULHELI, PAD.x + 26, 0, PAD.z, -Math.PI / 2);   // Militaer-Hubschrauber neben dem Landeplatz (N52)
+for (const [F, x] of [[COUGAR2, PAD.x - 32], [SCHULHELI2, PAD.x + 26], [BAT2, PAD.x]]) heliStand(F, x, 0, PAD.z - 38, -Math.PI / 2);   // zweite Fassungen in der Reihe dahinter (2026-12-25)
 heliStand(KAMPFHELI, PAD.x + 55, 0, PAD.z, -Math.PI / 2);   // Kampfhubschrauber neben dem Landeplatz (2026-11-19)
 drohneStand(100, 0, RUNWAY.z + RUNWAY.w / 2 + 30, -Math.PI / 2);   // Aufklaerungsdrohne neben der Piste (N52), Nase nach Osten
 Object.assign(FLY, { x: PAD.x, y: 0, z: PAD.z, h: -Math.PI / 2 }); FLY.home = { x: FLY.x, y: FLY.y, z: FLY.z, h: FLY.h }; batPose(FLY, 0);
@@ -313,7 +327,8 @@ MODELLE.forEach((m, i) => { const o = document.createElement("option"); o.value 
 { const og = document.createElement("optgroup"); og.label = "Umbauprojekt"; const o = document.createElement("option"); o.value = "projekt"; o.textContent = "Aktuelles Projekt: " + PROJEKT.name; og.appendChild(o); const o2 = document.createElement("option"); o2.value = "casino2"; o2.textContent = "Casino (realistisch)"; og.appendChild(o2); const o3 = document.createElement("option"); o3.value = "figur"; o3.textContent = "Spielfiguren"; og.appendChild(o3); const o4 = document.createElement("option"); o4.value = "groesse"; o4.textContent = "Grössenvergleich (alle Fahrzeuge)"; og.appendChild(o4); pick.insertBefore(og, pick.firstChild); }
 { const og = document.createElement("optgroup"); og.label = "Gebäude-Vorlagen (kommen mit G3)"; const o = document.createElement("option"); o.disabled = true; o.textContent = "noch keine"; og.appendChild(o); pick.appendChild(og); }
 pick.onchange = () => { if (typeof schauLicht === "function") schauLicht(null); pickZeigen(); };
-const pickZeigen = () => pick.value === "projekt" ? projektZeigen() : pick.value === "casino2" ? casino2Zeigen() : pick.value === "figur" ? figurZeigen() : pick.value.startsWith("figw:") ? figwZeigen(pick.value.slice(5)) : pick.value === "groesse" ? groesseZeigen() : pick.value.startsWith("ort:") ? ortZeigen(pick.value.slice(4)) : pick.value.startsWith("haus:") ? hausZeigen(pick.value.slice(5)) : pick.value.startsWith("serp:") ? serpZeigen(pick.value.slice(5)) : pick.value.startsWith("geb:") ? gebZeigen(pick.value.slice(4)) : laden(+pick.value);
+const SCHAUPLATZ = {}, SCHAU_ORTE = [];   // Schauplaetze aus eigenen Dateien (schau.js neuPlatz): Auswahlwert "art:id", Ziele fuers Teleport-Menue
+const pickZeigen = () => SCHAUPLATZ[pick.value.split(":")[0]] ? SCHAUPLATZ[pick.value.split(":")[0]](pick.value.split(":")[1]) : pick.value === "projekt" ? projektZeigen() : pick.value === "casino2" ? casino2Zeigen() : pick.value === "figur" ? figurZeigen() : pick.value.startsWith("figw:") ? figwZeigen(pick.value.slice(5)) : pick.value === "groesse" ? groesseZeigen() : pick.value.startsWith("ort:") ? ortZeigen(pick.value.slice(4)) : pick.value.startsWith("haus:") ? hausZeigen(pick.value.slice(5)) : pick.value.startsWith("serp:") ? serpZeigen(pick.value.slice(5)) : pick.value.startsWith("geb:") ? gebZeigen(pick.value.slice(4)) : laden(+pick.value);
 let modus = "orbit";
 let setModus = m => { const war = modus; modus = m; if (m !== "orbit" && typeof schauLicht === "function") schauLicht(null);   // let: person.js haengt das Aussteigen als Person an
   if (AKT && AKT.g && !AKT.flug) scheibenAus(AKT, false);   // Scheiben nach der Fahrersicht wieder da (modelle.js)

@@ -4,6 +4,12 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Zweite Fassungen in der Werkstatt, Zwischenstand** (Nicolas 2026-12-25: "alle durcharbeiten - in der werkstatt"; Zwischen-Commit 2026-12-26). Das Spiel benutzt weiter die alten Modelle.
+  - *Fertig*: Nachtfalke 2 (Muscle-Car mit gehämmerten Kotflügeln, offenem Heckmotor, Strahltriebwerk mit blauer Nitro-Flamme, Überrollkäfig), Motorrad 2 (Naked Bike mit Gitterrohrrahmen, V2, goldener Gabel und laufender Kette), Rolls-Royce 2 (grau, Stil Phantom, gegenläufige Türen, Sternenhimmel), Gemini 2, ChatGPT 2 und DeepSeek 2 (gleiche Idee und Farben, jetzt drei verschiedene Hypercars mit Cockpit). Je 84 000 bis 99 000 statt 2 000 bis 7 000 Dreiecke, alle fahren und lenken wie bisher, Anzeigen und Lenkrad laufen mit.
+  - *Noch in Arbeit* (im Zwischen-Commit unfertig oder als Platzhalter): Tumbler 2, Batpod 2, The Bat 2, Cougar 2, Schulungshelikopter 2, Wayne Manor innen, Manor-Fassade, U-Bahn, Strasse in Gotham, Wald, Batman und Bruce.
+  - *Zusatz, eigene Entwürfe*: Gürteltier (gepanzerter Sechsradwagen) und Hornisse (elektrisches Motorrad), in der Modell-Liste nach dem DeLorean. Ob sie bleiben, entscheidet Nicolas.
+  - *Gerüst*: `werkstatt/schau.js` (`neuPlatz`: Auswahl, Infotafel mit Zahlen alt/neu, Knöpfe "Zu Fuss", Teleport, Lampenvorrat), `werkWand` in serpentinen.js (Wände zu Fuss), `werkstatt/fahrzeuge-neu.js` (Gruppe "Fahrzeuge (alt und neu)", je Paar nebeneinander).
+  - *Behoben*: Im Spectre 2 kippten die Sitzlehnen nach vorne (auch im Spiel).
 - **Figuren 2 in der Werkstatt** (Nicolas 2026-12-25: "im casino tycoon wurden die npcs überarbeitet kannst du auf sie zugreifen", zuerst in die Werkstatt): die 51 Figuren aus dem Casino Tycoon (dortiger Commit 2f3ec83: 24 Gäste, 8 VIPs, Diamant-VIP, 4 Leibwächter, 3 Geldeintreiber, 7 Personal, 4 Putzkräfte) stehen neben den alten. Im Spiel laufen weiter die alten (OFFENE-FRAGEN 72).
   - *Auswahl* "Figuren (alt und neu)" (`werkstatt/figuren-neu.js`): 11 Paare links alt, rechts neu mit zwei Gehpaaren davor; alle 51 auf Stufen mit Namensschild; ein Platz, auf dem 15 Personen gehen und einander, den Bänken und einem selbst ausweichen. Je mit Knopf "Zu Fuss davor" und im Teleport-Menü (T). "Spielfiguren" bleibt, wie es war.
   - *Skripte* `js/spieler/figur2*.js` (Form, Kopf, Körper, Kleidung, Haltung, Wege; alles unter dem einen Namen `FIG2`), Aussehen und Gang unverändert übernommen, nur echter Schatten statt gemaltem Fleck.

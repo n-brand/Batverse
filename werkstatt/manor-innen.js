@@ -1,0 +1,6 @@
+// Werkstatt – Wayne Manor innen, alt und neu nebeneinander (Nicolas 2026-12-25: "alle durcharbeiten - in der werkstatt"). Nach schau.js (neuPlatz) und ../js/haus/manor2-innen.js.
+"use strict";
+const MANORI = { alt: [465, -72], neu: [519, -72], da: null };
+function manoriBauen() { if (MANORI.da) return MANORI.da; const g = new THREE.Group(), neu = new THREE.Group(), H = buildManorInnen2(), [x, z] = MANORI.neu; H.g.position.set(x, 0, z); neu.add(H.g); g.add(neu); WKB.felder.push({ boden: (a, b, y) => H.boden(a - x, b - z, y) }); for (const [a, b, r, o, u] of H.kreise) werkKreis(a + x, b + z, r, o, u); for (const [a, b, c, d, r, o, u] of H.waende) werkWand(a + x, b + z, c + x, d + z, r, o, u);
+  g.updateMatrixWorld(true); mi2Auge(H, camera.position, 1); return MANORI.da = { g, neu, alt: null, H, lampen: H.lampen.map(([a, b, c, ...r]) => [a + x, b, c + z, ...r]) }; }
+neuPlatz({ art: "minnen", label: "Wayne Manor innen (alt und neu)", name: { neu: "Manor innen: neu" }, ort: { neu: [518, -72, 25] }, nah: 200, bauen: () => ({ ...manoriBauen() }), schritt: (D, dt) => { mi2U().miZ.value += dt; mi2Auge(D.H, camera.position, dt, modus === "person"); }, sicht: { neu: { ziel: [518, 4, -72], breite: 50, von: [0.05, 0.55, 1] } }, fuss: { neu: [["Zu Fuss hinein", { x: 519, y: 0.6, z: -61, yaw: 0 }]] } });

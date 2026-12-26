@@ -202,10 +202,10 @@ function buildSpectre2(col = 0xd2aa3c) {
     gitter(gold, 20, 1, (i, j) => { const x = lerp(-0.76, 0.76, i / 20); return [[x, 0.884 + 0.008 * j, -(0.499 - 0.03 * (x / 0.8) ** 2)], [0, 0, 1]]; }, 1, true); }
   kissen(leder2, 0, 0.5, -0.28, 0.115, 0.2, 0.72, 0.3); kasten(schwarz, -0.085, 0.085, 0.7, 0.706, 0.3, -0.1); kasten(gold, -0.09, 0.09, 0.698, 0.703, 0.306, -0.106); geoZu(gold, new THREE.CylinderGeometry(0.026, 0.028, 0.022, 26).translate(0, 0.716, -0.02)); kissen(leder, 0, 0.7, -0.62, 0.1, 0.05, 0.26, 0.45);   // Mittelkonsole
   for (const sd of [-1, 1]) {
-    kissen(leder, sd * 0.41, 0.52, -0.42, 0.25, 0.1, 0.28, 0.42, 0.06); kissen(leder, sd * 0.41, 0.86, -0.74, 0.235, 0.33, 0.085, 0.45, -0.2); kissen(leder, sd * 0.41, 1.225, -0.83, 0.13, 0.085, 0.05, 0.55, -0.12);            // Vordersitze
-    for (const k of [-1, 1]) { kissen(leder, sd * 0.41 + k * 0.205, 0.83, -0.69, 0.045, 0.27, 0.1, 0.6, -0.2); kissen(leder, sd * 0.41 + k * 0.215, 0.575, -0.42, 0.04, 0.07, 0.25, 0.6, 0.06); }
-    kissen(leder2, sd * 0.41, 0.84, -0.815, 0.2, 0.28, 0.045, 0.4, -0.2);                                         // dunkle Lehnenrueckseite
-    kissen(leder, sd * 0.33, 0.55, -1.3, 0.25, 0.1, 0.26, 0.42, 0.05); kissen(leder, sd * 0.33, 0.86, -1.6, 0.245, 0.27, 0.085, 0.45, -0.32); kissen(leder, sd * 0.33, 1.13, -1.71, 0.12, 0.075, 0.05, 0.55, -0.25); }                // Rueckbank
+    kissen(leder, sd * 0.41, 0.52, -0.42, 0.25, 0.1, 0.28, 0.42, 0.06); kissen(leder, sd * 0.41, 0.86, -0.74, 0.235, 0.33, 0.085, 0.45, 0.2); kissen(leder, sd * 0.41, 1.225, -0.83, 0.13, 0.085, 0.05, 0.55, 0.12);            // Vordersitze (Lehnen nach hinten geneigt; kippten bis 2026-12-26 nach vorne)
+    for (const k of [-1, 1]) { kissen(leder, sd * 0.41 + k * 0.205, 0.83, -0.69, 0.045, 0.27, 0.1, 0.6, 0.2); kissen(leder, sd * 0.41 + k * 0.215, 0.575, -0.42, 0.04, 0.07, 0.25, 0.6, 0.06); }
+    kissen(leder2, sd * 0.41, 0.84, -0.815, 0.2, 0.28, 0.045, 0.4, 0.2);                                         // dunkle Lehnenrueckseite
+    kissen(leder, sd * 0.33, 0.55, -1.3, 0.25, 0.1, 0.26, 0.42, 0.05); kissen(leder, sd * 0.33, 0.86, -1.6, 0.245, 0.27, 0.085, 0.45, 0.32); kissen(leder, sd * 0.33, 1.13, -1.71, 0.12, 0.075, 0.05, 0.55, 0.25); }                // Rueckbank
   gitter(leder2, 4, 1, (i, j) => { const f = lerp(-1.64, -2.0, i / 4); return [[(gB(f) - 0.045) * (1 - 2 * j), 1.046, -f], [0, 1, 0]]; }, 1);           // Hutablage
 
   // ---- Zusammenfassen: je Material ein Netz; Lack, Chrom, Glas und Leuchten folgen Tag und Nacht ----

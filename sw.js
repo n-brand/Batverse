@@ -7,7 +7,7 @@ const KERN = "batverse-kern-" + OFFLINE.stand, BILD = "batverse-bilder", SCHRIFT
 const gleich = (a, b) => ["etag", "last-modified", "content-length"].every(k => !a.headers.get(k) || !b.headers.get(k) || a.headers.get(k) === b.headers.get(k));
 async function stapel(L, n, f) { const Q = [...L]; await Promise.all(Array.from({ length: n }, async () => { while (Q.length) await f(Q.shift()); })); }
 
-self.addEventListener("install", e => e.waitUntil((async () => { const c = await caches.open(KERN); await stapel(OFFLINE.dateien, 8, async p => { const a = await fetch(BASIS + p, { cache: "no-cache" }); if (!a.ok) throw new Error(p + ": " + a.status); await c.put(BASIS + p, a); }); await self.skipWaiting(); })()));
+self.addEventListener("install", e => e.waitUntil((async () => { const c = await caches.open(KERN); await stapel(OFFLINE.dateien, 8, async p => { const a = await fetch(BASIS + p, { cache: "no-cache" }); if (a.ok) return c.put(BASIS + p, a); if (a.status !== 404) throw new Error(p + ": " + a.status); console.warn("Offline-Dienst: fehlt auf dem Server: " + p); }); await self.skipWaiting(); })()));   // eine fehlende Datei darf nicht alles verhindern; ohne Netz oder bei Serverfehlern versucht es der Browser spaeter nochmals
 self.addEventListener("activate", e => e.waitUntil((async () => { for (const n of await caches.keys()) if (n.startsWith("batverse-kern-") && n !== KERN) await caches.delete(n); await self.clients.claim(); })()));
 
 async function melden(e, was) { const z = await self.clients.get(e.resultingClientId || e.clientId); if (z) z.postMessage(was); }

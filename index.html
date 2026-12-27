@@ -56,6 +56,7 @@
     @media (max-width: 760px) { .buehne { position: absolute; height: 78vh; inset: 0 0 auto; } .buehne::after { background: linear-gradient(to top, var(--bg) 0%, rgba(6, 7, 11, .62) 34%, rgba(6, 7, 11, .1) 70%, rgba(6, 7, 11, .55) 100%); } .seite { display: block; } .spieler div { display: none; } .titel { padding: 32vh 0 26px; } .titel h1 { font-size: 21vw; } .titel p { margin: 14px 0 20px; }
       .raster { grid-template-columns: 1fr 1fr; gap: 11px; } .kachel, .kachel.gross { grid-column: span 1; height: 158px; } .kachel.breit { grid-column: span 2; height: 190px; } .kachel small { font-size: .84rem; } .fuss { padding: 22px 0; } }
     @media (hover: none) and (pointer: coarse) { .nur-pc { display: none; } }
+    @media (display-mode: standalone) { .kopf .zurueck { visibility: hidden; } }   /* als App gibt es nichts, wohin man zurueck koennte */
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
 </head>

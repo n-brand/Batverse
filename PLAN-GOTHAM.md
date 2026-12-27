@@ -270,7 +270,7 @@ Gotham Marina (nur ein kleiner Bootshafen mit 4 Stegen neben dem heutigen Contai
 | N67 | **Offline als App am Handy**: Katalog und Showroom, nicht Spiel und Werkstatt | fertig 2026-12-27 (`sw.js`, `app.js`, `tools/offline-liste.js`), auf dem echten Handy noch nicht geprüft |
 | N68 | **McLaren Artura Spider 2**, von Grund auf neu nach neun Bildern | in Arbeit, zuerst in der Werkstatt |
 | N69 | **Bugatti Centodieci** nach acht Bildern | in Arbeit, zuerst in der Werkstatt |
-| N70 | **Tumbler 3**, von Grund auf nach sieben Bildern, in Originalmassen (rund 4,60 x 2,84 x 1,50 m, Hinterreifen 1,12 m), mit sichtbarer Lenkung der Vorderräder | in Arbeit, zuerst in der Werkstatt |
+| N70 | **Tumbler 3**, von Grund auf nach sieben Bildern, in Originalmassen (4,62 x 2,84 m, Hinterreifen 1,12 m), mit sichtbarer Lenkung der Vorderräder | fertig 2026-12-27, auch im Spiel (`js/fahrzeuge/tumbler3.js`) |
 
 ## Nicht Teil von Wayne Manor
 

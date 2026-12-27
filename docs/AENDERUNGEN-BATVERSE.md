@@ -4,6 +4,15 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Tumbler 3 in Originalgrösse** (Nicolas 2026-12-27: "tumbler auch - such dafür die originalmasse raus und rechne das auf unsere grösse um ... 2 bilder zeigen auch hier wie es aussieht wenn er steuert").
+  - *Neu gebaut* (`js/fahrzeuge/tumbler3.js`, nach sieben Fotos): 4,62 x 2,84 m bei 3,68 m Radstand (der Tumbler 2 hatte 2,84 m), Hinterreifen 1,12 m. Die Kameras der Fotos wurden zurückgerechnet und die Eckpunkte der Panzerplatten daraus in Metern bestimmt.
+  - *Lenkung*: Die Vorderräder hängen ohne Achse an ihren Auslegern und lenken sichtbar (innen bis 38, aussen bis 32 Grad), Achsschenkel, Hebel und Zylinder gehen mit.
+  - *Sprung*: Die kupferne Düse glüht, sechs Klappen an goldenen Hebeln stellen sich auf.
+  - *Dach 1,39 m statt 1,50 m*: Die Fotos zeigen mit dem Hinterreifen als Massstab 1,35 bis 1,40 m; auf rund 1,50 m kommen nur die Klappen.
+  - *Im Spiel*: Er ist jetzt die feine Fassung des Tumblers (Garage, Batcave, Versteck, Geheimbasis, Handy-Shop in drei Farben). Räder, Sitz und Kollision gelten nach den neuen Massen.
+  - *Sitzpositionen* für Tumbler 3, Lykan 2, Huracán Sterrato (beide) und Urus in `SITZE`.
+  - *Katalog und Showroom*: In der Draufsicht verschwindet die Lampendecke, sobald die Kamera darüber ist (sie hing auf den Fotos vor dem Fahrzeug), im Hangar bleibt die Kamera unter dem Dachgerüst. 81 Draufsichten neu fotografiert.
+  - *Geprüft*: über drei Fotos gelegt; im Spiel Garage, Einsteigen, 110 km/h, Lenken, Sprung (1,8 m, Flamme, Landung). *Nicht geprüft*: Autoaufzug und Drehscheibe mit den neuen Massen.
 - **Showroom als eigener 3D-Ort, Katalog und Showroom offline** (Nicolas 2026-12-27: "einen neuen teil den du Showroom nennst - ausserhalb von werkstatt ... kein fahren möglich nur drehen", "auf der mobile pwa möchte ich das der fahrzeug katalog auch offline verfügbar ist").
   - *Showroom* (`showroom/`): jedes Fahrzeug in seinem Raum in 3D, drehen und zoomen, nicht fahren. Oben links "Zurück", oben rechts "Automatisch drehen" (bleibt gespeichert), unten die Leiste mit dem Modell, darüber der Umschalter der Fassungen. Ein Tipp auf die Leiste öffnet den Katalog als Blatt (am Handy drei je Zeile), ein Tipp auf ein Fahrzeug zeigt es gleich in 3D. Am PC blättern die Pfeiltasten links und rechts. `showroom/#aventador-v2` öffnet eine Fassung direkt; der Knopf "Im Showroom drehen" im Katalog führt hierher.
   - *Werkstatt*: Die Auswahl "Showroom" ist dort wieder weg, die Räume und das Fotografieren stehen jetzt in `showroom/`.
@@ -23,7 +32,7 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
   - *Nebenbei behoben*: Dünne Teile, an denen sich Ober- und Unterseite aufheben (Frontlippen), hatten Punkte ohne Flächenrichtung; die Grafikkarte machte daraus weisse Flecken. `mbNormalenHeil` (`modellbau.js`) repariert das beim Zusammensetzen für alle Fahrzeuge. Die Haubenauslässe des Artura sind innen matt statt glänzend.
   - *Umgebaut*: Die Baupläne der Boote und Schiffsrümpfe stehen jetzt in `js/fahrzeuge/boote-bau.js`, damit auch Werkstatt und Katalog sie haben. Im Spiel ist alles gleich geblieben.
   - *Geprüft*: Lykan 2, Sterrato und Urus durch die zurückgerechneten Fotokameras über die Vorlagen gelegt, die Umrisse decken sich. Alle 95 Fassungen fehlerfrei gebaut und fotografiert. Im Spiel Boot, Schnellboot und U-Boot eingestiegen und gefahren. Übersicht und Katalog am PC und in Handybreite.
-  - *Nicht geprüft*: auf einem echten Handy. Sitzpositionen für Lykan 2, Sterrato und Urus fehlen noch (`SITZE`).
+  - *Nicht geprüft*: auf einem echten Handy.
 - **Fahrer sitzen richtig, BMW R 1300 Titan, Terzo Millennio 3** (Nicolas 2026-12-26: "npc oder generell körper mal in die fahrzeuge setzt und pro fahrzeug einzeln die sitzposition etc anpasst - damit es überall gut aussieht"; Stand 2026-12-27).
   - *Sitzposition je Fahrzeug* (`js/spieler/sitzen.js`, Tabelle `SITZE`): Hüfte, Neigung, Grösse, Hände und Füsse sind für jedes Auto, Motorrad, Fluggerät und Boot einzeln am Modell ausgemessen. Arme und Beine rechnen sich aus den Zielpunkten. Der Rücken liegt an der Lehne (höchstens 3 cm im Polster), Kopf und Batmans Ohren bleiben unter dem Dach.
   - *In Bewegung*: Die Hände drehen mit dem Lenkrad, folgen beim Motorrad dem Lenker und im Hubschrauber dem Steuerknüppel, der Kopf schaut in die Kurve. Auf Zweirädern geht im Stand der linke Fuss auf den Boden, Batmans Umhang weht. Im Batpod liegt man, im Panzer steht der Kommandant in der Turmluke, im Piranha schaut der Fahrer aus seiner Luke, der Minotaurus fährt unbemannt.

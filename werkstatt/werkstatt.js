@@ -7,6 +7,7 @@
 const MODELLE = [
   { name: "Tumbler", spec: SPEC_TUMBLER, bau: () => buildTumbler(0x16181b, 0x0d0e10) },
   { name: "Tumbler 2 (neu)", spec: SPEC_TUMBLER2, bau: () => buildTumbler2() },
+  { name: "Tumbler 3 (neu)", spec: SPEC_TUMBLER3, bau: () => buildTumbler3() },
   { name: "Nachtfalke", spec: SPEC_NACHTFALKE, bau: () => buildNachtfalke() },
   { name: "Nachtfalke 2 (neu)", spec: SPEC_NACHTFALKE2, bau: () => buildNachtfalke2() },
   { name: "Aventador LP 700-4", spec: SPEC_AVENTADOR, bau: () => buildAventador() },

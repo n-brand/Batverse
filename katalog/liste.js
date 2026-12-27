@@ -7,7 +7,7 @@
 "use strict";
 const KATALOG_ARTEN = { batman: "Batmans Fahrzeuge", sport: "Sportwagen", luxus: "Luxus und Gelände", motorrad: "Motorräder", polizei: "Polizei und Taxi", feuerwehr: "Feuerwehr", nutz: "Nutzfahrzeuge", militaer: "Militär", luft: "Jets und Hubschrauber", boote: "Boote" };
 const KATALOG = [
-  { id: "tumbler", name: "Tumbler", kat: "batman", raum: "studio", werk: ["Tumbler", "Tumbler 2"], spiel: true, neu: "2026-12-26", text: "Batmans Panzerwagen: Doppelreifen hinten, freie Querlenker vorne, drei Düsen im Heck. Ab 50 km/h springt er mit der Leertaste." },
+  { id: "tumbler", name: "Tumbler", kat: "batman", raum: "studio", werk: ["Tumbler", "Tumbler 2", "Tumbler 3"], spiel: true, neu: "2026-12-27", text: "Batmans Panzerwagen in Originalgrösse: vier riesige Reifen hinten, frei stehende Räder vorne, eine Düse im Heck. Ab 50 km/h springt er mit der Leertaste, dabei stellen sich die Klappen auf." },
   { id: "batpod", name: "Batpod", kat: "batman", raum: "studio", werk: ["Batpod", "Batpod 2"], spiel: true, neu: "2026-12-26", text: "Zwei breite Blockreifen, Nabenlenkung und zwei Kanonen. Man fährt ihn liegend, das Gesicht knapp über dem Rahmen." },
   { id: "nachtfalke", name: "Nachtfalke", kat: "batman", raum: "studio", werk: ["Nachtfalke", "Nachtfalke 2"], spiel: true, neu: "2026-12-26", text: "Schwarzes Muscle-Car mit offenem Heckmotor, Strahltriebwerk und Überrollkäfig. Nitro liegt auf der Leertaste." },
   { id: "the-bat", name: "The Bat", kat: "batman", raum: "dach", werk: ["The Bat", "The Bat 2"], spiel: true, kmh: 252, neu: "2026-12-26", text: "Batmans Fluggerät für Gothams Strassenschluchten: zwei Propeller in Gondeln, gepanzerter Kiel, Cockpit für zwei." },

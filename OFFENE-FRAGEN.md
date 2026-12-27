@@ -197,8 +197,11 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 74. **Gürteltier und Hornisse behalten?** Zwei eigene Entwürfe, die beim ersten Anlauf für Tumbler 2 und Batpod 2 entstanden sind: ein gepanzerter Sechsradwagen und ein elektrisches Motorrad.
    - *Bis dahin:* bleiben sie in der Modell-Liste der Werkstatt, nach dem DeLorean.
 
-75. **Wo sollen die neuen Fahrzeuge im Spiel stehen?** BMW i8, McLaren Artura Spider 2, Lykan HyperSport 2, Revuelto, Huracán Sterrato, Urus, Bugatti Centodieci, BMW R 1300 Titan und Privathelikopter gibt es bisher nur in der Werkstatt und im Katalog. Möglich wären die Garage von Wayne Manor, Prestige Motors zum Kaufen (auch übers Handy) oder beides, der Helikopter auf dem Landeplatz beim Manor.
+75. **Wo sollen die neuen Fahrzeuge im Spiel stehen?** BMW i8 2, McLaren Artura Spider 2, Lykan HyperSport 2, Revuelto 2, Huracán Sterrato, Urus, Bugatti Centodieci, Wayne Limousine, Steinbock, BMW R 1300 Titan und Privathelikopter gibt es bisher nur in der Werkstatt und im Katalog. Möglich wären die Garage von Wayne Manor, Prestige Motors zum Kaufen (auch übers Handy) oder beides, der Helikopter auf dem Landeplatz beim Manor.
    - *Bis dahin:* nur in der Werkstatt. Aventador und Terzo Millennio im Spiel sind schon die dritte Fassung.
 
 76. **Sollen in den Bussen auch Fahrgäste sitzen?** Am Steuer sitzt seit 2026-12-27 jemand. Fahrgäste auf den Sitzen gingen auch, jede Figur kostet aber rund 25 Zeichenaufrufe; ab etwa fünf je Bus müsste ich sie dafür zusammenfassen.
    - *Bis dahin:* nur der Fahrer.
+
+77. **Wo soll die Wayne Yacht im Spiel liegen, und soll man sie fahren und betreten können?** Möglich wären die Küste unterhalb vom Manor oder die Gotham Marina. Fahren ginge wie bei den Schiffen im Hafen, begehbar wären zuerst Hauptdeck und Badeplattform, danach die oberen Decks. Der Privathelikopter könnte auf dem Vorschiff stehen.
+   - *Bis dahin:* nur im Showroom und im Katalog.

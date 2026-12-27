@@ -94,7 +94,7 @@ function boatStep(dt) {
   if (keys.has("KeyS") || keys.has("ArrowDown")) th -= 1;
   if (keys.has("KeyA") || keys.has("ArrowLeft")) st += 1;
   if (keys.has("KeyD") || keys.has("ArrowRight")) st -= 1;
-  th -= moveStick.y; st -= moveStick.x;
+  th -= moveStick.y; st -= moveStick.x; B.st = Math.max(-1, Math.min(1, st));   // Ruderlage fuer die feine Fassung (nahfern.js)
   look(lookStick.x * 2.6 * dt, lookStick.y * 1.8 * dt);
   const zk = boatZone(B, dt), vmax = sp.max * zk;                           // Schnellzone weit vor der Kueste (2026-11-23)
   B.v += th * sp.acc * zk * dt;                                             // nur W, kein Shift (Nicolas 2026-11-09)

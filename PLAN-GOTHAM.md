@@ -258,10 +258,10 @@ Gotham Marina (nur ein kleiner Bootshafen mit 4 Stegen neben dem heutigen Contai
 | N55 | **Alle 39 Fahrzeuge im Spiel durch die feinen Fassungen ersetzen**, mit einfacher Fassung für die Ferne | fertig 2026-12-26 (`js/fahrzeuge/nahfern.js`) |
 | N56 | **BMW R 1300 "Titan"** als neues Motorrad, nach zwei Fotos (Zebra-Karbontank, Boxer, blaue Hinterfelge, Titanauspuff, Lachgasflasche) | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/titan.js`); Platz im Spiel: Frage 75 |
 | N57 | **Lamborghini Terzo Millennio 3**, von Grund auf neu, nach einem Foto | fertig 2026-12-27, auch im Spiel (`js/fahrzeuge/terzo3.js`) |
-| N58 | **Police Pickup 3 und Police Van 3**, komplett neu gebaut | offen |
-| N59 | **Geldtransporter 3 und Abschleppwagen 3**, komplett neu gebaut (Hecktüren und Laderaum wie beim Geldtransporter 2, `heckTuer`) | offen |
+| N58 | **Police Pickup 3 und Police Van 3**, komplett neu gebaut | fertig 2026-12-28, auch im Spiel (`polizei-pickup3.js`, `polizei-van3.js`) |
+| N59 | **Geldtransporter 3 und Abschleppwagen 3**, komplett neu gebaut (Hecktüren und Laderaum wie beim Geldtransporter 2, `heckTuer`) | fertig 2026-12-28, auch im Spiel (`geldtransporter3.js`, `abschleppwagen3.js`) |
 | N60 | **Körper in jedes Fahrzeug setzen** und je Fahrzeug einzeln Sitzposition, Haltung, Arme und Beine anpassen, damit es überall gut aussieht (auch Motorräder und Fluggeräte) | fertig 2026-12-27 (`js/spieler/sitzen.js`), dazu Fahrer in Bussen, Transportern und im Polizeihubschrauber |
-| N61 | **Private Limousine** mit Wayne-Aufschrift wie beim Privathelikopter | offen |
+| N61 | **Private Limousine** mit Wayne-Aufschrift wie beim Privathelikopter | fertig 2026-12-28 in der Werkstatt (`limousine.js`), Platz im Spiel offen (OFFENE-FRAGEN 75) |
 | N62 | **Lykan HyperSport 2**, komplett neu aufgebaut nach vier Bildern (2026-12-27); der bisherige bleibt zum Vergleich | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/lykan2.js`) |
 | N63 | **Lamborghini Huracán Sterrato** (Offroad, erkennbare Geländereifen, genaue Silhouette) nach sechs Bildern, dazu eine **zweite Variante in Schwarz mit grossem Heckflügel** | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/sterrato.js`) |
 | N64 | **Lamborghini Urus**, von Grund auf nach sechs Bildern, eine Variante, genaue Silhouette | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/urus.js`) |
@@ -271,8 +271,11 @@ Gotham Marina (nur ein kleiner Bootshafen mit 4 Stegen neben dem heutigen Contai
 | N68 | **McLaren Artura Spider 2**, von Grund auf neu nach neun Bildern | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/artura2.js`) |
 | N69 | **Bugatti Centodieci** nach acht Bildern | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/centodieci.js`) |
 | N70 | **Tumbler 3**, von Grund auf nach sieben Bildern, in Originalmassen (4,62 x 2,84 m, Hinterreifen 1,12 m), mit sichtbarer Lenkung der Vorderräder | fertig 2026-12-27, auch im Spiel (`js/fahrzeuge/tumbler3.js`) |
-| N71 | **Lamborghini Revuelto 2**, von Grund auf neu nach zwölf Bildern: Licht an und aus, Spoiler über den Endrohren fährt bei hohem Tempo hoch (im Showroom unten) | in Arbeit, zuerst in der Werkstatt |
-| N72 | **BMW i8 2**, von Grund auf neu nach zwölf Bildern (weiss mit Blau, frei stehende Dachbögen, Flügeltüren) | in Arbeit, zuerst in der Werkstatt |
+| N71 | **Lamborghini Revuelto 2**, von Grund auf neu nach zwölf Bildern: Licht an und aus, Spoiler über den Endrohren fährt bei hohem Tempo hoch (im Showroom unten) | fertig 2026-12-28 in der Werkstatt (`revuelto2.js`) |
+| N72 | **BMW i8 2**, von Grund auf neu nach zwölf Bildern (weiss mit Blau, frei stehende Dachbögen, Flügeltüren) | fertig 2026-12-28 in der Werkstatt (`bmw-i8-2.js`) |
+| N73 | **Militär-Motorrad fürs Gelände** ("cooles miliär offroad motorrad"), eigener Entwurf "Steinbock" | fertig 2026-12-28 in der Werkstatt (`steinbock.js`), Platz im Spiel offen (OFFENE-FRAGEN 75) |
+| N74 | **Boot, Schnellboot und U-Boot überarbeiten** (neue Fassungen, die bisherigen bleiben im Katalog) | fertig 2026-12-28, auch im Spiel (`boote2.js`) |
+| N75 | **Wayne Yacht**, eigener Entwurf: schwarz und gold, 54 m, Hubschrauberlandeplatz | fertig 2026-12-28 im Showroom (`yacht.js`), Platz im Spiel offen (OFFENE-FRAGEN 77) |
 
 ## Nicht Teil von Wayne Manor
 

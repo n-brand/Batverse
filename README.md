@@ -7,6 +7,7 @@ Gebaut nach den Lageplaenen in `karten/` (Aussenanlage, Nebengeschosse, oberes u
 und den Skizzen unter `karten/planung/`. Bauplan und Stand der einzelnen Schritte: `PLAN.md`.
 
 **Fahrzeugkatalog:** [https://n-brand.github.io/Batverse/katalog/](https://n-brand.github.io/Batverse/katalog/) (alle Fahrzeuge in allen Fassungen, mit Fotos und Daten)
+**Showroom:** [https://n-brand.github.io/Batverse/showroom/](https://n-brand.github.io/Batverse/showroom/) (dieselben Fahrzeuge in 3D zum Drehen; Katalog und Showroom laufen als App auch offline)
 
 ![Vorschau](vorschau.webp)
 

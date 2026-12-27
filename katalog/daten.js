@@ -1,4 +1,4 @@
-// Fahrzeugkatalog: am Modell gemessene Masse und Anzahl Fotos, geschrieben vom Showroom der Werkstatt (tools/fotoserver.js), nicht von Hand aendern
+// Fahrzeugkatalog: am Modell gemessene Masse und Anzahl Fotos, geschrieben vom Showroom (tools/fotoserver.js), nicht von Hand aendern
 const KATALOG_DATEN = {
   "artura-v1": {"l":4.53,"b":2.09,"h":1.16,"kmh":207,"acc":12.2,"rad":2.64,"tri":99823,"fotos":4,"stand":"2026-12-27"},
   "aventador-v1": {"l":4.9,"b":2.1,"h":1.17,"kmh":220,"acc":12,"rad":2.7,"tri":5668,"fotos":4,"stand":"2026-12-27"},

@@ -621,7 +621,7 @@ function groesse() { renderer.setSize(innerWidth, innerHeight); camera.aspect = 
 addEventListener("resize", groesse);
 let last = performance.now();
 function loop(t) {
-  const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; if (typeof SHOW !== "undefined" && SHOW.an) { SHOW.bild(dt); requestAnimationFrame(loop); return; }   // Showroom (showroom.js): eigene Szene
+  const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
   if (modus === "person" && typeof personStep === "function") personStep(dt);   // Person-Modus (person.js)
   else if (modus === "geist" && typeof geistStep === "function") geistStep(dt);   // Geist-Modus (geist.js)
   else if (AKT) {

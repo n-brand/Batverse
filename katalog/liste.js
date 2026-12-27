@@ -1,4 +1,4 @@
-// Fahrzeugkatalog: alle Fahrzeuge des Batverse (Nicolas 2026-12-27). Eine Liste fuer die Katalogseite (katalog/index.html) und den Showroom der Werkstatt (werkstatt/showroom.js).
+// Fahrzeugkatalog: alle Fahrzeuge des Batverse (Nicolas 2026-12-27). Eine Liste fuer die Katalogseite (katalog/index.html) und den Showroom (showroom/).
 // Neues Fahrzeug: eine Zeile hier, dann im Showroom fotografieren (tools/fotoserver.js); Masse und Bilder schreibt der Showroom nach katalog/daten.js und katalog/bilder/.
 //   id = Dateiname der Bilder, kat = Gruppe, raum = Showroom, werk = alle Fassungen der Reihe nach (SPEC.name bzw. SHOW_BAU), die letzte ist die neueste, text = kurz und sachlich, neu = seit wann im Katalog,
 //   kmh = Hoechsttempo, wo es nicht in der SPEC steht, spiel = true: im Spiel zu finden, posen / pose = andere Fotos bzw. Kamerawinkel

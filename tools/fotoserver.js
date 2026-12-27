@@ -1,13 +1,16 @@
-// Batverse - lokaler Server fuer den Showroom der Werkstatt (Nicolas 2026-12-27: Fahrzeugkatalog mit Fotos). Nur zum Fotografieren auf dem eigenen Rechner:
-//   node tools/fotoserver.js      -> http://localhost:4205/werkstatt/   (Showroom waehlen, "Für den Katalog fotografieren")
+// Batverse - lokaler Server zum Fotografieren im Showroom (Nicolas 2026-12-27: Fahrzeugkatalog mit Fotos). Nur zum Fotografieren auf dem eigenen Rechner:
+//   node tools/fotoserver.js      -> http://localhost:4205/showroom/ oeffnen, in der Konsole: SHOW.fotografieren(["aventador-v3"])
 // Liefert die Dateien des Projekts aus und nimmt Bilder und Masse entgegen: POST /foto?name=<id>-<nr>.webp -> katalog/bilder/, POST /masse -> katalog/daten.js.
+// POST /netz?aus=60 stellt den Server so viele Sekunden tot: so laesst sich der Offline-Betrieb der App pruefen (Seite mit ?sw oeffnen, siehe app.js).
 // Haengt nur an 127.0.0.1, schreibt nur diese zwei Orte, Namen sind auf a-z, 0-9 und - begrenzt.
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path");
 const WURZEL = path.resolve(__dirname, ".."), BILDER = path.join(WURZEL, "katalog", "bilder"), DATEN = path.join(WURZEL, "katalog", "daten.js"), PORT = +process.env.PORT || 4205;
 const ART = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".md": "text/plain; charset=utf-8", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary" };
 const lesen = (q, max) => new Promise((ok, nein) => { const T = []; let n = 0; q.on("data", d => { n += d.length; if (n > max) { nein(new Error("zu gross")); q.destroy(); } else T.push(d); }); q.on("end", () => ok(Buffer.concat(T))); q.on("error", nein); });
+let tot = 0;
 http.createServer(async (q, a) => {
+  if (Date.now() < tot) return q.socket.destroy();
   const u = new URL(q.url, "http://localhost"), ende = (code, text) => { a.writeHead(code, { "Content-Type": "text/plain; charset=utf-8" }); a.end(text); };
   try {
     if (q.method === "POST") {
@@ -15,7 +18,8 @@ http.createServer(async (q, a) => {
       if (u.pathname === "/foto") { const n = u.searchParams.get("name") || ""; if (!/^[a-z0-9-]{1,60}\.(webp|jpg)$/.test(n)) return ende(400, "Name"); const d = await lesen(q, 4e6); fs.mkdirSync(BILDER, { recursive: true }); fs.writeFileSync(path.join(BILDER, n), d); return ende(200, String(d.length)); }
       if (u.pathname === "/masse") { const neu = JSON.parse((await lesen(q, 1e6)).toString("utf8")); let alt = {}; try { alt = JSON.parse(fs.readFileSync(DATEN, "utf8").replace(/^[\s\S]*?= /, "").replace(/;\s*$/, "")); } catch (e) {}
         for (const [k, v] of Object.entries(neu)) if (/^[a-z0-9-]{1,60}$/.test(k)) alt[k] = v; const Z = Object.keys(alt).sort().map(k => "  " + JSON.stringify(k) + ": " + JSON.stringify(alt[k]));
-        fs.writeFileSync(DATEN, "// Fahrzeugkatalog: am Modell gemessene Masse und Anzahl Fotos, geschrieben vom Showroom der Werkstatt (tools/fotoserver.js), nicht von Hand aendern\nconst KATALOG_DATEN = {\n" + Z.join(",\n") + "\n};\n"); return ende(200, String(Z.length)); }
+        fs.writeFileSync(DATEN, "// Fahrzeugkatalog: am Modell gemessene Masse und Anzahl Fotos, geschrieben vom Showroom (tools/fotoserver.js), nicht von Hand aendern\nconst KATALOG_DATEN = {\n" + Z.join(",\n") + "\n};\n"); return ende(200, String(Z.length)); }
+      if (u.pathname === "/netz") { tot = Date.now() + Math.min(300, +u.searchParams.get("aus") || 0) * 1000; return ende(200, "aus"); }
       return ende(404, "unbekannt");
     }
     let f = path.normalize(path.join(WURZEL, decodeURIComponent(u.pathname))); if (f !== WURZEL && !f.startsWith(WURZEL + path.sep)) return ende(403, "verboten");

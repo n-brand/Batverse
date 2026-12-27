@@ -16,7 +16,7 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 - Vor jeder Umsetzung prüfen, ob sie nur fürs Spiel gilt oder auch für die Werkstatt (siehe "Regeln aus dem Verlauf" unten).
 - Neue Einträge zum Stand (was gebaut wurde) kommen oben in **`docs/AENDERUNGEN-BATVERSE.md`** (Repo-Ordner `docs/`, Abschnitt "Ab 2026-11-17"). Diese CLAUDE.md bleibt klein (nur Regeln, Tasten, Grundlagen, Verweise); das Protokoll wächst nicht mehr hier.
 
-- **Offline-Cache:** gab es nur über den Service Worker von random. Im eigenen Repo gibt es (noch) keinen; Werkstatt und Planungsseiten sind deshalb nicht mehr offline verfügbar.
+- **Offline (App am Handy, seit 2026-12-27):** Übersicht, Katalog und Showroom, sonst nichts (Nicolas: "batverse und werkstatt sollen nicht offline in pwa funktionieren - wäre sonst zu viel"). `sw.js` hält die Dateien aus `offline-liste.js` vor. **Nach Änderungen an diesen drei Seiten oder an Fahrzeugen `node tools/offline-liste.js` laufen lassen** (bei neuen Fahrzeugen vorher `node tools/showroom-teile.js`). Auf localhost ist der Dienst aus, `?sw` schaltet ihn zum Testen ein; `POST /netz?aus=60` am Fotoserver stellt das Netz ab.
 
 ## Wichtige Dateien
 
@@ -29,6 +29,7 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 | `PLAN-BANKAUTOMAT.md`, `PLAN-LAPTOP.md`, `PLAN-SPIELAUTOMAT.md` | Pläne einzelner Bauschritte |
 | `PLAN.md` | ursprünglicher Bauplan Wayne Manor |
 | `katalog/liste.js` | Fahrzeugkatalog: alle Fahrzeuge mit ihren Fassungen und Texten (Bilder und `daten.js` schreibt der Fotoserver) |
+| `showroom/` | 3D-Showroom: `raeume.js` (Kulissen), `buehne.js` (Fahrzeug, Licht, Kamera, Fotos), `seite.js` (Bedienung), `teile.js` (erzeugt) |
 
 ## Tasten und Bedienung (Stand 2026-11-18)
 
@@ -77,6 +78,7 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 | Autotüren im Spiel | zu Fuss daneben stehen: Aventador und Terzo Millennio (Flügeltüren), Police Van (hinten); gehen beim Weggehen zu |
 | Feine Fahrzeuge | Einstellungen > "Fahrzeuge in der Nähe": Einfach, Mittel, Fein (nah die feine Fassung, fern die einfache; am Handy Einfach) |
 | U-Bahn | zu Fuss die Treppe neben dem U-Schild hinunter; auf dem Bahnsteig an eine offene Tür gehen = einsteigen; im Zug WASD gehen, Maus schauen; an einer offenen Tür zum Bahnsteig hinausgehen = aussteigen; wer beim Schliessen in der Tür steht, hält sie auf (Verspätung) |
+| Showroom | ziehen = drehen, Mausrad oder zwei Finger = Zoom, Pfeiltasten links/rechts = nächstes Fahrzeug, Leiste unten = Katalog, oben rechts automatisch drehen |
 | Werkstatt-Modi | 1 Ansehen, 2 Fahren, 3 Drehteller, 4 Person, 5 Geist, Z Zeichnen |
 | Werkstatt: Serpentinen alt und neu | Auswahl oben "Serpentinen (alt und neu)"; Knöpfe "Fahren ab oben / unten" und "Zu Fuss" in der Infotafel, auch im Teleport-Menü (T) |
 | Werkstatt: Gebäude alt und neu | Auswahl oben "Gebäude (alt und neu)"; Knopf "Zu Fuss davor" in der Infotafel |
@@ -105,7 +107,7 @@ Neue Tasten (z. B. Drift) hier eintragen, sobald sie gebaut sind.
 - **Regel (Nicolas, 2026-11-08):** Barrieren, unsichtbare Wände, Kollision und Kameragrenzen bei unregelmässigem Gelände/Fels immer **deutlich weiter innen** als die sichtbare Fläche ansetzen (vom tiefsten/innersten Punkt plus Abstand, nicht vom Nennwert).
 - **Regel: Reifen immer rund** (Nicolas, 2026-11-08: "von vorne runder, auch fuer kuenftige direkt so"): `addWheel` baut den Reifen mit `roundTireGeo(r, w, seg)` (Drehprofil: Flanke ab 0,6 r, Viertelkreis-Schultern mit Radius min(0,3 w, 0,3 r), flache Laufflaeche) statt als Zylinder; Stollen sitzen nur auf der Laufflaeche (0,82 w). Gilt automatisch fuer alle Fahrzeuge (Tumbler, Rolls-Royce, Motorrad, Batpod) und jedes neue, das `addWheel` nutzt. Neue Fahrzeuge immer ueber `addWheel` bauen, keine eigenen Zylinder-Reifen.
 - **Regel: feine Fahrzeuge** (seit 2026-12-26): Bau-Funktion als Generator `function* buildX2T()` mit `yield` nach jeder grösseren Anweisung (kein Abschnitt über ca. 15 ms) und `const buildX2 = mbStuecke(buildX2T)`; Reliefkarten über `ofRelief`; Lack mit `userData.lack`, wenn es das Fahrzeug in mehreren Farben gibt. Ins Spiel kommt sie mit einer Zeile in `nahTypen()` und der Datei in `NAH_DATEIEN` (`js/fahrzeuge/nahfern.js`), nicht über `FILES` in spiel.html. Dazu gehört eine Zeile in `SITZE` (`js/spieler/sitzen.js`): so sitzt der Fahrer, Name wie in der Werkstatt; beim Motorrad bekommt die Lenkergruppe `userData.lenker = true`.
-- **Regel: jedes neue Fahrzeug kommt in den Katalog** (Nicolas 2026-12-27: "fahrzeugkatalog ... auf der alle fahrzeuge fortlaufend mit bildern eingefügt werden"): eine Zeile in `katalog/liste.js` (neue Fassung: Name hinten an `werk` anhängen), dann `node tools/fotoserver.js` und in der Konsole `SHOW.fotografieren(["id-v1"])`. Bilder und Masse landen in `katalog/`.
+- **Regel: jedes neue Fahrzeug kommt in den Katalog und in den Showroom** (Nicolas 2026-12-27: "fahrzeugkatalog ... auf der alle fahrzeuge fortlaufend mit bildern eingefügt werden"): (1) eine Zeile in `katalog/liste.js` (neue Fassung: Name hinten an `werk` anhängen), (2) `node tools/showroom-teile.js`, (3) `node tools/fotoserver.js`, `http://localhost:4205/showroom/` öffnen und in der Konsole `SHOW.fotografieren(["id-v1"])` (Bilder und Masse landen in `katalog/`), (4) `node tools/offline-liste.js`.
 - **Regel: Radhaus geschlossen** (Nicolas, 2026-11-10, Foto eines Autos ohne Rad): Hinter jedem Rad liegt das **Radhaus** (innen mit der Radhausschale/Radkastenverkleidung ausgekleidet) als geschlossene dunkle Wand. Sie fuellt den ganzen Radlauf aus und reicht unten bis zur Unterkante der Karosserie (Wagenboden), nicht bis zum Boden. Durch den Radlauf darf man weder unter das Auto noch auf die andere Seite sehen. Vorbild: Spectre (dunkler Quader je Achse von Radinnenseite zu Radinnenseite, ab Wagenboden bis knapp ueber das Rad, so lang wie der Radlauf). Gilt fuer alle neuen Fahrzeuge; bestehende bei Gelegenheit nachruesten.
 - **Regel: Tore anzielen** (Nicolas 2026-11-10, gilt fuer alle kuenftigen Tueren, Tore, Rampen, Klappen): angezielt ist ein Tor, wenn man auf das Tor selbst ODER auf seine Flaeche im geschlossenen Zustand schaut (Box `gateBox` beim ersten Aufruf, alle Tore starten zu), offen also auch auf die Oeffnung. Hinweis und Funktion (Rechtsklick/E) erst in der Naehe: Abstand des Spielers zur Box hoechstens `t.near` (Vorgabe 8 m, `gateNear` in kern/tore.js; Felstore ueber Wasser 30 m). Neue Tore einfach mit `gates.push` und bei Bedarf `near` eintragen.
 - **Regel Geschosshoehe Gotham** (Nicolas 2026-11-11, Bild vom Manor-Erdgeschoss): jedes Geschoss neuer Gebaeude in Gotham mindestens 4,7 m (wie das EG von Wayne Manor, Boden 0,6 -> 5,3), hoeher nur fuer Hallen wie Empfang/Lobby (`eg` im Schnitt).

@@ -1,0 +1,20 @@
+{
+  "name": "Batverse",
+  "short_name": "Batverse",
+  "description": "Fahrzeugkatalog und 3D-Showroom des Batverse, auch ohne Internet. Das Spiel und die Werkstatt brauchen eine Verbindung.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#06070b",
+  "theme_color": "#06070b",
+  "icons": [
+    { "src": "app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Showroom", "url": "showroom/", "icons": [{ "src": "app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Fahrzeugkatalog", "url": "katalog/", "icons": [{ "src": "app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

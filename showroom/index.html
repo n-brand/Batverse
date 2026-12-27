@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Showroom – Batverse</title>
+  <meta name="description" content="Alle Fahrzeuge des Batverse in 3D ansehen und drehen.">
+  <meta name="theme-color" content="#07080c">
+  <link rel="icon" href="../app/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../app/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Batverse">
+  <script src="../app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Barlow:wght@400;500;600;700&display=swap">
+  <style>
+    /* Showroom (Nicolas 2026-12-27: "einen neuen teil den du Showroom nennst - ausserhalb von werkstatt - also neuer 3d ort - kein fahren moeglich nur drehen - mobile oben rechts button automatisch drehen - oben links button zurueck - und unten einfach leiste
+       mit aktuellem modell - wenn man daraufklickt soll der katalog angezeigt werden - aber beim daraufklicken anstatt detailansicht direkt 3d ansicht - in einer zeile in mobile 3 fahrzeuge") */
+    :root { --bg: #07080c; --flaeche: rgba(14, 17, 24, .8); --linie: rgba(255, 255, 255, .13); --text: #f2f4f8; --grau: #a3abbb; --gelb: #f5c518; --titel: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; --oben: max(12px, env(safe-area-inset-top)); --unten: max(12px, env(safe-area-inset-bottom)); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font: 16px/1.45 Barlow, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+    canvas { position: fixed; inset: 0; display: block; touch-action: none; cursor: grab; } canvas:active { cursor: grabbing; }
+    button { font: inherit; color: inherit; cursor: pointer; } :focus-visible { outline: 3px solid var(--gelb); outline-offset: 3px; }
+    svg { fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+
+    .ecke { position: fixed; top: var(--oben); z-index: 3; display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 17px 0 13px; color: var(--text); font-weight: 600; text-decoration: none; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 999px; backdrop-filter: blur(14px); transition: background .15s, color .15s, border-color .15s; } .ecke svg { width: 20px; height: 20px; flex: none; } .ecke:hover { border-color: var(--gelb); }
+    #zurueck { left: max(12px, env(safe-area-inset-left)); } #drehen { right: max(12px, env(safe-area-inset-right)); } #drehen[aria-pressed="true"] { background: var(--gelb); border-color: var(--gelb); color: #0a0b0f; }
+
+    .unten { position: fixed; left: 0; right: 0; bottom: var(--unten); z-index: 3; display: grid; justify-items: center; gap: 10px; padding: 0 12px; pointer-events: none; } .unten > * { pointer-events: auto; }
+    .fassungen { display: flex; gap: 6px; max-width: 100%; padding: 5px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 13px; backdrop-filter: blur(14px); } .fassungen:empty { display: none; } .fassungen button { min-width: 44px; height: 36px; padding: 0 13px; font: 700 1.05rem/1 var(--titel); letter-spacing: .02em; background: none; border: 0; border-radius: 9px; color: #cdd4e0; } .fassungen button:hover { background: rgba(255, 255, 255, .09); } .fassungen [aria-pressed="true"], .fassungen [aria-pressed="true"]:hover { background: var(--gelb); color: #0a0b0f; }
+    #leiste { position: relative; display: flex; align-items: center; gap: 13px; width: min(560px, 100%); padding: 8px 16px 8px 8px; text-align: left; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 17px; overflow: hidden; backdrop-filter: blur(16px); transition: border-color .15s; } #leiste:hover { border-color: var(--gelb); }
+    #leiste img { width: 84px; height: 53px; object-fit: cover; border-radius: 11px; background: #10131a; } #leiste .wer { flex: 1; min-width: 0; } #leiste b { display: block; overflow: hidden; font: 800 1.42rem/1.1 var(--titel); letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; text-overflow: ellipsis; } #leiste small { display: block; overflow: hidden; color: var(--grau); font-size: .92rem; white-space: nowrap; text-overflow: ellipsis; } #leiste svg { width: 24px; flex: none; color: var(--gelb); }
+    #leiste::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40%; height: 3px; background: linear-gradient(to right, transparent, var(--gelb), transparent); opacity: 0; } #leiste.laedt::after { opacity: 1; animation: lauf 1.1s linear infinite; } @keyframes lauf { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+    #blende { position: fixed; inset: 0; z-index: 2; background: var(--bg); transition: opacity .22s ease; pointer-events: none; } #blende.weg { opacity: 0; }
+    #hinweis { position: fixed; left: 50%; top: calc(var(--oben) + 60px); z-index: 4; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 10px 17px; text-align: center; background: rgba(120, 22, 22, .92); border-radius: 12px; } #hinweis[hidden] { display: none; }
+
+    /* Katalog als Blatt von unten */
+    dialog { position: fixed; inset: auto 0 0; width: min(1180px, 100%); max-width: none; height: min(86dvh, 860px); max-height: none; margin: 0 auto; padding: 0; color: var(--text); background: #0c0f16; border: 1px solid var(--linie); border-bottom: 0; border-radius: 22px 22px 0 0; overflow: hidden; } dialog[open] { display: flex; flex-direction: column; animation: hoch .26s ease; } @keyframes hoch { from { transform: translateY(60px); opacity: 0; } } dialog::backdrop { background: rgba(3, 4, 7, .6); }
+    .kopf { display: flex; align-items: center; gap: 12px; padding: 15px 16px 10px 20px; } .kopf h2 { flex: none; margin: 0; font: 800 1.75rem/1 var(--titel); text-transform: uppercase; } .kopf input { flex: 1; min-width: 0; max-width: 340px; margin-left: auto; padding: 10px 14px; font: inherit; color: var(--text); background: #161a23; border: 1px solid var(--linie); border-radius: 11px; } .kopf input:focus { outline: none; border-color: var(--gelb); } .kopf input::placeholder { color: var(--grau); }
+    .zu { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: #161a23; border: 1px solid var(--linie); border-radius: 50%; } .zu svg { width: 18px; } .zu:hover { background: var(--gelb); color: #0a0b0f; }
+    .filter { flex: none; display: flex; gap: 7px; padding: 2px 20px 12px; overflow-x: auto; scrollbar-width: none; } .filter button { flex: none; padding: 8px 15px; font-weight: 600; color: #cbd2df; background: none; border: 1px solid var(--linie); border-radius: 999px; } .filter [aria-pressed="true"] { background: var(--gelb); border-color: var(--gelb); color: #0a0b0f; }
+    .raster { flex: 1; display: grid; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 12px; padding: 2px 20px 26px; overflow-y: auto; overscroll-behavior: contain; }
+    .raster button { position: relative; display: flex; flex-direction: column; justify-content: flex-start; padding: 0; text-align: left; background: #141822; border: 1px solid var(--linie); border-radius: 13px; overflow: hidden; } .raster button:hover { border-color: var(--gelb); } .raster [aria-current="true"] { border-color: var(--gelb); box-shadow: 0 0 0 1px var(--gelb); } .raster img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: #0b0d12; } .raster span { display: block; padding: 8px 11px 10px; font: 700 1.1rem/1.08 var(--titel); text-transform: uppercase; hyphens: auto; overflow-wrap: anywhere; }
+    .raster i { position: absolute; right: 7px; top: 7px; padding: 3px 7px; font: 700 .82rem/1.1 var(--titel); font-style: normal; color: #e7ebf3; background: rgba(7, 8, 12, .72); border-radius: 6px; } .leer { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--grau); }
+    .fuss { grid-column: 1 / -1; padding-top: 14px; color: var(--grau); font-size: .9rem; } .fuss a { color: var(--gelb); }
+    @media (max-width: 680px) { dialog { height: 88dvh; } .kopf { padding: 13px 12px 9px 14px; } .kopf h2 { font-size: 1.5rem; } .filter { padding: 2px 14px 11px; } .raster { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 2px 14px calc(18px + env(safe-area-inset-bottom)); } .raster button { border-radius: 11px; } .raster span { padding: 6px 7px 8px; font-size: .94rem; } .raster i { right: 5px; top: 5px; } #leiste img { width: 74px; height: 46px; } #leiste b { font-size: 1.28rem; } }
+    @media (max-height: 460px) { .fassungen { position: absolute; right: 12px; bottom: 6px; } #leiste { width: min(420px, 56%); } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <a class="ecke" id="zurueck" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück</a>
+  <button class="ecke" id="drehen" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 1 0-2.2 6"/><path d="M20.5 5.5v6h-6"/></svg>Automatisch drehen</button>
+  <div class="unten">
+    <div class="fassungen" id="fassungen" role="group" aria-label="Fassung"></div>
+    <button id="leiste" type="button" class="laedt" aria-haspopup="dialog"><img alt="" width="400" height="250"><span class="wer"><b>Showroom</b><small>wird geladen …</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+  </div>
+  <div id="blende"></div>
+  <div id="hinweis" role="alert" hidden></div>
+  <dialog id="katalog" aria-labelledby="k-titel">
+    <div class="kopf"><h2 id="k-titel">Fahrzeuge</h2><input id="suche" type="search" placeholder="Suchen" aria-label="Fahrzeug suchen" autocomplete="off"><button class="zu" id="k-zu" type="button" aria-label="Schliessen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+    <div class="filter" id="filter" role="group" aria-label="Nach Gruppe filtern"></div>
+    <div class="raster" id="raster"></div>
+  </dialog>
+
+  <script type="importmap">{ "imports": { "three": "../shared/three/three.module.min.js", "three/addons/": "../shared/three/addons/" } }</script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+    // Grundgeruest des Spiels (basis.js) mit eigenem Renderer: ohne logarithmische Tiefe schneller; das Rechtsklick-Menue des Spiels gibt es hier nicht
+    Object.assign(window, { THREE, OrbitControls, mergeGeometries, mergeVertices, installOrbitPick: () => ({}), PICK_ICONS: {}, ghost: false, teleportToPoint: () => {}, BASIS_RENDERER: { logarithmicDepthBuffer: false, powerPreference: "high-performance" } });
+    for (const f of ["../katalog/liste.js", "teile.js", "../js/kern/basis.js", "raeume.js", "buehne.js", "seite.js"]) { const s = document.createElement("script"); s.src = f; s.async = false; document.body.append(s); }
+  </script>
+</body>
+</html>

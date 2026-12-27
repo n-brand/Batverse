@@ -11,7 +11,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // --- Renderer, Szene, Kamera ---
-const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });   // genaue Tiefe auch von weit weg (kein Flackern)
+const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, ...(window.BASIS_RENDERER || {}) });   // genaue Tiefe auch von weit weg (kein Flackern); der Showroom braucht das nicht und schaltet es ab (schneller)
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.25 : 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;

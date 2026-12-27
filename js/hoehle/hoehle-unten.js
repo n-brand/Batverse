@@ -275,15 +275,7 @@ const caveLights = [], gates = [];
   // Anlegestelle mit Boot, Stufen zum Wasser
   // Boot (fahrbar, siehe "Boot fahren"): Rumpf mit Spitze, Kabine, Frontscheibe, Lichter; Bug zeigt lokal nach -z
   {
-    const x = C(0, 522)[0] + 3.7, z = C(291.5, 0)[1], g = new THREE.Group(); g.position.set(x, WL, z); g.userData.dynamic = true; world.add(g);   // B4: in der Bootsbox, Bug an der Westwand
-    const hull = new THREE.Shape(); hull.moveTo(-1.1, 3.0); hull.lineTo(1.1, 3.0); hull.lineTo(1.15, -1.6); hull.lineTo(0, -3.6); hull.lineTo(-1.15, -1.6); hull.closePath();
-    const hm = new THREE.Mesh(new THREE.ExtrudeGeometry(hull, { depth: 0.9, bevelEnabled: false }).rotateX(Math.PI / 2), mat.bat); hm.position.y = 0.5; hm.castShadow = true; g.add(hm);
-    B(-0.95, 0.95, 0.5, 0.56, -1.4, 2.8, mat.dark, false, g, false);                                    // Deck
-    B(-0.8, 0.8, 0.56, 1.35, -0.4, 1.0, mat.bat, false, g);                                             // Kabine
-    const ws = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.6, 0.06), mat.glass); ws.position.set(0, 1.0, -0.62); ws.rotation.x = -0.5; g.add(ws);
-    B(-0.5, 0.5, 0.56, 0.95, 1.4, 2.0, mat.dark, false, g);                                             // Sitz
-    for (const sx of [-0.7, 0.7]) B(sx - 0.12, sx + 0.12, 0.62, 0.72, -2.55, -2.45, mat.glow, false, g, false);
-    B(-0.25, 0.25, 0.75, 0.85, 2.98, 3.02, mat.glowRed, false, g, false);
+    const x = C(0, 522)[0] + 3.7, z = C(291.5, 0)[1], g = bauBoot(); g.position.set(x, WL, z); g.userData.dynamic = true; world.add(g);   // Bauplan in fahrzeuge/boote-bau.js; B4: in der Bootsbox, Bug an der Westwand
     world.userData.boat = { g, x, z, h: Math.PI / 2, v: 0, on: false, home: { x, z, h: Math.PI / 2 } };   // Spitze nach Westen; home = Platz in der Bootsbox (B5)
   }
   // B4: Weg vom Tunnelrand und Treppe 1 aus Stein, Podest bei -31, Treppe 2 aus Holz hinunter zum U-Steg (-33,5) mit Bootsbox (offen nach Osten).

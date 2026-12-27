@@ -25,40 +25,12 @@
     const k = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.26), mat.glowOrange); k.position.set(x, STEG + 2.5, z); k.userData.noLift = true; scene.add(k); circles.push([x, z, 0.12, STEG + 2.4]); }
   { const L = new THREE.PointLight(0xffd59a, 0, 22, 1.6); L.position.set(2, STEG + 4, 33.8); L.userData.I = 24; scene.add(L); caveLights.push(L); }
 
-  // ---------- Schnellboot ----------
-  function buildSpeedboat() {
-    const g = new THREE.Group(), blk = shipMat(0x121316, { roughness: 0.3, metalness: 0.3 }), grey = shipMat(0x2e3238, { roughness: 0.6 }), gold = shipMat(0xd9b24a, { metalness: 0.7, roughness: 0.3 }), seatM = shipMat(0x3a3d42, { roughness: 0.8 }), glass = new THREE.MeshStandardMaterial({ color: 0x9fb8c8, transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.3, side: THREE.DoubleSide });
-    const H = shipHull(g, { L: 8, W: 2.5, keel: -0.55, split: 0.12, deck: 0.8, bow: 3.4, stern: 0.4, sheer: 0.3, lower: grey, upper: blk });
-    { const sh = new THREE.Shape(), P = []; for (let i = 0; i <= 30; i++) { const f = -4 + 8 * i / 30; P.push([H.hw(f) * 0.92, -f]); } sh.moveTo(-P[0][0], P[0][1]); for (const [x, z] of P) sh.lineTo(-x, z); for (let i = P.length - 1; i >= 0; i--) sh.lineTo(P[i][0], P[i][1]);
-      const geo = new THREE.ShapeGeometry(sh); geo.rotateX(Math.PI / 2); geo.translate(0, 0.78, 0); const d = new THREE.Mesh(geo, seatM); d.material.side = THREE.DoubleSide; g.add(d); }   // Deck
-    for (const s of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 5.6), gold); st.position.set(s * 1.24, 0.55, 0.3); st.rotation.y = s * 0.035; g.add(st); }   // Goldstreifen
-    shipRBox(g, grey, 0, 0.78, -0.2, 1.0, 0.7, 0.6, 0.15);                  // Steuerkonsole
-    const ws = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.45, 20, 1, true, -1.1, 2.2), glass); ws.position.set(0, 1.55, 0.6); ws.rotation.set(0, Math.PI, 0); ws.scale.set(1, 1, 0.7); g.add(ws);   // gebogene Scheibe
-    for (const x of [-0.45, 0.45]) shipRBox(g, seatM, x, 0.78, 0.6, 0.6, 0.55, 0.6, 0.15);   // zwei Sitze
-    shipRBox(g, seatM, 0, 0.78, 2.6, 2.0, 0.5, 0.8, 0.2);                  // Heckbank
-    for (const x of [-0.5, 0.5]) { shipRBox(g, blk, x, 0.3, 4.15, 0.42, 1.0, 0.5, 0.12); const s = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.7, 0.3), grey); s.position.set(x, -0.03, 4.2); g.add(s); }   // Aussenborder
-    for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.4, 6), gold); r.rotation.x = Math.PI / 2; r.position.set(s * 0.86, 1.18, -2.2); r.rotation.z = -s * 0.16; g.add(r);
-      for (const z of [-3.1, -1.3]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6), gold); p.position.set(s * (0.86 - (-2.2 - z) * 0.16), 0.95, z); g.add(p); } }   // Reling am Bug mit Stuetzen
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g;
-  }
-  // ---------- U-Boot ----------
-  function buildSubmarine() {
-    const g = new THREE.Group(), hullM = shipMat(0x15171a, { roughness: 0.55, metalness: 0.35 }), dark = shipMat(0x0b0c0e, { roughness: 0.6 }), glow = mat.glowOrange;
-    const P = []; for (let i = 0; i <= 40; i++) { const t = i / 40, y = 8 - 16 * t; let r; if (y > 5) r = 1.5 * Math.sqrt(Math.max(0, 1 - ((y - 5) / 3) ** 2)); else if (y > -3.5) r = 1.5; else r = 0.22 + 1.28 * Math.cos((y + 3.5) / 4.5 * Math.PI / 2); P.push(new THREE.Vector2(Math.max(0.001, r), y)); } P.push(new THREE.Vector2(0.001, -8));   // Heck geschlossen (offenes Loch, man sah hinein; Review 2026-12-24)
-    P.reverse(); const body = new THREE.Mesh(new THREE.LatheGeometry(P, 32), hullM); body.rotation.x = -Math.PI / 2; g.add(body);   // Spitze nach vorne (-z)
-    shipRBox(g, hullM, 0, 1.1, -1.6, 0.9, 2.1, 3.4, 0.4);                   // Turm
-    for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.07, 0.7), hullM); f.position.set(s * 1.1, 2.3, -2.2); g.add(f); }   // Tiefenruder am Turm
-    for (const a of [0, 1, 2, 3]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.3, 1.1), hullM); f.position.set(0, 0, 6.6); f.rotation.z = a * Math.PI / 2; f.translateY(0.85); g.add(f); }   // Kreuzleitwerk
-    const prop = new THREE.Group(); prop.position.set(0, 0, 8.1); { const nabe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 0.4, 12).rotateX(Math.PI / 2), dark); prop.add(nabe); } for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.75, 0.05), dark); b.position.y = 0.35; const h = new THREE.Group(); h.rotation.z = k / 5 * Math.PI * 2; b.rotation.y = 0.5; h.add(b); prop.add(h); } g.add(prop);
-    for (const x of [-0.25, 0.25]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.04), glow); l.position.set(x, 2.6, -3.436); l.rotation.y = -Math.sign(x) * 0.3; g.add(l); }   // Lichter vorne am Turm (steckten darin, nie zu sehen; Review 2026-12-24)
-    const hatch = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 16), dark); hatch.position.set(0, 3.25, -1.2); g.add(hatch);
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return { g, prop };
-  }
+  // Bauplaene: bauSchnellboot, bauUBoot (boote-bau.js, auch in der Werkstatt)
   const add = (name, g, x, z, h, spec, y) => { g.position.set(x, y ?? SEA_Y, z); g.rotation.y = h; g.userData.dynamic = true; g.userData.noLift = true; scene.add(g);
     const b = { name, g, x, z, h, v: 0, on: false, y: y ?? SEA_Y, spec, home: { x, z, h, y: y ?? SEA_Y } }; BOATS.push(b); return b; };
-  add("Schnellboot", buildSpeedboat(), -11, 33.6, Math.PI, { name: "Schnellboot", max: 24, acc: 9, rev: 4, turn: 1.25, enter: 4.5, trim: 0.14, camD: 9, camH: 1.6, seat: [0.6, 0.9], engine: "Boot",
+  add("Schnellboot", bauSchnellboot(), -11, 33.6, Math.PI, { name: "Schnellboot", max: 24, acc: 9, rev: 4, turn: 1.25, enter: 4.5, trim: 0.14, camD: 9, camH: 1.6, seat: [0.6, 0.9], engine: "Boot",
     hull: [[0, -4], [0, 3.8], [-1.15, -1.5], [1.15, -1.5], [-1.15, 3.5], [1.15, 3.5]] });
-  { const S = buildSubmarine(), top = SEA_Y - 0.35, b = add("U-Boot", S.g, 2, 36.4, -Math.PI / 2, { name: "U-Boot", max: 10, acc: 3, rev: 2, turn: 0.55, enter: 6, trim: 0.03, rock: 0.4, camD: 17, camH: 3, seat: [1.6, 3.2], engine: "Boot", exitR: 2,
+  { const S = bauUBoot(), top = SEA_Y - 0.35, b = add("U-Boot", S.g, 2, 36.4, -Math.PI / 2, { name: "U-Boot", max: 10, acc: 3, rev: 2, turn: 0.55, enter: 6, trim: 0.03, rock: 0.4, camD: 17, camH: 3, seat: [1.6, 3.2], engine: "Boot", exitR: 2,
       hull: [[0, -7.6], [0, 7.8], [-1.5, -4], [1.5, -4], [-1.5, 4], [1.5, 4], [-1.5, 0], [1.5, 0]], sub: { r: 1.5, top, climb: 1.4, vUnder: 7 } }, top);
     b.spin = dt => { S.prop.rotation.z += dt * b.v * 1.2; }; }
 }

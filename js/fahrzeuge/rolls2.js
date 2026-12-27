@@ -32,7 +32,7 @@ function kb2Sammler() {
   const spiegel = geo => { const o = geo.clone(), P = o.attributes.position, N = o.attributes.normal, I = o.index; for (let i = 0; i < P.count; i++) { P.setX(i, -P.getX(i)); N.setX(i, -N.getX(i)); } for (let i = 0; i < I.count; i += 3) { const a = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, a); } return o; };
   const put = (m, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => nimm(m, rein(geo).applyMatrix4(M4.compose(Po.set(x, y, z), Qn.setFromEuler(Eu.set(rx, ry, rz)), Ei)));
   const beide = (...a) => { const o = put(...a); nimm(a[0], spiegel(o)); return o; };
-  const fertig = (par, schatten = () => true) => { const out = []; for (const [m, L] of T) { const o = new THREE.Mesh(mergeGeometries(L, false), m); o.castShadow = !m.transparent && schatten(m); o.receiveShadow = !m.transparent && !m.isMeshBasicMaterial; if (m.userData.env0 || m.userData.em) o.onBeforeRender = mbLicht; par.add(o); out.push(o); } T.clear(); return out; };
+  const fertig = (par, schatten = () => true) => { const out = []; for (const [m, L] of T) { const o = new THREE.Mesh(mbNormalenHeil(mergeGeometries(L, false)), m); o.castShadow = !m.transparent && schatten(m); o.receiveShadow = !m.transparent && !m.isMeshBasicMaterial; if (m.userData.env0 || m.userData.em) o.onBeforeRender = mbLicht; par.add(o); out.push(o); } T.clear(); return out; };
   return { put, beide, nimm, spiegel, fertig, T };
 }
 // Koerper entlang eines Wegs: T = [[t, f, x, y, Breite, Hoehe], ...] (t steigend), Querschnitt Superellipse (Exponent k) quer zu f, Enden geschlossen

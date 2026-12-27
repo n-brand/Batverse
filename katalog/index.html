@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fahrzeugkatalog – Batverse</title>
+  <meta name="description" content="Alle Fahrzeuge des Batverse mit Fotos aus dem Showroom: Autos, Motorräder, Boote, Jets und Hubschrauber.">
+  <meta name="theme-color" content="#07080c">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Barlow:wght@400;500;600;700&display=swap">
+  <style>
+    /* Fahrzeugkatalog (Nicolas 2026-12-27: "Fahrzeugkatalog machen - html seite aufder alle fahrzeuge fortlaufen mit bildern eingefuegt werden"). Daten: liste.js (Texte, Fassungen) und daten.js (Masse), Bilder aus dem Showroom der Werkstatt.
+       "ich will im katalog nicht nur die version 1 sehen koennen sondern alle": Umschalter je Karte und im Datenblatt, dazu alle Fassungen einzeln im Raster */
+    :root { --bg: #07080c; --flaeche: #10131a; --flaeche2: #171b24; --linie: rgba(255, 255, 255, .09); --text: #f2f4f8; --grau: #9aa3b5; --gelb: #f5c518; --titel: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 Barlow, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; } button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--gelb); outline-offset: 3px; }
+
+    /* Kopf */
+    .kopf { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 20px; padding: 14px clamp(16px, 3vw, 48px); background: rgba(7, 8, 12, .82); backdrop-filter: blur(16px); border-bottom: 1px solid var(--linie); }
+    .marke { display: flex; align-items: center; gap: 12px; text-decoration: none; font: 800 1.35rem/1 var(--titel); letter-spacing: .05em; text-transform: uppercase; }
+    .marke svg { width: 40px; height: 19px; fill: var(--gelb); }
+    .marke span { color: var(--grau); font-weight: 600; } .marke:hover svg { transform: translateX(-3px); } .marke svg { transition: transform .2s; }
+    .suche { margin-left: auto; position: relative; width: min(340px, 44vw); }
+    .suche input { width: 100%; padding: 10px 14px 10px 40px; font: inherit; color: var(--text); background: var(--flaeche); border: 1px solid var(--linie); border-radius: 10px; } .suche input::placeholder { color: var(--grau); }
+    .suche input:focus { border-color: var(--gelb); outline: none; }
+    .suche svg { position: absolute; left: 13px; top: 50%; width: 17px; transform: translateY(-50%); fill: none; stroke: var(--grau); stroke-width: 2.4; stroke-linecap: round; }
+
+    /* Buehne: neuestes Fahrzeug gross */
+    .held { position: relative; min-height: min(74vh, 780px); display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; overflow: hidden; isolation: isolate; }
+    .held img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; z-index: -2; opacity: 0; transition: opacity 1.1s ease; } .held img.an { opacity: 1; animation: ran 9s ease-out both; }
+    @keyframes ran { from { transform: scale(1.07); } to { transform: scale(1); } }
+    .held::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--bg) 0%, rgba(7, 8, 12, .72) 20%, rgba(7, 8, 12, 0) 56%), linear-gradient(to right, rgba(7, 8, 12, .66), rgba(7, 8, 12, 0) 52%); }
+    .held .in { padding: 0 clamp(16px, 3vw, 48px) clamp(26px, 4vw, 52px); max-width: 900px; }
+    .held .klein { display: inline-block; margin-bottom: 12px; padding: 5px 11px; font: 700 .95rem/1 var(--titel); letter-spacing: .12em; text-transform: uppercase; color: #0a0b0f; background: var(--gelb); border-radius: 5px; }
+    .held h2 { margin: 0 0 10px; font: italic 800 clamp(2.7rem, 7.4vw, 6.2rem)/.92 var(--titel); letter-spacing: -.005em; text-transform: uppercase; text-wrap: balance; hyphens: auto; overflow-wrap: anywhere; }
+    .held p { margin: 0 0 20px; max-width: 58ch; color: #d3d8e2; font-size: 1.1rem; }
+    .knopf { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; font: 700 1.15rem/1 var(--titel); letter-spacing: .05em; text-transform: uppercase; text-decoration: none; color: #0a0b0f; background: var(--gelb); border: 0; border-radius: 9px; transition: transform .15s, background .15s; } .knopf:hover { background: #ffd84a; transform: translateY(-2px); }
+    .knopf.hell { color: var(--text); background: rgba(255, 255, 255, .1); } .knopf.hell:hover { background: rgba(255, 255, 255, .18); }
+    .reihe { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    /* Titel und Filter */
+    .leiste { position: relative; margin-top: -2px; background: var(--bg); padding: 36px clamp(16px, 3vw, 48px) 10px; }
+    .leiste h1 { margin: 0 0 18px; font: 800 clamp(1.9rem, 3.4vw, 3rem)/1 var(--titel); text-transform: uppercase; letter-spacing: .01em; } .leiste h1 b { color: var(--gelb); font-weight: 800; } .leiste h1 span { color: var(--grau); font-weight: 600; font-size: .62em; margin-left: .1em; white-space: nowrap; }
+    .steuer { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 24px; } .filter, .ordnen { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .ordnen { flex: none; }
+    .filter button, .ordnen button { padding: 8px 15px; font-weight: 600; background: transparent; border: 1px solid var(--linie); border-radius: 999px; color: #cbd2df; transition: background .15s, color .15s, border-color .15s; } .filter button small { margin-left: 5px; color: var(--grau); font-size: .82em; }
+    .filter button:hover, .ordnen button:hover { border-color: rgba(245, 197, 24, .6); } .filter button[aria-pressed="true"], .ordnen button[aria-pressed="true"], .fassungen button[aria-pressed="true"] { background: var(--gelb); border-color: var(--gelb); color: #0a0b0f; } .filter button[aria-pressed="true"] small { color: #0a0b0fa8; }
+    .ordnen select { padding: 8px 12px; font: inherit; font-weight: 600; color: var(--text); background: var(--flaeche); border: 1px solid var(--linie); border-radius: 10px; }
+
+    /* Raster */
+    .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 22px; padding: 20px clamp(16px, 3vw, 48px) 60px; }
+    .karte { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 14px; overflow: hidden; transition: transform .22s ease, border-color .22s ease; }
+    .karte:hover, .karte:focus-within { border-color: rgba(245, 197, 24, .55); } @media (hover: hover) { .karte:hover { transform: translateY(-5px); } }
+    .bild { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #0b0d12; } .bild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .45s ease, transform .8s ease; } .bild img + img { opacity: 0; }
+    @media (hover: hover) { .karte:hover .bild img { transform: scale(1.045); } .karte:hover .bild img + img { opacity: 1; } }
+    .marken { position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; } .marken span { padding: 4px 9px; font: 700 .88rem/1 var(--titel); letter-spacing: .08em; text-transform: uppercase; border-radius: 5px; background: rgba(7, 8, 12, .74); color: #dfe4ee; backdrop-filter: blur(6px); } .marken .neu { background: var(--gelb); color: #0a0b0f; }
+    .unter { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 15px 18px 17px; } .unter h3 button { padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; background: none; border: 0; } .unter h3 button::after { content: ""; position: absolute; inset: 0; border-radius: 13px; } .unter h3 button:focus-visible { outline: none; } .unter h3 button:focus-visible::after { outline: 3px solid var(--gelb); outline-offset: -3px; } .unter h3 { margin: 0 0 2px; font: 800 1.62rem/1.08 var(--titel); letter-spacing: .005em; text-transform: uppercase; } .unter .art { color: var(--grau); font-size: .93rem; }
+    .zahlen { display: flex; gap: 20px; margin: 13px 0 0; padding: 0; } .zahlen div { min-width: 0; } .zahlen dt { color: var(--grau); font-size: .8rem; } .zahlen dd { margin: 0; font: 700 1.24rem/1.15 var(--titel); font-variant-numeric: tabular-nums; }
+    .fassungen { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .fassungen > span { margin-right: 4px; color: var(--grau); font-size: .88rem; } .fassungen button { min-width: 36px; height: 34px; padding: 0 11px; font: 700 1.08rem/1 var(--titel); letter-spacing: .02em; color: #cbd2df; background: transparent; border: 1px solid var(--linie); border-radius: 8px; transition: background .15s, border-color .15s; } .fassungen button:hover { border-color: var(--gelb); } .unter .fassungen { margin-top: auto; padding-top: 14px; } .daten .fassungen { margin: 0 0 16px; }
+    .leer { grid-column: 1 / -1; padding: 60px 0; text-align: center; color: var(--grau); }
+
+    /* Datenblatt */
+    dialog { width: min(1440px, 96vw); max-width: none; max-height: 94vh; padding: 0; color: var(--text); background: var(--flaeche); border: 1px solid var(--linie); border-radius: 18px; overflow: hidden; } dialog::backdrop { background: rgba(3, 4, 7, .82); backdrop-filter: blur(6px); }
+    dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr) 390px; animation: auf .25s ease; } @keyframes auf { from { opacity: 0; transform: translateY(14px); } }
+    .galerie { display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #05060a; min-height: 0; } .gross { position: relative; min-height: 0; } .gross img { display: block; width: 100%; height: 100%; max-height: 78vh; aspect-ratio: 16 / 10; object-fit: cover; }
+    .pfeil { position: absolute; top: 50%; width: 46px; height: 46px; display: grid; place-items: center; transform: translateY(-50%); background: rgba(7, 8, 12, .6); border: 1px solid var(--linie); border-radius: 50%; } .pfeil:hover { background: var(--gelb); color: #0a0b0f; } .pfeil svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .pfeil.l { left: 14px; } .pfeil.r { right: 14px; }
+    .klein-reihe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px; } .klein-reihe button { padding: 0; background: none; border: 2px solid transparent; border-radius: 9px; overflow: hidden; opacity: .62; transition: opacity .15s; } .klein-reihe button:hover, .klein-reihe [aria-current="true"] { opacity: 1; } .klein-reihe [aria-current="true"] { border-color: var(--gelb); } .klein-reihe img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+    .daten { display: flex; flex-direction: column; padding: 30px 30px 26px; overflow: auto; } .daten .art { color: var(--gelb); font: 700 1.02rem/1 var(--titel); letter-spacing: .1em; text-transform: uppercase; } .daten h2 { margin: 8px 0 12px; font: 800 2.5rem/.98 var(--titel); text-transform: uppercase; text-wrap: balance; } .daten p { margin: 0 0 20px; color: #cdd4e0; }
+    .daten table { width: 100%; border-collapse: collapse; margin-bottom: 24px; } .daten td { padding: 9px 0; border-top: 1px solid var(--linie); } .daten td:first-child { color: var(--grau); } .daten td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .daten .reihe { margin-top: auto; } .zu { position: absolute; right: 14px; top: 14px; z-index: 2; width: 42px; height: 42px; display: grid; place-items: center; background: rgba(7, 8, 12, .55); border: 1px solid var(--linie); border-radius: 50%; } .zu:hover { background: var(--gelb); color: #0a0b0f; } .zu svg { width: 18px; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; }
+
+    footer { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; padding: 22px clamp(16px, 3vw, 48px) max(26px, env(safe-area-inset-bottom)); border-top: 1px solid var(--linie); color: var(--grau); font-size: .93rem; } footer a { color: var(--gelb); }
+    @media (max-width: 1200px) { .steuer { display: block; } .ordnen { margin-top: 12px; } }
+    @media (max-width: 1000px) { dialog[open] { grid-template-columns: 1fr; overflow: auto; } .gross img { max-height: none; } .daten { overflow: visible; padding: 22px 20px; } .daten h2 { font-size: 2rem; } }
+    @media (max-width: 680px) { .marke span { display: none; } .suche { flex: 1; width: auto; min-width: 0; } .kopf { gap: 14px; } .held { min-height: 0; padding-top: 57vw; } .held img { bottom: auto; height: 66vw; object-position: 50% 50%; } .held::after { background: linear-gradient(to bottom, rgba(7, 8, 12, 0) 36vw, var(--bg) 65vw); } .held h2 { font-size: clamp(2.2rem, 11vw, 3.4rem); } .held p { font-size: 1rem; } .steuer { display: block; } .filter { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 10px; scrollbar-width: none; } .filter button { flex: none; } .ordnen { justify-content: space-between; } .fassungen button { min-width: 44px; height: 42px; } .raster { gap: 16px; } dialog { width: 100vw; max-height: 100dvh; border-radius: 0; border: 0; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <header class="kopf">
+    <a class="marke" href="../" aria-label="Zurück zur Batverse-Übersicht"><svg viewBox="0 0 100 46" aria-hidden="true"><path d="M50 13 L46 5 L44.5 15 C37 11 21 8 3 14 C11 18 13 24 11 31 C17 27.5 23 28.5 25.5 34 C30.5 30 36.5 31 38.5 37.5 C43 33.5 47 35 50 43 C53 35 57 33.5 61.5 37.5 C63.5 31 69.5 30 74.5 34 C77 28.5 83 27.5 89 31 C87 24 89 18 97 14 C79 8 63 11 55.5 15 L54 5 Z"/></svg>Batverse <span>Fahrzeugkatalog</span></a>
+    <label class="suche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg><input id="suche" type="search" placeholder="Fahrzeug suchen" aria-label="Fahrzeug suchen" autocomplete="off"></label>
+  </header>
+  <main>
+    <section class="held" id="held" aria-label="Neu im Katalog"></section>
+    <div class="leiste"><h1><b id="anzahl"></b> Fahrzeuge <span id="fassungen"></span></h1><div class="steuer"><div class="filter" id="filter" role="group" aria-label="Nach Gruppe filtern"></div>
+      <div class="ordnen"><button type="button" id="einzeln" aria-pressed="false">Alle Fassungen einzeln</button><select id="ordnung" aria-label="Sortieren"><option value="neu">Neueste zuerst</option><option value="name">Name</option><option value="tempo">Höchsttempo</option><option value="lang">Länge</option></select></div></div></div>
+    <section class="raster" id="raster" aria-live="polite"></section>
+  </main>
+  <dialog id="blatt" aria-labelledby="blatt-name"></dialog>
+  <footer><span>Alle Bilder stammen aus dem Showroom der <a href="../werkstatt/">Werkstatt</a>.</span><span>Erstellt von <a href="https://n-brand.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Nicolas Brand</a></span></footer>
+
+  <script src="liste.js"></script>
+  <script src="daten.js"></script>
+  <script>
+    "use strict";
+    const $ = s => document.querySelector(s), D = typeof KATALOG_DATEN === "undefined" ? {} : KATALOG_DATEN, A = KATALOG_ARTEN;
+    // je Fahrzeug alle Fassungen mit Fotos: F = [{ nr, key, Masse ... }], gezeigt wird zuerst die neueste (oder e.zeig)
+    const L = KATALOG.map((e, i) => ({ ...e, i, F: e.werk.map((w, k) => ({ nr: k + 1, key: e.id + "-v" + (k + 1), ...D[e.id + "-v" + (k + 1)] })).filter(f => f.fotos) })).filter(e => e.F.length);
+    const erste = e => e.F.find(f => f.nr === e.zeig) || e.F[e.F.length - 1], fass = (e, nr) => e.F.find(f => f.nr === nr) || erste(e), neueste = (e, f) => f === e.F[e.F.length - 1], heisst = (e, f) => e.titel ? e.titel[f.nr - 1] : "Fassung " + f.nr, finde = k => { const T = katalogTeil(k), e = T && L.find(q => q.id === T.e.id); return e ? [e, fass(e, T.nr)] : null; };
+    const m = v => v.toFixed(2).replace(".", ",") + " m", bild = (f, n = 1) => "bilder/" + f.key + "-" + n + ".webp?" + (f.stand || ""), tag = s => s.split("-").reverse().map(Number).join("."), h = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const juengst = L.reduce((a, e) => e.neu > a ? e.neu : a, ""), istNeu = (e, f) => e.neu === juengst && (e.titel || neueste(e, f));
+    // aeltere Fassungen: im Spiel steht die erste noch in der Ferne (js/fahrzeuge/nahfern.js)
+    const text = (e, f) => e.texte && e.texte[f.nr - 1] || (e.titel || neueste(e, f) ? e.text : "Frühere Fassung. " + (e.spiel && f.nr === 1 ? "Im Spiel steht sie noch in der Ferne, und auch aus der Nähe, wenn „Fahrzeuge in der Nähe“ auf Einfach gestellt ist." : "Sie steht nur noch in der Werkstatt.")), imSpiel = (e, f) => !e.spiel ? "nur in der Werkstatt" : neueste(e, f) ? "ja" : f.nr === 1 ? "ja, in der Ferne" : "nur in der Werkstatt";
+    const wahl = {}; let art = "alle", ordnung = "neu", wort = "", einzeln = false;
+    const schalter = (e, f, kurz) => e.F.length < 2 ? "" : `<div class="fassungen" role="group" aria-label="Fassung">${kurz && !e.titel ? "<span>Fassung</span>" : ""}${e.F.map(q => `<button type="button" data-fassung="${q.key}" aria-pressed="${q === f}"${kurz && !e.titel ? ` aria-label="Fassung ${q.nr}"` : ""}>${kurz && !e.titel ? q.nr : h(heisst(e, q))}</button>`).join("")}</div>`;
+
+    // Buehne: die neuesten Fahrzeuge im Wechsel
+    { const H = $("#held"), N = [...L].sort((a, b) => b.neu.localeCompare(a.neu) || b.i - a.i).filter(e => e.kat !== "boote").slice(0, 5); let k = -1, uhr;
+      const zeig = n => { k = n; const e = N[n], f = erste(e), alt = H.querySelector("img.an"), im = new Image(); im.alt = e.name; im.src = bild(f); im.decode().catch(() => {}).then(() => { if (k !== n) return; H.prepend(im); requestAnimationFrame(() => im.classList.add("an")); if (alt) { alt.classList.remove("an"); setTimeout(() => alt.remove(), 1200); } H.querySelector(".in")?.remove(); H.insertAdjacentHTML("beforeend", `<div class="in"><span class="klein">Neu im Katalog</span><h2>${h(e.name)}</h2><p>${h(text(e, f))}</p><div class="reihe"><button class="knopf" type="button" data-auf="${f.key}">Alle Bilder und Daten</button><a class="knopf hell" href="../werkstatt/?showroom=${f.key}">Im Showroom drehen</a></div></div>`); }); };
+      if (N.length) { zeig(0); if (N.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) { const los = () => { uhr = setInterval(() => { if (!document.hidden && !$("#blatt").open) zeig((k + 1) % N.length); }, 8000); }; los(); H.addEventListener("mouseenter", () => clearInterval(uhr)); H.addEventListener("mouseleave", los); } } else H.remove(); }
+
+    // Filter und Raster
+    { const z = a => L.filter(e => e.kat === a).length; $("#filter").innerHTML = `<button type="button" data-art="alle" aria-pressed="true">Alle<small>${L.length}</small></button>` + Object.keys(A).filter(z).map(a => `<button type="button" data-art="${a}" aria-pressed="false">${A[a]}<small>${z(a)}</small></button>`).join(""); }
+    const zahlen = (e, f) => [["Tempo", f.kmh ? f.kmh + " km/h" : null], ["Länge", m(f.l)], ["Höhe", m(f.h)]].filter(z => z[1]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+    const karte = (e, f, n = 9) => `<article class="karte" data-karte="${f.key}"><div class="bild"><img src="${bild(f)}" alt="${h(e.name)}, ${h(heisst(e, f))}, von vorne" width="1440" height="900" ${n > 5 ? 'loading="lazy"' : ""} decoding="async">${f.fotos > 1 ? `<img src="${bild(f, 2)}" alt="" width="1440" height="900" loading="lazy" decoding="async">` : ""}<div class="marken">${istNeu(e, f) ? '<span class="neu">Neu</span>' : ""}${e.spiel ? "<span>Im Spiel</span>" : ""}</div></div><div class="unter"><h3><button type="button" data-auf="${f.key}">${h(e.name)}</button></h3><span class="art">${A[e.kat]}${einzeln && e.F.length > 1 ? " · " + h(heisst(e, f)) : ""}</span><dl class="zahlen">${zahlen(e, f)}</dl>${einzeln ? "" : schalter(e, f, true)}</div></article>`;
+    function zeichne() { const w = wort.toLowerCase().trim(), Z = L.filter(e => (art === "alle" || e.kat === art) && (!w || (e.name + " " + A[e.kat] + " " + e.text).toLowerCase().includes(w))).sort({ neu: (a, b) => b.neu.localeCompare(a.neu) || a.i - b.i, name: (a, b) => a.name.localeCompare(b.name, "de"), tempo: (a, b) => (erste(b).kmh || 0) - (erste(a).kmh || 0), lang: (a, b) => erste(b).l - erste(a).l }[ordnung]), n = Z.reduce((s, e) => s + e.F.length, 0);
+      $("#anzahl").textContent = Z.length; $("#fassungen").textContent = n > Z.length ? "in " + n + " Fassungen" : ""; const K = einzeln ? Z.flatMap(e => [...e.F].reverse().map(f => [e, f])) : Z.map(e => [e, fass(e, wahl[e.id])]); $("#raster").innerHTML = K.map(([e, f], i) => karte(e, f, i)).join("") || `<p class="leer">Kein Fahrzeug passt zu dieser Suche.</p>`; }
+    $("#filter").addEventListener("click", ev => { const b = ev.target.closest("[data-art]"); if (!b) return; art = b.dataset.art; document.querySelectorAll("[data-art]").forEach(q => q.setAttribute("aria-pressed", String(q === b))); zeichne(); });
+    $("#ordnung").addEventListener("change", ev => { ordnung = ev.target.value; zeichne(); }); $("#suche").addEventListener("input", ev => { wort = ev.target.value; zeichne(); }); $("#einzeln").addEventListener("click", ev => { einzeln = !einzeln; ev.currentTarget.setAttribute("aria-pressed", String(einzeln)); zeichne(); });
+    // Fassung auf der Karte wechseln: erst laden, dann tauschen (kein Flackern)
+    const laden = f => { const im = new Image(); im.src = bild(f); return im.decode().catch(() => {}); };
+    $("#raster").addEventListener("click", async ev => { const b = ev.target.closest("[data-fassung]"); if (!b) return; const [e, f] = finde(b.dataset.fassung), K = b.closest(".karte"); wahl[e.id] = f.nr; K.querySelectorAll("[data-fassung]").forEach(q => q.setAttribute("aria-pressed", String(q === b))); await laden(f); if (wahl[e.id] !== f.nr || !K.isConnected) return; K.insertAdjacentHTML("afterend", karte(e, f, 0)); const N = K.nextElementSibling, fok = K.contains(document.activeElement); K.remove(); if (fok) N.querySelector(`[data-fassung="${f.key}"]`).focus(); });
+
+    // Datenblatt mit Galerie; Adresse #id oder #id-v2 oeffnet es direkt. Beim Wechsel der Fassung bleibt die Ansicht (Bild 1 bis 4) stehen, so sieht man den Unterschied
+    const blatt = $("#blatt"); let offen = null, nr = 1;
+    const bilder = () => { const [e, f] = offen, g = blatt.querySelector(".gross img"); g.src = bild(f, nr); g.alt = e.name + ", " + heisst(e, f) + ", Bild " + nr; blatt.querySelectorAll(".klein-reihe button").forEach((b, i) => b.setAttribute("aria-current", String(i + 1 === nr))); };
+    function auf(k, bleib = false) { const T = finde(k); if (!T) return; const [e, f] = offen = T; nr = bleib ? Math.min(nr, f.fotos) : 1; const Z = [["Höchsttempo", f.kmh ? f.kmh + " km/h" : null], ["Länge", m(f.l)], ["Breite", m(f.b)], ["Höhe", m(f.h)], ["Radstand", f.rad ? m(f.rad) : null], ["3D-Modell", f.tri ? (f.tri > 9999 ? Math.round(f.tri / 1000) + " 000" : f.tri) + " Dreiecke" : null], ["Im Spiel", imSpiel(e, f)], ["Im Katalog seit", e.titel || neueste(e, f) ? tag(e.neu) : null]].filter(z => z[1]);
+      blatt.innerHTML = `<button class="zu" type="button" aria-label="Schliessen"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="galerie"><div class="gross"><img alt="" width="1440" height="900"><button class="pfeil l" type="button" data-blatt="-1" aria-label="Vorheriges Bild"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="pfeil r" type="button" data-blatt="1" aria-label="Nächstes Bild"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="klein-reihe">${Array.from({ length: f.fotos }, (_, i) => `<button type="button" data-nr="${i + 1}" aria-label="Bild ${i + 1}"><img src="${bild(f, i + 1)}" alt="" width="1440" height="900"></button>`).join("")}</div></div>
+        <div class="daten"><span class="art">${A[e.kat]}</span><h2 id="blatt-name">${h(e.name)}</h2>${schalter(e, f, false)}<p>${h(text(e, f))}</p><table>${Z.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table><div class="reihe"><a class="knopf" href="../werkstatt/?showroom=${f.key}">Im Showroom drehen</a></div></div>`;
+      bilder(); if (!blatt.open) blatt.showModal(); if (location.hash !== "#" + f.key) history.replaceState(null, "", "#" + f.key); }
+    const blaettern = d => { const n = offen[1].fotos; nr = (nr - 1 + d + n) % n + 1; bilder(); };
+    blatt.addEventListener("click", async ev => { if (ev.target === blatt || ev.target.closest(".zu")) return blatt.close(); const p = ev.target.closest("[data-blatt]"), n = ev.target.closest("[data-nr]"), v = ev.target.closest("[data-fassung]"); if (p) blaettern(+p.dataset.blatt); if (n) { nr = +n.dataset.nr; bilder(); } if (v) { const k = v.dataset.fassung, im = new Image(); im.src = bild(finde(k)[1], nr); await im.decode().catch(() => {}); if (!offen) return; auf(k, true); blatt.querySelector(`[data-fassung="${k}"]`).focus(); } });
+    blatt.addEventListener("close", () => { offen = null; history.replaceState(null, "", location.pathname + location.search); }); addEventListener("keydown", ev => { if (offen && ev.key === "ArrowRight") blaettern(1); if (offen && ev.key === "ArrowLeft") blaettern(-1); });
+    document.addEventListener("click", ev => { const b = ev.target.closest("[data-auf]"); if (b) auf(b.dataset.auf); }); addEventListener("hashchange", () => { if (location.hash.length > 1) auf(location.hash.slice(1)); });
+    zeichne(); if (location.hash.length > 1) auf(location.hash.slice(1));
+  </script>
+</body>
+</html>

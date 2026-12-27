@@ -67,29 +67,7 @@ function shipStep(dt) {
 // je Bild (schleife.js): nicht gefahrene Schiffe schaukeln leicht
 function shipIdle(dt) { shipHook();   // Verlassen-Haken erst, wenn world.userData.car existiert (beim Laden gab es ihn noch nicht: Fehler bei jedem Start)
   SHIP.t += SHIP.cur ? 0 : dt; for (const S of SHIP.list) if (S !== SHIP.cur && Math.abs(camera.position.x - S.x) < 1500 && Math.abs(camera.position.z - S.z) < 1500) shipPose(S); }
-// Rumpf als Loft aus Querschnitten wie beim Spectre (Nicolas 2026-11-16 "Schiffe zu eckig - Regel wie beim Rolls Spectre"): Stationen alle L/80,
-// Querschnitt mit runder Kimm, Bug spitz zulaufend (Wurzelkurve) mit hochgezogenem Vorfuss, Heck abgerundet; weich schattiert (mergeVertices). Vorne = -z, y relativ zur Wasserlinie.
-// o: { L, W, keel (y Kiel), split (y Farbwechsel), deck (y Deck), bow (Laenge Bugzulauf), stern (Laenge Heckrundung), sheer (Deckanstieg am Bug), lower, upper (Materialien) }
-function shipHull(g, o) {
-  const hw = f => { const ub = Math.max(0, (f - (o.L / 2 - o.bow)) / o.bow), us = Math.max(0, ((-o.L / 2 + o.stern) - f) / o.stern); return Math.max(0.25, o.W / 2 * Math.sqrt(Math.max(0, 1 - ub ** 1.6)) * Math.sqrt(1 - 0.45 * us * us)); };
-  const keel = f => { const ub = Math.max(0, (f - (o.L / 2 - o.bow)) / o.bow); return o.keel + (o.split - o.keel) * 0.85 * ub * ub; };
-  const dk = f => { const ub = Math.max(0, (f - (o.L / 2 - o.bow * 1.4)) / (o.bow * 1.4)); return o.deck + o.sheer * ub * ub; };
-  const n = 80, st = [], up = [];
-  for (let i = 0; i <= n; i++) { const f = -o.L / 2 + o.L * i / n, h = hw(f), yb = keel(f), rb = Math.min(h * 0.9, (o.split - o.keel) * 0.6, o.W * 0.12), p = [[0, yb]];
-    for (let k = 0; k <= 5; k++) { const a = -Math.PI / 2 + k / 5 * Math.PI / 2; p.push([h - rb + rb * Math.cos(a), yb + rb + rb * Math.sin(a)]); }
-    p.push([h, o.split - 0.6], [h, o.split]); st.push([f, p]);
-    const yd = dk(f); const e = Math.min(0.25, h * 0.2); up.push([f, [[0, o.split - 0.01], [h - e, o.split - 0.01], [h, o.split + 0.25], [h, o.split + 0.8], [h + 0.02, yd - 0.8], [h + 0.02, yd - 0.25], [h - e, yd], [0, yd]]]); }   // Zwischenpunkte an den Kanten: sonst mittelt mergeVertices die ganze Seite mit Boden/Deck (grauer Streifen)
-  for (const [S, m] of [[st, o.lower], [up, o.upper]]) { const mesh = loftIn(g, S.slice().reverse(), m),   /* Reihenfolge umgedreht: sonst zeigen die Flaechen nach innen (Nicolas: man konnte von unten hineinschauen) */ geo = mergeVertices(mesh.geometry); geo.computeVertexNormals(); mesh.geometry = geo; mesh.castShadow = true; mesh.receiveShadow = true; }
-  return { hw, dk };
-}
-// Quader mit runden Kanten (Grundriss gerundet, oben gefast) fuer Aufbauten; Mitte unten bei (x, y, z)
-function shipRBox(g, m, x, y, z, w, h, d, r = 1) {
-  const sh = new THREE.Shape(), a = w / 2 - r, b = d / 2 - r; sh.moveTo(-a, -d / 2); sh.lineTo(a, -d / 2); sh.quadraticCurveTo(w / 2, -d / 2, w / 2, -b); sh.lineTo(w / 2, b); sh.quadraticCurveTo(w / 2, d / 2, a, d / 2);
-  sh.lineTo(-a, d / 2); sh.quadraticCurveTo(-w / 2, d / 2, -w / 2, b); sh.lineTo(-w / 2, -b); sh.quadraticCurveTo(-w / 2, -d / 2, -a, -d / 2);
-  const bv = Math.min(r * 0.5, h * 0.2), geo = new THREE.ExtrudeGeometry(sh, { depth: h - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * 0.8, bevelSegments: 3, curveSegments: 6 });
-  geo.rotateX(-Math.PI / 2); geo.translate(x, y + bv, z); const o = new THREE.Mesh(geo, m); o.castShadow = true; o.receiveShadow = true; g.add(o); return o;
-}
-const shipMat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.2, ...o });
+// Rumpf, runde Aufbauten und Material (shipHull, shipRBox, shipMat) stehen in fahrzeuge/boote-bau.js, damit die Werkstatt sie auch hat
 // Containerschiff (Rumpf, Aufbau mit Fensterbaendern und Bruecke, Schornstein); Container setzt gotham-hafen.js. zs/zf: z von Aufbau/Schornstein
 function buildCargoShip(L, W, deck, zs, zf) {
   const g = new THREE.Group(), red = shipMat(0x8c2a22, { roughness: 0.85, metalness: 0.05 }), hull = shipMat(0x1d2836, { roughness: 0.85, metalness: 0.05 }), wht = shipMat(0xe8e6df), dark = shipMat(0x1d242c, { metalness: 0.5, roughness: 0.2 }), fun = shipMat(0x2b2e33);

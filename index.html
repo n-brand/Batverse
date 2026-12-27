@@ -4,191 +4,91 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Batverse</title>
+  <meta name="description" content="Begehbares 3D-Batverse im Browser: Wayne Manor, Batcave und Gotham City, Werkstatt und Fahrzeugkatalog.">
   <meta name="theme-color" content="#06070b">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="katalog/bilder/start-the-bat.webp" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Barlow:wght@400;500;600;700&display=swap">
   <style>
-    /* Startseite (Nicolas 2026-12-12, ueberarbeitet): Menue wie bei Rocket League, im Batman-Stil.
-       Grosse Kacheln mit Szenen statt kleiner Bildchen, Pfeiltasten + Enter wie im Spielmenue, Fledermaeuse und Bat-Signal im Hintergrund */
-    :root { --bg: #06070b; --gold: #f5c518; --gold-2: #ffde59; --text: #eef1f6; --muted: #8e96a6; --edge: rgba(245, 197, 24, .35); }
+    /* Uebersicht (Nicolas 2026-12-27: "kannst du die batverse uebersicht fresher machen und einen neuen punkt: Fahrzeugkatalog"): grosse Buehne mit Bildern aus den Showrooms der Werkstatt, darunter alle Bereiche.
+       Pfeiltasten und Enter wie im Spielmenue (2026-12-12) bleiben */
+    :root { --bg: #06070b; --text: #f3f5f9; --grau: #a3abbb; --gelb: #f5c518; --linie: rgba(255, 255, 255, .13); --titel: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; --rand: clamp(18px, 3.4vw, 64px); }
     * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.5 Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { overflow: hidden; }
-    a { color: inherit; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.5 Barlow, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; } :focus-visible { outline: 3px solid var(--gelb); outline-offset: 3px; }
 
-    /* Hintergrund: Nachthimmel, Mond hinter Wolken, Bat-Signal mit Strahl, Skyline, Nebel */
-    .bg { position: fixed; inset: 0; pointer-events: none; overflow: hidden;
-      background: radial-gradient(ellipse 70% 50% at 78% 12%, rgba(245, 197, 24, .13), transparent 70%), linear-gradient(#0d1424 0%, #090c15 55%, #050609 100%); }
-    .stars { position: absolute; inset: 0; background-image: radial-gradient(1px 1px at 12% 18%, #fff8, transparent), radial-gradient(1px 1px at 28% 8%, #fff6, transparent), radial-gradient(1px 1px at 44% 22%, #fff5, transparent),
-      radial-gradient(1px 1px at 58% 12%, #fff7, transparent), radial-gradient(1px 1px at 8% 34%, #fff4, transparent), radial-gradient(1px 1px at 36% 30%, #fff5, transparent), radial-gradient(1px 1px at 66% 28%, #fff4, transparent); }
-    .beam { position: absolute; right: 22vw; bottom: 26vh; width: 40vw; height: 110vh; transform-origin: 100% 100%;
-      background: linear-gradient(to top, rgba(245, 197, 24, .18), rgba(245, 197, 24, 0) 85%); clip-path: polygon(96% 100%, 100% 100%, 40% 0, 0 0); animation: sweep 10s ease-in-out infinite alternate; }
-    @keyframes sweep { from { transform: rotate(-16deg); } to { transform: rotate(-4deg); } }
-    .signal { position: absolute; right: 7vw; top: 6vh; width: clamp(90px, 9vw, 150px); filter: drop-shadow(0 0 30px rgba(245, 197, 24, .5)); animation: glow 4s ease-in-out infinite alternate; }
-    @keyframes glow { from { opacity: .78; } to { opacity: .95; } }
-    .cloud { position: absolute; height: 60px; border-radius: 50%; background: rgba(150, 165, 190, .07); filter: blur(14px); animation: drift 60s linear infinite; }
-    @keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
-    .city { position: absolute; left: -2%; width: 104%; bottom: 0; }
-    .city.far { height: 38vh; opacity: .55; } .city.near { height: 26vh; }
-    .fog { position: absolute; left: 0; right: 0; bottom: 0; height: 30vh; background: linear-gradient(to top, rgba(6, 7, 11, .95), transparent); }
-    .bats { position: absolute; left: -10vw; top: 26vh; width: 160px; animation: fly 22s linear infinite; opacity: .7; }
-    .bats.b2 { top: 14vh; width: 110px; animation-duration: 30s; animation-delay: -12s; opacity: .45; }
-    @keyframes fly { from { transform: translate(0, 0); } 50% { transform: translate(60vw, -4vh); } to { transform: translate(125vw, 2vh); } }
-    .bats use { animation: flap .35s ease-in-out infinite alternate; transform-origin: center; transform-box: fill-box; }
-    @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(.45); } }
+    /* Buehne */
+    .buehne { position: fixed; inset: 0; overflow: hidden; background: #0a0c14; }
+    .buehne img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; opacity: 0; transition: opacity 1.6s ease; } .buehne img.an { opacity: 1; animation: fahrt 11s ease-out both; }
+    @keyframes fahrt { from { transform: scale(1.09) translateX(1.2%); } to { transform: none; } }
+    .buehne::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, rgba(6, 7, 11, .9) 0%, rgba(6, 7, 11, .55) 28%, rgba(6, 7, 11, 0) 58%), linear-gradient(to top, rgba(6, 7, 11, .97) 0%, rgba(6, 7, 11, .7) 24%, rgba(6, 7, 11, 0) 52%), linear-gradient(to bottom, rgba(6, 7, 11, .62), rgba(6, 7, 11, 0) 20%); }
 
-    /* Aufbau */
-    .page { position: relative; z-index: 1; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; padding: 2vh 4vw max(16px, env(safe-area-inset-bottom)); }
-    .head { display: flex; align-items: flex-end; gap: 22px; }
-    .head h1 { margin: 0; font: 900 clamp(54px, 9vw, 140px)/.9 Nunito, sans-serif; letter-spacing: .06em; color: rgba(255, 255, 255, .09); }
-    .head p { margin: 0 0 .6em; font-weight: 900; letter-spacing: .35em; color: var(--gold); font-size: .8rem; }
-    .grid { align-self: center; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: clamp(150px, 25vh, 250px); gap: 14px; width: min(1240px, 100%); margin: 0 auto; }
-    .tile { grid-column: span 2; position: relative; overflow: hidden; display: block; text-decoration: none; color: #fff; border-radius: 3px;
-      border: 2px solid var(--edge); background: #0b0e16; box-shadow: 0 12px 30px rgba(0, 0, 0, .6); transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
-    .tile.big { grid-column: span 4; }
-    .tile svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform .35s ease; }
-    .tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(4, 5, 8, .85) 0%, rgba(4, 5, 8, .15) 45%, transparent 70%); }
-    .tile:hover, .tile:focus-visible, .tile.sel { transform: translateY(-4px); border-color: var(--gold); outline: none;
-      box-shadow: 0 0 0 3px rgba(245, 197, 24, .25), 0 0 34px rgba(245, 197, 24, .18), 0 18px 36px rgba(0, 0, 0, .7); }
-    .tile:hover svg.scene, .tile.sel svg.scene { transform: scale(1.05); }
-    .txt { position: absolute; left: 18px; right: 18px; bottom: 14px; z-index: 1; }
-    .txt small { display: block; color: rgba(238, 241, 246, .78); font-size: .85rem; margin-bottom: 4px; max-width: 70%; }
-    .txt b { display: flex; align-items: center; gap: 10px; font: 900 clamp(1.05rem, 1.9vw, 1.75rem)/1 Nunito, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
-    .txt b::before { content: ""; width: 6px; height: 1.05em; background: var(--gold); border-radius: 1px; }
-    .badge { position: absolute; top: 12px; left: 12px; z-index: 1; font: 900 .66rem/1 Nunito, sans-serif; letter-spacing: .14em; color: #06070b; background: var(--gold); padding: 5px 8px; border-radius: 2px; }
+    .seite { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto auto; padding: 22px var(--rand) max(16px, env(safe-area-inset-bottom)); }
+    .kopf { display: flex; align-items: center; justify-content: space-between; gap: 20px; } .kopf .zurueck { display: inline-flex; align-items: center; gap: 8px; color: #dfe4ee; text-decoration: none; font-weight: 600; } .kopf .zurueck:hover { color: var(--gelb); } .kopf .zurueck svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .spieler { display: flex; align-items: center; gap: 12px; } .spieler div { text-align: right; line-height: 1.25; } .spieler b { display: block; font: 700 1.12rem/1.1 var(--titel); letter-spacing: .05em; text-transform: uppercase; } .spieler small { color: var(--grau); } .spieler i { width: 46px; height: 46px; display: grid; place-items: center; background: var(--gelb); border-radius: 50%; } .spieler svg { width: 32px; fill: #0a0b0f; }
 
-    /* Leiste unten wie im Vorbild: Knoepfe links, Spieler-Schild, rechts Hinweise */
-    .foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-    .left { display: flex; flex-direction: column; gap: 8px; }
-    .btns { display: flex; gap: 4px; }
-    .btns a { display: inline-block; padding: 8px 26px; background: rgba(10, 12, 18, .85); border-bottom: 2px solid rgba(245, 197, 24, .5); font: italic 800 .95rem/1.2 Nunito, sans-serif;
-      letter-spacing: .06em; text-decoration: none; transform: skewX(-12deg); transition: background .15s ease; }
-    .btns a span { display: inline-block; transform: skewX(12deg); }
-    .btns a:hover { background: rgba(245, 197, 24, .18); }
-    .tag { display: flex; align-items: center; gap: 12px; min-width: 300px; padding: 8px 18px 8px 8px; background: linear-gradient(90deg, #1b1f29, #2a2f3b); border-left: 4px solid var(--gold); }
-    .tag .av { width: 46px; height: 46px; display: grid; place-items: center; background: #0b0d12; border: 1px solid var(--edge); }
-    .tag b { display: block; font-weight: 900; letter-spacing: .08em; }
-    .tag small { color: var(--muted); }
-    .keys { color: var(--muted); font-size: .82rem; text-align: right; }
-    .keys kbd { font: 800 .74rem/1 inherit; color: var(--text); border: 1px solid #3a4050; border-bottom-width: 2px; border-radius: 4px; padding: 2px 6px; }
-    .keys a { color: var(--gold); }
+    .titel { align-self: center; max-width: 780px; padding: 3vh 0; }
+    .titel h1 { margin: 0; font: italic 800 clamp(4.4rem, 13.5vw, 13rem)/.8 var(--titel); letter-spacing: -.018em; text-transform: uppercase; margin-left: -.03em; }
+    .titel p { margin: 22px 0 26px; max-width: 46ch; font-size: clamp(1.05rem, 1.35vw, 1.35rem); color: #dbe0ea; }
+    .knoepfe { display: flex; flex-wrap: wrap; gap: 12px; } .knopf { display: inline-flex; align-items: center; gap: 11px; padding: 15px 28px; font: 700 1.36rem/1 var(--titel); letter-spacing: .05em; text-transform: uppercase; text-decoration: none; color: #0a0b0f; background: var(--gelb); border-radius: 10px; transition: transform .15s, background .15s; } .knopf:hover { background: #ffd84a; transform: translateY(-2px); } .knopf svg { width: 17px; fill: currentColor; }
+    .knopf.hell { color: var(--text); background: rgba(255, 255, 255, .12); backdrop-filter: blur(10px); } .knopf.hell:hover { background: rgba(255, 255, 255, .21); }
 
-    @media (max-width: 900px) {
-      body { overflow: hidden auto; } .page { height: auto; min-height: 100%; }   /* seitlich nie rollen (Review 2026-12-24, E3) */
-      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 170px; margin: 16px 0; }
-      .tile { grid-column: span 1; } .tile.big { grid-column: span 2; } .txt small { display: none; } .keys { text-align: left; }
-      .head { flex-wrap: wrap; gap: 0 14px; } .head h1 { font-size: 13.4vw; } .txt b { font-size: .88rem; letter-spacing: .02em; } .txt { left: 12px; right: 10px; } .tag { min-width: 0; }   /* Titel passt auch neben einen Rollbalken; lange Woerter trennen nur an der Silbe (&shy;, E11) */
-    }
-    @media (max-width: 420px) { .txt b { font-size: .8rem; letter-spacing: 0; gap: 8px; } }
-    @media (hover: none) and (pointer: coarse) { .keys .nur-pc { display: none; } }   /* Tastenhinweise nur, wo es Tasten gibt */
+    /* Bereiche */
+    .raster { display: grid; grid-template-columns: 1.35fr 1.1fr 1.1fr repeat(3, .82fr); gap: 14px; }
+    .kachel { position: relative; display: block; height: clamp(150px, 23vh, 236px); overflow: hidden; border-radius: 13px; border: 1px solid var(--linie); background: #0d1017; text-decoration: none; isolation: isolate; transition: transform .2s ease, border-color .2s ease; }
+    .kachel > img, .kachel > svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .7s ease; } .kachel > svg { opacity: .8; }
+    .kachel::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(5, 6, 10, .94) 0%, rgba(5, 6, 10, .5) 42%, rgba(5, 6, 10, .05) 78%); }
+    .kachel:hover, .kachel:focus-visible, .kachel.sel { transform: translateY(-6px); border-color: var(--gelb); } .kachel:hover > img, .kachel.sel > img, .kachel:hover > svg, .kachel.sel > svg { transform: scale(1.06); }
+    .kachel div { position: absolute; left: 17px; right: 14px; bottom: 13px; } .kachel b { display: block; font: 800 clamp(1.3rem, 1.75vw, 1.95rem)/1 var(--titel); letter-spacing: .01em; text-transform: uppercase; } .kachel small { display: block; margin-top: 5px; color: #c9d0dc; font-size: .92rem; line-height: 1.35; }
+    .kachel em { position: absolute; left: 13px; top: 13px; padding: 5px 9px; font: 700 .9rem/1 var(--titel); letter-spacing: .1em; text-transform: uppercase; color: #0a0b0f; background: var(--gelb); border-radius: 5px; }
+
+    .fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 26px; padding-top: 15px; color: var(--grau); font-size: .9rem; } .fuss a { color: var(--gelb); } .fuss kbd { padding: 1px 7px; font: 700 .8rem/1.4 Barlow, sans-serif; color: var(--text); border: 1px solid #454c5c; border-bottom-width: 2px; border-radius: 5px; }
+    .fuss .jetzt { color: #dfe4ee; text-decoration: none; } .fuss .jetzt:hover { color: var(--gelb); } .fuss .jetzt b { font: 700 1.08rem/1 var(--titel); letter-spacing: .04em; text-transform: uppercase; }
+
+    @media (max-width: 1200px) { .raster { grid-template-columns: repeat(6, 1fr); } .kachel { grid-column: span 2; height: 176px; } }
+    @media (max-width: 760px) { .buehne { position: absolute; height: 78vh; inset: 0 0 auto; } .buehne::after { background: linear-gradient(to top, var(--bg) 0%, rgba(6, 7, 11, .62) 34%, rgba(6, 7, 11, .1) 70%, rgba(6, 7, 11, .55) 100%); } .seite { display: block; } .spieler div { display: none; } .titel { padding: 32vh 0 26px; } .titel h1 { font-size: 21vw; } .titel p { margin: 14px 0 20px; }
+      .raster { grid-template-columns: 1fr 1fr; gap: 11px; } .kachel { grid-column: span 1; height: 158px; } .kachel.breit { grid-column: span 2; height: 190px; } .kachel:last-child { grid-column: span 2; height: 130px; } .kachel small { font-size: .84rem; } .fuss { padding: 22px 0; } }
+    @media (hover: none) and (pointer: coarse) { .nur-pc { display: none; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
 </head>
 <body>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bat" viewBox="0 0 100 46"><path d="M50 13 L46 5 L44.5 15 C37 11 21 8 3 14 C11 18 13 24 11 31 C17 27.5 23 28.5 25.5 34 C30.5 30 36.5 31 38.5 37.5 C43 33.5 47 35 50 43 C53 35 57 33.5 61.5 37.5 C63.5 31 69.5 30 74.5 34 C77 28.5 83 27.5 89 31 C87 24 89 18 97 14 C79 8 63 11 55.5 15 L54 5 Z"/></symbol></defs></svg>
-  <div class="bg" aria-hidden="true">
-    <div class="stars"></div>
-    <div class="cloud" style="top:10vh;width:34vw"></div><div class="cloud" style="top:22vh;width:26vw;animation-delay:-25s"></div>
-    <div class="beam"></div>
-    <svg class="signal" viewBox="0 0 200 120"><ellipse cx="100" cy="60" rx="94" ry="54" fill="#f5c518"/><ellipse cx="100" cy="60" rx="94" ry="54" fill="none" stroke="#fff3b0" stroke-width="3" opacity=".6"/><use href="#bat" x="34" y="30" width="132" height="61" fill="#06070b"/></svg>
-    <svg class="bats" viewBox="0 0 160 60"><g fill="#000"><use href="#bat" x="6" y="22" width="30" height="14"/><use href="#bat" x="62" y="6" width="26" height="12"/><use href="#bat" x="112" y="30" width="22" height="10"/></g></svg>
-    <svg class="bats b2" viewBox="0 0 160 60"><g fill="#000"><use href="#bat" x="20" y="14" width="24" height="11"/><use href="#bat" x="92" y="32" width="20" height="9"/></g></svg>
-    <svg class="city far" viewBox="0 0 1200 300" preserveAspectRatio="none"><path fill="#141a28" d="M0 300V150h50v-50h30v-40h14v40h26v70h40V60l18-30 18 30v70h40V90h60V40h10V10h6v30h10v50h40v80h50V70h40v-30l25-30 25 30v30h40v60h50V60h70v110h40V90l20-40 20 40v80h60v-60h40v190z"/></svg>
-    <svg class="city near" viewBox="0 0 1200 300" preserveAspectRatio="none"><path fill="#0b0e15" d="M0 300V180h40v-40h30v60h40v-90h20v-30h10v30h20v120h30V140h50v70h30v-50h40v-80l20-30 20 30v80h30v100h30V170h60v-60h12v-40h6v40h12v60h20v90h40v-70h30v40h40V120h50v40h30v-60l15-25 15 25v60h30v90h40V150h40v-30h20v30h40v90h40V190h60v110z"/>
-      <g fill="#f5c518" opacity=".45"><rect x="214" y="150" width="6" height="8"/><rect x="230" y="172" width="6" height="8"/><rect x="560" y="130" width="6" height="8"/><rect x="580" y="160" width="6" height="8"/><rect x="820" y="140" width="6" height="8"/><rect x="1015" y="172" width="6" height="8"/><rect x="400" y="112" width="6" height="8"/><rect x="690" y="200" width="6" height="8"/><rect x="930" y="182" width="6" height="8"/></g></svg>
-    <div class="fog"></div>
-  </div>
+  <div class="buehne" id="buehne" aria-hidden="true"><img class="an" src="katalog/bilder/start-the-bat.webp" alt=""></div>
+  <div class="seite">
+    <header class="kopf"><a class="zurueck" href="https://n-brand.github.io/random/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück</a>
+      <div class="spieler"><div><b>Bruce Wayne</b><small>Spielstand bleibt im Browser gespeichert</small></div><i><svg viewBox="0 0 100 46" aria-hidden="true"><path d="M50 13 L46 5 L44.5 15 C37 11 21 8 3 14 C11 18 13 24 11 31 C17 27.5 23 28.5 25.5 34 C30.5 30 36.5 31 38.5 37.5 C43 33.5 47 35 50 43 C53 35 57 33.5 61.5 37.5 C63.5 31 69.5 30 74.5 34 C77 28.5 83 27.5 89 31 C87 24 89 18 97 14 C79 8 63 11 55.5 15 L54 5 Z"/></svg></i></div></header>
 
-  <div class="page">
-    <header class="head"><h1>BATVERSE</h1><p>GOTHAM WARTET</p></header>
+    <section class="titel"><h1>Batverse</h1><p>Wayne Manor, Batcave und Gotham City als begehbare 3D&#8209;Welt. Laufen, fahren, fliegen, tauchen.</p>
+      <div class="knoepfe"><a class="knopf" href="spiel.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l15 9-15 9z"/></svg>Spiel starten</a><a class="knopf hell" href="katalog/">Fahrzeuge ansehen</a></div></section>
 
-    <nav class="grid" id="grid" aria-label="Bereiche">
-      <a class="tile big" href="spiel.html">
-        <span class="badge">3D-WELT</span>
-        <svg class="scene" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs><linearGradient id="s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2438"/><stop offset="1" stop-color="#0a0d16"/></linearGradient>
-            <radialGradient id="m1" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6d0"/><stop offset=".7" stop-color="#f5c518" stop-opacity=".35"/><stop offset="1" stop-color="#f5c518" stop-opacity="0"/></radialGradient></defs>
-          <rect width="800" height="300" fill="url(#s1)"/><circle cx="640" cy="80" r="90" fill="url(#m1)"/><circle cx="640" cy="80" r="38" fill="#fff3c4"/>
-          <path d="M0 300V210c80-30 160-60 260-60s200 40 300 40 160-30 240-40v150z" fill="#0d1220"/>
-          <g fill="#06080d"><path d="M150 170v-60h30v-30l14-24 14 24v30h60v-40l18-28 18 28v40h70v-20h40v-36l16-26 16 26v36h30v80z"/><rect x="186" y="120" width="8" height="12" fill="#f5c518" opacity=".7"/><rect x="300" y="132" width="8" height="12" fill="#f5c518" opacity=".6"/><rect x="420" y="128" width="8" height="12" fill="#f5c518" opacity=".7"/></g>
-          <path d="M0 300V250c120-10 220 0 330 20s240 10 470-20v50z" fill="#05070b"/>
-          <g transform="translate(560 230)"><path d="M0 28c14-16 40-24 76-26l24-14h60l26 16c36 2 56 12 64 24z" fill="#10131b" stroke="#f5c518" stroke-width="2"/><circle cx="56" cy="30" r="14" fill="#05070b" stroke="#3a4050" stroke-width="3"/><circle cx="208" cy="30" r="14" fill="#05070b" stroke="#3a4050" stroke-width="3"/><path d="M226 14h22" stroke="#ff4b2b" stroke-width="3"/></g>
-          <g fill="#000" opacity=".85"><use href="#bat" x="516" y="54" width="34" height="16"/><use href="#bat" x="466" y="86" width="24" height="11"/></g>
-        </svg>
-        <span class="txt"><small>Wayne Manor, Batcave und Gotham City. Laufen, fahren, fliegen, U-Bahn, Casino.</small><b>Spiel</b></span></a>
-
-      <a class="tile" href="werkstatt/">
-        <span class="badge">TESTSTRECKE</span>
-        <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs><linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1606"/><stop offset="1" stop-color="#0a0b10"/></linearGradient></defs>
-          <rect width="400" height="300" fill="url(#s2)"/>
-          <g fill="#f5c518" opacity=".22"><path d="M80 0h40l60 220H20z"/><path d="M280 0h40l60 220H220z"/></g><rect x="60" y="0" width="80" height="8" fill="#3a4050"/><rect x="260" y="0" width="80" height="8" fill="#3a4050"/>
-          <path d="M0 220h400v80H0z" fill="#0d0f15"/><g stroke="#f5c518" stroke-width="4" stroke-dasharray="26 18" opacity=".6"><path d="M0 262h400"/></g>
-          <g transform="translate(70 150)"><path d="M0 66c16-30 56-46 102-48l34-26h70l36 28c40 4 64 20 72 46z" fill="#12151d" stroke="#f5c518" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M140 0h62l26 22h-100z" fill="#2a3040"/><circle cx="70" cy="70" r="24" fill="#05070b" stroke="#3a4050" stroke-width="5"/><circle cx="240" cy="70" r="24" fill="#05070b" stroke="#3a4050" stroke-width="5"/>
-            <path d="M300 54h22" stroke="#ff4b2b" stroke-width="5" stroke-linecap="round"/><path d="M-6 50h14" stroke="#fff6d0" stroke-width="5" stroke-linecap="round"/></g>
-        </svg>
-        <span class="txt"><small>Alle Fahrzeuge einzeln ansehen und fahren</small><b>Werkstatt</b></span></a>
-
-      <a class="tile" href="gotham/">
-        <span class="badge">PLANUNG</span>
-        <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <rect width="400" height="300" fill="#0a1a22"/><g stroke="#123241" stroke-width="1"><path d="M0 40h400M0 80h400M0 120h400M0 160h400M0 200h400M0 240h400M40 0v300M80 0v300M120 0v300M160 0v300M200 0v300M240 0v300M280 0v300M320 0v300M360 0v300"/></g>
-          <path d="M70 60c70-30 190-34 260 4s40 150-30 180-180 30-230-10-60-150 0-174z" fill="#173a46" stroke="#4fa3b5" stroke-width="3"/>
-          <g stroke="#f5c518" stroke-width="4" fill="none" stroke-linecap="round"><path d="M60 140c80-14 170-10 290 16"/><path d="M170 50c-14 60-10 140 16 220"/><path d="M110 220c60-24 130-28 200-14"/></g>
-          <g stroke="#2a6f85" stroke-width="2" fill="none"><path d="M120 100h60M220 90v50M260 190h40M140 170v40"/></g>
-          <circle cx="240" cy="120" r="9" fill="#f5c518"/><path d="M240 120v-34" stroke="#eef1f6" stroke-width="3"/><path d="M240 86h24l-7 8 7 8h-24" fill="#f5c518"/>
-        </svg>
-        <span class="txt"><small>Insel, Flüsse und Strassennetz</small><b>Gotham-Karte</b></span></a>
-
-      <a class="tile" href="gotham/schnitt.html">
-        <span class="badge">PLANUNG</span>
-        <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <rect width="400" height="300" fill="#140b18"/><rect y="170" width="400" height="130" fill="#1d1222"/>
-          <g fill="#0c0d13" stroke="#f5c518" stroke-width="2"><path d="M40 170V80h40v90zM100 170V30h50v140zM170 170V96h36v74zM226 170V56h48v114zM294 170V110h40v60z"/></g>
-          <g fill="#f5c518" opacity=".5"><rect x="112" y="50" width="8" height="10"/><rect x="130" y="80" width="8" height="10"/><rect x="240" y="76" width="8" height="10"/><rect x="250" y="110" width="8" height="10"/></g>
-          <path d="M0 170h400" stroke="#eef1f6" stroke-width="3"/><g stroke="#8e96a6" stroke-width="1.5" stroke-dasharray="4 6"><path d="M0 210h400M0 250h400"/></g>
-          <rect x="40" y="220" width="120" height="22" rx="6" fill="#b07ad0"/><g fill="#06070b"><rect x="52" y="226" width="16" height="10"/><rect x="76" y="226" width="16" height="10"/><rect x="100" y="226" width="16" height="10"/><rect x="124" y="226" width="16" height="10"/></g>
-          <path d="M350 30v140" stroke="#f5c518" stroke-width="2"/><path d="M344 30h12M344 170h12" stroke="#f5c518" stroke-width="2"/><text x="362" y="104" fill="#f5c518" font-size="16" font-weight="900" font-family="Nunito, sans-serif">m</text>
-        </svg>
-        <span class="txt"><small>Alle Ebenen im Schnitt, mit Metern</small><b>Seiten&shy;ansicht</b></span></a>
-
-      <a class="tile" href="gotham/umsetzung.html">
-        <span class="badge">PLANUNG</span>
-        <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <rect width="400" height="300" fill="#1a0b0d"/><g stroke="#2d1418" stroke-width="1"><path d="M0 50h400M0 100h400M0 150h400M0 200h400M0 250h400"/></g>
-          <g transform="rotate(-6 200 150)"><rect x="110" y="30" width="180" height="230" rx="8" fill="#12151d" stroke="#f5c518" stroke-width="3"/><rect x="160" y="18" width="80" height="24" rx="6" fill="#f5c518"/>
-            <g stroke-width="6" stroke-linecap="round" fill="none"><path d="M134 86l10 10 18-20" stroke="#4cd964"/><path d="M134 136l10 10 18-20" stroke="#4cd964"/><path d="M134 186l10 10 18-20" stroke="#4cd964"/><path d="M136 236h22" stroke="#8e96a6"/></g>
-            <g stroke="#eef1f6" stroke-width="7" stroke-linecap="round" opacity=".85"><path d="M182 90h80M182 140h70M182 190h84M182 236h56"/></g></g>
-        </svg>
-        <span class="txt"><small>Alle Bauschritte für Gotham, mit Stand</small><b>Umsetzungs&shy;plan</b></span></a>
+    <nav class="raster" id="raster" aria-label="Bereiche">
+      <a class="kachel breit" href="spiel.html"><img src="katalog/bilder/start-spiel.webp" alt=""><div><b>Spiel</b><small>Die ganze Welt, vom Manor bis zur U-Bahn</small></div></a>
+      <a class="kachel" href="werkstatt/"><img src="katalog/bilder/titan-v1-1.webp" alt=""><div><b>Werkstatt</b><small>Alles einzeln ansehen, drehen und fahren</small></div></a>
+      <a class="kachel" href="katalog/"><img src="katalog/bilder/terzo-v3-1.webp" alt=""><em>Neu</em><div><b>Fahrzeug&shy;katalog</b><small id="anzahl">Alle Fahrzeuge mit Fotos</small></div></a>
+      <a class="kachel" href="gotham/"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="300" fill="#0a1a22"/><g stroke="#123241" stroke-width="1"><path d="M0 40h400M0 80h400M0 120h400M0 160h400M0 200h400M0 240h400M40 0v300M80 0v300M120 0v300M160 0v300M200 0v300M240 0v300M280 0v300M320 0v300M360 0v300"/></g><path d="M70 60c70-30 190-34 260 4s40 150-30 180-180 30-230-10-60-150 0-174z" fill="#173a46" stroke="#4fa3b5" stroke-width="3"/><g stroke="#f5c518" stroke-width="4" fill="none" stroke-linecap="round"><path d="M60 140c80-14 170-10 290 16"/><path d="M170 50c-14 60-10 140 16 220"/><path d="M110 220c60-24 130-28 200-14"/></g><g stroke="#2a6f85" stroke-width="2" fill="none"><path d="M120 100h60M220 90v50M260 190h40M140 170v40"/></g><circle cx="240" cy="120" r="9" fill="#f5c518"/><path d="M240 120v-34" stroke="#eef1f6" stroke-width="3"/><path d="M240 86h24l-7 8 7 8h-24" fill="#f5c518"/></svg><div><b>Gotham-Karte</b><small>Insel, Flüsse, Strassen</small></div></a>
+      <a class="kachel" href="gotham/schnitt.html"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="300" fill="#140b18"/><rect y="170" width="400" height="130" fill="#1d1222"/><g fill="#0c0d13" stroke="#f5c518" stroke-width="2"><path d="M40 170V80h40v90zM100 170V30h50v140zM170 170V96h36v74zM226 170V56h48v114zM294 170V110h40v60z"/></g><g fill="#f5c518" opacity=".5"><rect x="112" y="50" width="8" height="10"/><rect x="130" y="80" width="8" height="10"/><rect x="240" y="76" width="8" height="10"/><rect x="250" y="110" width="8" height="10"/></g><path d="M0 170h400" stroke="#eef1f6" stroke-width="3"/><g stroke="#8e96a6" stroke-width="1.5" stroke-dasharray="4 6"><path d="M0 210h400M0 250h400"/></g><rect x="40" y="220" width="120" height="22" rx="6" fill="#b07ad0"/><g fill="#06070b"><rect x="52" y="226" width="16" height="10"/><rect x="76" y="226" width="16" height="10"/><rect x="100" y="226" width="16" height="10"/><rect x="124" y="226" width="16" height="10"/></g><path d="M350 30v140" stroke="#f5c518" stroke-width="2"/><path d="M344 30h12M344 170h12" stroke="#f5c518" stroke-width="2"/><text x="362" y="104" fill="#f5c518" font-size="16" font-weight="900" font-family="Nunito, sans-serif">m</text></svg><div><b>Seiten&shy;ansicht</b><small>Alle Ebenen im Schnitt</small></div></a>
+      <a class="kachel" href="gotham/umsetzung.html"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="300" fill="#1a0b0d"/><g stroke="#2d1418" stroke-width="1"><path d="M0 50h400M0 100h400M0 150h400M0 200h400M0 250h400"/></g><g transform="rotate(-6 200 150)"><rect x="110" y="30" width="180" height="230" rx="8" fill="#12151d" stroke="#f5c518" stroke-width="3"/><rect x="160" y="18" width="80" height="24" rx="6" fill="#f5c518"/><g stroke-width="6" stroke-linecap="round" fill="none"><path d="M134 86l10 10 18-20" stroke="#4cd964"/><path d="M134 136l10 10 18-20" stroke="#4cd964"/><path d="M134 186l10 10 18-20" stroke="#4cd964"/><path d="M136 236h22" stroke="#8e96a6"/></g><g stroke="#eef1f6" stroke-width="7" stroke-linecap="round" opacity=".85"><path d="M182 90h80M182 140h70M182 190h84M182 236h56"/></g></g></svg><div><b>Umsetzungs&shy;plan</b><small>Bauschritte mit Stand</small></div></a>
     </nav>
 
-    <footer class="foot">
-      <div class="left">
-        <div class="btns"><a href="https://n-brand.github.io/random/"><span>Zurück</span></a><a href="spiel.html"><span>Schnellstart</span></a></div>
-        <div class="tag"><div class="av"><svg viewBox="0 0 100 46" width="32" height="15" aria-hidden="true"><use href="#bat" fill="#f5c518"/></svg></div>
-          <div><b>BRUCE WAYNE</b><small>Spielstand bleibt im Browser gespeichert</small></div></div>
-      </div>
-      <div class="keys"><span class="nur-pc"><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> wählen · <kbd>Enter</kbd> öffnen · Desktop-App in <code>desktop/</code><br></span>
-        Erstellt von <a href="https://n-brand.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Nicolas Brand</a></div>
-    </footer>
+    <footer class="fuss"><a class="jetzt" id="jetzt" href="katalog/#the-bat">Im Bild: <b>The Bat</b></a><span class="nur-pc"><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>Enter</kbd> öffnen</span><span>Erstellt von <a href="https://n-brand.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Nicolas Brand</a></span></footer>
   </div>
 
+  <script src="katalog/liste.js"></script>
+  <script src="katalog/daten.js"></script>
   <script>
+    "use strict";
     // Pfeiltasten wie im Spielmenue: naechste Kachel in der gedrueckten Richtung (nach Bildschirmposition), Enter oeffnet
-    const tiles = [...document.querySelectorAll(".tile")];
-    let cur = 0;
-    const pick = i => { tiles.forEach((t, k) => t.classList.toggle("sel", k === i)); tiles[i].focus({ preventScroll: true }); cur = i; };
-    addEventListener("keydown", e => {
-      const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-      if (!dir) return; e.preventDefault();
-      const r0 = tiles[cur].getBoundingClientRect(), c0 = [r0.left + r0.width / 2, r0.top + r0.height / 2];
-      let best = -1, bd = Infinity;
-      tiles.forEach((t, k) => { if (k === cur) return; const r = t.getBoundingClientRect(), dx = r.left + r.width / 2 - c0[0], dy = r.top + r.height / 2 - c0[1];
-        const along = dx * dir[0] + dy * dir[1]; if (along <= 0) return; const d = along + Math.abs(dx * dir[1] + dy * dir[0]) * 2; if (d < bd) { bd = d; best = k; } });
-      if (best >= 0) pick(best);
-    });
+    const tiles = [...document.querySelectorAll(".kachel")]; let cur = 0;
+    const pick = i => { tiles.forEach((t, k) => t.classList.toggle("sel", k === i)); tiles[i].focus({ preventScroll: true }); tiles[i].scrollIntoView({ block: "nearest" }); cur = i; };
+    addEventListener("keydown", e => { const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!dir) return; e.preventDefault(); if (!tiles.some(t => t.classList.contains("sel"))) return pick(cur);
+      const r0 = tiles[cur].getBoundingClientRect(), c0 = [r0.left + r0.width / 2, r0.top + r0.height / 2]; let best = -1, bd = Infinity;
+      tiles.forEach((t, k) => { if (k === cur) return; const r = t.getBoundingClientRect(), dx = r.left + r.width / 2 - c0[0], dy = r.top + r.height / 2 - c0[1], along = dx * dir[0] + dy * dir[1]; if (along <= 0) return; const d = along + Math.abs(dx * dir[1] + dy * dir[0]) * 2; if (d < bd) { bd = d; best = k; } }); if (best >= 0) pick(best); });
     tiles.forEach((t, k) => t.addEventListener("mouseenter", () => { tiles.forEach(x => x.classList.remove("sel")); cur = k; }));
+    // Anzahl aus dem Katalog, Buehne wechselt alle neun Sekunden das Bild
+    const mitFoto = KATALOG.filter(e => e.werk.some((w, i) => KATALOG_DATEN[e.id + "-v" + (i + 1)])); document.getElementById("anzahl").textContent = mitFoto.length + " Fahrzeuge mit allen Fassungen";
+    { const B = ["the-bat", "terzo", "gklasse", "kampfjet", "tumbler", "minotaurus"].filter(id => mitFoto.some(e => e.id === id)), box = document.getElementById("buehne"), jetzt = document.getElementById("jetzt"); let k = 0;
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { if (document.hidden) return; k = (k + 1) % B.length; const e = mitFoto.find(q => q.id === B[k]), im = new Image(); im.alt = ""; im.src = "katalog/bilder/start-" + e.id + ".webp"; im.decode().then(() => { const alt = box.querySelector("img.an"); box.append(im); requestAnimationFrame(() => requestAnimationFrame(() => im.classList.add("an"))); if (alt) setTimeout(() => alt.remove(), 1800); jetzt.href = "katalog/#" + e.id; jetzt.querySelector("b").textContent = e.name; }).catch(() => {}); }, 9000); }
   </script>
 </body>
 </html>

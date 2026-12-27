@@ -262,6 +262,14 @@ Gotham Marina (nur ein kleiner Bootshafen mit 4 Stegen neben dem heutigen Contai
 | N59 | **Geldtransporter 3 und Abschleppwagen 3**, komplett neu gebaut (Hecktüren und Laderaum wie beim Geldtransporter 2, `heckTuer`) | offen |
 | N60 | **Körper in jedes Fahrzeug setzen** und je Fahrzeug einzeln Sitzposition, Haltung, Arme und Beine anpassen, damit es überall gut aussieht (auch Motorräder und Fluggeräte) | fertig 2026-12-27 (`js/spieler/sitzen.js`), dazu Fahrer in Bussen, Transportern und im Polizeihubschrauber |
 | N61 | **Private Limousine** mit Wayne-Aufschrift wie beim Privathelikopter | offen |
+| N62 | **Lykan HyperSport 2**, komplett neu aufgebaut nach vier Bildern (2026-12-27); der bisherige bleibt zum Vergleich | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/lykan2.js`) |
+| N63 | **Lamborghini Huracán Sterrato** (Offroad, erkennbare Geländereifen, genaue Silhouette) nach sechs Bildern, dazu eine **zweite Variante in Schwarz mit grossem Heckflügel** | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/sterrato.js`) |
+| N64 | **Lamborghini Urus**, von Grund auf nach sechs Bildern, eine Variante, genaue Silhouette | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/urus.js`) |
+| N65 | **Übersicht auffrischen und Fahrzeugkatalog** mit Fotos aus eigenen Showrooms, alle Fassungen je Fahrzeug, neue Fahrzeuge laufend ergänzen | fertig 2026-12-27 (`index.html`, `katalog/`) |
+| N66 | **Showroom als eigener 3D-Ort** ausserhalb der Werkstatt: nur drehen, oben links zurück, oben rechts automatisch drehen, unten Leiste mit dem Modell, darüber der Katalog (am Handy drei je Zeile, Antippen zeigt gleich das 3D-Modell). Danach fällt die Auswahl "Showroom" in der Werkstatt weg | offen |
+| N67 | **Offline als App am Handy**: Katalog und Showroom, nicht Spiel und Werkstatt | offen |
+| N68 | **McLaren Artura Spider 2**, von Grund auf neu nach neun Bildern | in Arbeit, zuerst in der Werkstatt |
+| N69 | **Bugatti Centodieci** nach acht Bildern | in Arbeit, zuerst in der Werkstatt |
 
 ## Nicht Teil von Wayne Manor
 

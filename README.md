@@ -6,6 +6,8 @@ Wayne Manor als begehbare 3D-Szene im Browser (three.js 0.160, Spiel in `spiel.h
 Gebaut nach den Lageplaenen in `karten/` (Aussenanlage, Nebengeschosse, oberes und unteres Level der Hoehle)
 und den Skizzen unter `karten/planung/`. Bauplan und Stand der einzelnen Schritte: `PLAN.md`.
 
+**Fahrzeugkatalog:** [https://n-brand.github.io/Batverse/katalog/](https://n-brand.github.io/Batverse/katalog/) (alle Fahrzeuge in allen Fassungen, mit Fotos und Daten)
+
 ![Vorschau](vorschau.webp)
 
 ## Inhalt

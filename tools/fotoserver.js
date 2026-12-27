@@ -1,0 +1,27 @@
+// Batverse - lokaler Server fuer den Showroom der Werkstatt (Nicolas 2026-12-27: Fahrzeugkatalog mit Fotos). Nur zum Fotografieren auf dem eigenen Rechner:
+//   node tools/fotoserver.js      -> http://localhost:4205/werkstatt/   (Showroom waehlen, "Für den Katalog fotografieren")
+// Liefert die Dateien des Projekts aus und nimmt Bilder und Masse entgegen: POST /foto?name=<id>-<nr>.webp -> katalog/bilder/, POST /masse -> katalog/daten.js.
+// Haengt nur an 127.0.0.1, schreibt nur diese zwei Orte, Namen sind auf a-z, 0-9 und - begrenzt.
+"use strict";
+const http = require("http"), fs = require("fs"), path = require("path");
+const WURZEL = path.resolve(__dirname, ".."), BILDER = path.join(WURZEL, "katalog", "bilder"), DATEN = path.join(WURZEL, "katalog", "daten.js"), PORT = +process.env.PORT || 4205;
+const ART = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".md": "text/plain; charset=utf-8", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary" };
+const lesen = (q, max) => new Promise((ok, nein) => { const T = []; let n = 0; q.on("data", d => { n += d.length; if (n > max) { nein(new Error("zu gross")); q.destroy(); } else T.push(d); }); q.on("end", () => ok(Buffer.concat(T))); q.on("error", nein); });
+http.createServer(async (q, a) => {
+  const u = new URL(q.url, "http://localhost"), ende = (code, text) => { a.writeHead(code, { "Content-Type": "text/plain; charset=utf-8" }); a.end(text); };
+  try {
+    if (q.method === "POST") {
+      const h = q.headers.origin; if (h && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(h)) return ende(403, "nur vom eigenen Rechner");
+      if (u.pathname === "/foto") { const n = u.searchParams.get("name") || ""; if (!/^[a-z0-9-]{1,60}\.(webp|jpg)$/.test(n)) return ende(400, "Name"); const d = await lesen(q, 4e6); fs.mkdirSync(BILDER, { recursive: true }); fs.writeFileSync(path.join(BILDER, n), d); return ende(200, String(d.length)); }
+      if (u.pathname === "/masse") { const neu = JSON.parse((await lesen(q, 1e6)).toString("utf8")); let alt = {}; try { alt = JSON.parse(fs.readFileSync(DATEN, "utf8").replace(/^[\s\S]*?= /, "").replace(/;\s*$/, "")); } catch (e) {}
+        for (const [k, v] of Object.entries(neu)) if (/^[a-z0-9-]{1,60}$/.test(k)) alt[k] = v; const Z = Object.keys(alt).sort().map(k => "  " + JSON.stringify(k) + ": " + JSON.stringify(alt[k]));
+        fs.writeFileSync(DATEN, "// Fahrzeugkatalog: am Modell gemessene Masse und Anzahl Fotos, geschrieben vom Showroom der Werkstatt (tools/fotoserver.js), nicht von Hand aendern\nconst KATALOG_DATEN = {\n" + Z.join(",\n") + "\n};\n"); return ende(200, String(Z.length)); }
+      return ende(404, "unbekannt");
+    }
+    let f = path.normalize(path.join(WURZEL, decodeURIComponent(u.pathname))); if (f !== WURZEL && !f.startsWith(WURZEL + path.sep)) return ende(403, "verboten");
+    if (/[\\/]\.git([\\/]|$)/.test(f)) return ende(403, "verboten");
+    if (fs.existsSync(f) && fs.statSync(f).isDirectory()) { if (!u.pathname.endsWith("/")) { a.writeHead(301, { Location: u.pathname + "/" + u.search }); return a.end(); } f = path.join(f, "index.html"); }
+    if (!fs.existsSync(f)) return ende(404, "fehlt");
+    a.writeHead(200, { "Content-Type": ART[path.extname(f).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache" }); fs.createReadStream(f).on("error", () => a.destroy()).pipe(a);
+  } catch (e) { ende(500, String(e.message || e)); }
+}).listen(PORT, "127.0.0.1", () => console.log("Fotoserver: http://localhost:" + PORT + "/werkstatt/"));

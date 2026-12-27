@@ -21,7 +21,11 @@ const MODELLE = [
   { name: "BMW i8 (blau-weiss)", spec: SPEC_BMWI8, bau: () => buildBmwI8() },
   { name: "McLaren Artura Spider", spec: SPEC_ARTURA, bau: () => buildArtura() },
   { name: "Lykan HyperSport", spec: SPEC_LYKAN, bau: () => buildLykan() },
+  { name: "Lykan HyperSport 2 (neu)", spec: SPEC_LYKAN2, bau: () => buildLykan2() },
   { name: "Lamborghini Revuelto", spec: SPEC_REVUELTO, bau: () => buildRevuelto() },
+  { name: "Lamborghini Huracán Sterrato (Offroad)", spec: SPEC_STERRATO, bau: () => buildSterrato() },
+  { name: "Lamborghini Huracán Sterrato 2 (schwarz, Heckflügel)", spec: SPEC_STERRATO2, bau: () => buildSterrato2() },
+  { name: "Lamborghini Urus", spec: SPEC_URUS, bau: () => buildUrus() },
   { name: "BMW R 1300 Titan", spec: SPEC_TITAN, bau: () => buildTitan() },
   { name: "Gotham Police", spec: SPEC_POLICE, bau: () => buildPolice() },
   { name: "Gotham Police 2 (neu)", spec: SPEC_POLICE2, bau: () => buildPolice2() },
@@ -617,7 +621,7 @@ function groesse() { renderer.setSize(innerWidth, innerHeight); camera.aspect = 
 addEventListener("resize", groesse);
 let last = performance.now();
 function loop(t) {
-  const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
+  const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; if (typeof SHOW !== "undefined" && SHOW.an) { SHOW.bild(dt); requestAnimationFrame(loop); return; }   // Showroom (showroom.js): eigene Szene
   if (modus === "person" && typeof personStep === "function") personStep(dt);   // Person-Modus (person.js)
   else if (modus === "geist" && typeof geistStep === "function") geistStep(dt);   // Geist-Modus (geist.js)
   else if (AKT) {

@@ -61,12 +61,19 @@ function mbLicht(R, S, K, geo, mat) {
 
 // ---- Teile ----
 const mbE = new THREE.Euler(), mbQ = new THREE.Quaternion(), mbM = new THREE.Matrix4(), mbP = new THREE.Vector3(), mbS = new THREE.Vector3(1, 1, 1), mbY = new THREE.Vector3(0, 1, 0);
+// Normalen ohne Laenge (duenne Lippen, an denen sich Ober- und Unterseite aufheben) sind auf der Grafikkarte ungueltig und werden zu weissen Flecken, zuerst gesehen in der Bodenspiegelung des Showrooms: dort gilt die Richtung der Flaeche.
+// Mit Index bekommen die betroffenen Ecken eigene Punkte, die andere Seite behaelt ihre
+function mbNormalenHeil(o) { const I = o.index, A = o.attributes, N = A.normal.array, P = A.position.array, leer = i => !(N[i * 3] ** 2 + N[i * 3 + 1] ** 2 + N[i * 3 + 2] ** 2 > 1e-6), n = N.length / 3; let i = 0; while (i < n && !leer(i)) i++; if (i === n) return o;
+  const F = (a, b, c) => { const q = (k, j) => P[k * 3 + j] - P[a * 3 + j], x = q(b, 1) * q(c, 2) - q(b, 2) * q(c, 1), y = q(b, 2) * q(c, 0) - q(b, 0) * q(c, 2), z = q(b, 0) * q(c, 1) - q(b, 1) * q(c, 0), l = Math.hypot(x, y, z); return l > 1e-12 ? [x / l, y / l, z / l] : [0, 1, 0]; };
+  if (!I) { for (; i < n; i++) if (leer(i)) { const t = i - i % 3; N.set(F(t, t + 1, t + 2), i * 3); } return o; }
+  const L = Array.from(I.array), dazu = [], nor = []; for (let t = 0; t < L.length; t += 3) { const T = [L[t], L[t + 1], L[t + 2]]; if (!T.some(leer)) continue; const f = F(...T); T.forEach((k, j) => { if (leer(k)) { L[t + j] = n + dazu.length; dazu.push(k); nor.push(...f); } }); }
+  for (const k in A) { const a = A[k], w = a.itemSize, z = new a.array.constructor((n + dazu.length) * w); z.set(a.array); dazu.forEach((q, j) => { for (let c = 0; c < w; c++) z[(n + j) * w + c] = k === "normal" ? nor[j * 3 + c] : a.array[q * w + c]; }); o.setAttribute(k, new THREE.BufferAttribute(z, w, a.normalized)); } o.setIndex(L); return o; }
 // Sammler: put(material, geometrie, x, y, z, rx, ry, rz) legt ein Teil ab, fertig(gruppe) macht je Material ein Netz.
 // material.userData.tarn = { k, y0 }: Tarnmuster ueber alle Teile gelegt (k = Kachel in m, Flaechen je nach Richtung) und unten Staub (y0 = Hoehe der Gruppe ueber dem Boden)
 function mbSammler() {
   const T = new Map();
   const put = (m, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
-    const o = geo.index ? geo.toNonIndexed() : geo.clone(); if (!o.attributes.normal) o.computeVertexNormals();
+    const o = geo.index ? geo.toNonIndexed() : geo.clone(); if (!o.attributes.normal) o.computeVertexNormals(); mbNormalenHeil(o);
     for (const k of Object.keys(o.attributes)) if (!["position", "normal", "uv"].includes(k)) o.deleteAttribute(k);
     if (!o.attributes.uv) o.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(o.attributes.position.count * 2), 2)); o.clearGroups();
     o.applyMatrix4(mbM.compose(mbP.set(x, y, z), mbQ.setFromEuler(mbE.set(rx, ry, rz)), mbS)); if (!T.has(m)) T.set(m, []); T.get(m).push(o); return o;

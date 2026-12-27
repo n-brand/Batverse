@@ -102,7 +102,7 @@ function* buildKampfheli2T(k = 1.4) { yield* kh2FormT(); yield;
   const h1 = H.P(-1.22, 1)[1]; cg2Lampe(S, X, 0, h1 - 0.006, 1.22, 9, { r: 0.05 }); cg2Lampe(S, X, 0, 0.884, 0.0, 9, { r: 0.05, rx: Math.PI }); cg2Lampe(S, X, 0, 3.845, 8.3, 7, { r: 0.034 }); S.put(X.dunkel, mbDreh([[0, -0.06], [0.055, -0.05], [0.075, -0.01], [0.075, 0.04], [0.068, 0.045]], "z", 18), 0.26, 0.93, -1.95); S.put(X.bunt, farb(new THREE.CircleGeometry(0.068, 18).rotateY(Math.PI), 15), 0.26, 0.93, -1.993);
   const lichter = [cg2Schein(i, 0, h1 + 0.05, 1.22, 0xff2a18, 1.2), cg2Schein(i, 0, 0.82, 0.0, 0xff2a18, 1.2), cg2Schein(i, 0, 3.9, 8.3, 0xf4f7ff, 1.0)], stand = [cg2Schein(i, 2.34, 1.742, 0.18, 0x30ff60, 0.5, 0.026), cg2Schein(i, -2.34, 1.742, 0.18, 0xff3020, 0.5, 0.026)];
   S.fertig(i, m => !m.userData.flach); yield; g.name = "Kampfhubschrauber 2"; cg2OhneSchatten(g); const u = k / 1.4;
-  return { g, rotor, heck, lichter, stand, blaetter, scheiben: [scheibe, hs], fahr, feder: 0.09, knueppel, glas, blatt, sinn: 1, sitz: [(Y2 + 0.43) * u, 3.05 * u], auge: [0, 2.76 * u, -0.62 * u], turm, rohr, mund, starts };
+  return { g, rotor, heck, lichter, stand, blaetter, scheiben: [scheibe, hs], fahr, feder: 0.09, knueppel, glas, blatt, sinn: 1, auge: [0, 2.76 * u, -0.62 * u], turm, rohr, mund, starts };
 }
 const buildKampfheli2 = mbStuecke(buildKampfheli2T);
 

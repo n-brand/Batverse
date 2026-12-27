@@ -36,7 +36,7 @@ function buildFigur(o = {}) { o = { ...FIGUR_STD, ...o }; const g = new THREE.Gr
   if (o.groesse !== 1) g.scale.setScalar(o.groesse); g.userData = { kopf, rumpf, armL, armR, unterarmL: uaL, unterarmR: uaR, beinL, beinR, knieL, knieR, phase: 0 }; g.name = "Spielfigur"; return g; }
 // Figuren, die sich bewegen (Werkstatt-Vorfuehrung, Skateboard): FIGUREN.push({ g, tempo }) – figurStep aus tresorStep
 const FIGUREN = [];
-function figurStep(dt) { if (typeof fahrerStep === "function") fahrerStep(); for (const f of FIGUREN) if (f.g.visible && f.g.parent) { figurPose(f.g, dt, f.tempo || 0, f.sprung && !f.gleit ? "zyklus" : false); if (f.personal) { const U = f.g.userData; U.kopf.rotation.y = Math.sin((U.t || 0) * 0.35 + U.phase) * 0.45; } if (f.g.userData.cape && typeof batUmhang === "function") batUmhang(f.g, dt, f.tempo || 0, !!f.gleit, !!f.sprung); } }   // Batman: Umhang (F3)
+function figurStep(dt) { if (typeof sitzVon === "function") fahrerStep(dt); if (typeof sitzNpcs === "function" && ++FAHRER.n % 12 === 0) sitzNpcs(); for (const f of FIGUREN) if (f.g.visible && f.g.parent) { figurPose(f.g, dt, f.tempo || 0, f.sprung && !f.gleit ? "zyklus" : false); if (f.personal) { const U = f.g.userData; U.kopf.rotation.y = Math.sin((U.t || 0) * 0.35 + U.phase) * 0.45; } if (f.g.userData.cape && typeof batUmhang === "function") batUmhang(f.g, dt, f.tempo || 0, !!f.gleit, !!f.sprung); } }   // Batman: Umhang (F3)
 function figurPose(F, dt, tempo = 0, sprung = false) { const U = F.userData; U.phase += dt * (2.2 + tempo * 1.25); U.t = (U.t || 0) + dt; const p = U.phase, k = Math.min(1, tempo / 4), run = Math.max(0, Math.min(1, (tempo - 5) / 3));
   const sw = Math.sin(p) * (0.5 * k + 0.35 * run), atm = Math.sin(U.t * 2) * 0.012;
   U.beinL.rotation.x = sw; U.beinR.rotation.x = -sw; U.knieL.rotation.x = -Math.max(0, -Math.sin(p - 0.6)) * (0.7 * k + 0.4 * run); U.knieR.rotation.x = -Math.max(0, Math.sin(p - 0.6)) * (0.7 * k + 0.4 * run);   // Knie knicken nach hinten, Ellbogen nach vorne (2026-11-19, Nicolas: "Figuren falsch herum gebaut")
@@ -146,22 +146,21 @@ function dpStep(dt, P, boden) { const an = dpAn(); if (!an) { if (DP.w) DP.w.vis
   camera.position.copy(cam); camera.rotation.set(P.pitch, P.yaw, 0, "YXZ"); return true; }
 
 // ---- Fahrer sichtbar im Fahrzeug (F5, "Ja, weiter" 2026-11-19): im Auto (CAR, fahren.js) mit Aussenkamera sitzt Bruce bzw. Batman (Batsuit am Koerper) auf dem Fahrersitz:
-// Augen auf spec.seat (wie die Cockpit-Kamera), Oberschenkel waagrecht nach vorne, Unterschenkel nach unten, Haende vorne am Lenkrad bzw. Lenker; in der Cockpit-Sicht (V) ausgeblendet.
-const FAHRER = { F: {}, car: null };
+// Haltung aus sitzen.js, Haende am Lenkrad, Lenker oder Steuerknueppel; in der Cockpit-Sicht (V) ausgeblendet.
+const FAHRER = { F: {}, car: null, fig: null, cur: null, D: null, n: 0 };
 // Boote (BOAT, seat [z, Sitzhoehe], Augen 0,9 m darueber) und Fluggeraete (FLY, cockpit [z, Augenhoehe]) ebenso, nicht im U-Boot und nicht in der Cockpit-Sicht (2026-11-19)
-function fahrerSitz() { const C = typeof CAR !== "undefined" ? CAR : null; if (C && C.on && C.g && C.spec && C.spec.seat) return C.view === 1 ? null : { C, g: C.g, k: C.g.scale.x || 1, x: C.spec.seat[0], y: C.spec.seat[1], z: C.spec.seat[2], bike: !!C.spec.bike, dach: C.dach };
+// Werkstatt: das gewaehlte Modell (AKT) beim Fahren, sonst mit dem Knopf "Fahrer" in der Infotafel (SITZ_SCHAU 1 = Bruce, 2 = Batman)
+function fahrerSitz() { const A = typeof AKT !== "undefined" ? AKT : null; if (A && (modus === "drive" ? !A.flug : SITZ_SCHAU)) { if (modus === "drive" && A_view === 1) return null; const C = A.flug ? A.F : A, [x, y, z] = A.spec.seat || [0, 1.5, -1]; return { C, g: C.g, k: C.g.scale.x || 1, x, y, z, bike: !!A.spec.bike, bat: modus === "drive" ? undefined : SITZ_SCHAU === 2 }; }
+  const C = typeof CAR !== "undefined" ? CAR : null; if (C && C.on && C.g && C.spec && C.spec.seat) return C.view === 1 ? null : { C, g: C.g, k: C.g.scale.x || 1, x: C.spec.seat[0], y: C.spec.seat[1], z: C.spec.seat[2], bike: !!C.spec.bike, dach: C.dach };
   const B = typeof BOAT !== "undefined" ? BOAT : null; if (B && B.on && B.g && B.spec && B.spec.seat && !B.spec.sub) return B.view === 1 ? null : { C: B, g: B.g, k: 1, x: 0, y: B.spec.seat[1] + 0.9, z: B.spec.seat[0] };
   const J = typeof JET !== "undefined" ? JET : null; if (J && J.on && J.g && !J.dead) return J.view === 1 ? null : { C: J, g: J.g, k: J.g.scale.x || 1, x: 0, y: 1.05, z: -5.3 };   // Kampfjet: Augen wie die Cockpit-Kamera (jet.js)
-  const F = typeof FLY !== "undefined" ? FLY : null; if (F && F.on && F.g) { if (F.view === 1) return null; const ck = F.cockpit || [-2.3 - (typeof BAT_ZC !== "undefined" ? BAT_ZC * BAT_KZ : 0), 1.45]; return { C: F, g: F.g, k: 1, x: 0, y: ck[1], z: ck[0] }; } return null; }
-function fahrerStep() { const S = fahrerSitz(), C = S && S.C, an = !!S;
-  if (!an) { if (FAHRER.cur) { FAHRER.cur.parent && FAHRER.cur.parent.remove(FAHRER.cur); FAHRER.cur = null; FAHRER.car = null; } return; }
-  const bat = typeof batAnzug === "function" && batAnzug(), key = bat ? "bat" : "bruce", F = FAHRER.F[key] || (FAHRER.F[key] = bat ? buildBatman() : buildFigur({ schulter: 1.22, oberteil: 0x1c1f26, hose: 0x23262c, schuhe: 0x0e0f12, haar: 0x1a120c, frisur: 0 }));
-  if (FAHRER.cur !== F || FAHRER.car !== C) { if (FAHRER.cur && FAHRER.cur.parent) FAHRER.cur.parent.remove(FAHRER.cur); S.g.add(F); FAHRER.cur = F; FAHRER.car = C; const k = S.k, sx = S.x, sy = S.y, sz = S.z; F.scale.setScalar(1 / k); F.position.set(sx / k, (sy - 1.62) / k, sz / k); F.rotation.set(0, 0, 0);
-    if (S.dach) { const po = sy - 0.66, q = Math.min(1, (S.dach - 0.015 - po) / ((bat ? 2.11 : 2.034) - 0.87)); F.scale.setScalar(q / k); F.position.y = (po - 0.87 * q) / k; } }   // feine Fahrzeuge (nahfern.js): Sitzflaeche 66 cm unter den Augen, Scheitel bzw. Ohren knapp unter dem Dach (die Figur ist 2,03 m hoch, der Kopf schaute oben heraus)
-  const U = F.userData, bike = !!S.bike; U.rumpf.position.y = 0.95; U.rumpf.rotation.x = bike ? -0.35 : 0.08; U.kopf.rotation.set(0, 0, 0);
-  for (const [b, kn, sd] of [[U.beinL, U.knieL, -1], [U.beinR, U.knieR, 1]]) { b.rotation.set(bike ? 1.1 : 1.6, 0, sd * (bike ? 0.25 : 0.08)); kn.rotation.x = bike ? -1.3 : -1.0; }
-  for (const [a, ua, sd] of [[U.armL, U.unterarmL, -1], [U.armR, U.unterarmR, 1]]) { a.rotation.set(bike ? 1.25 : 0.95, 0, sd * 0.12); ua.rotation.x = bike ? 0.15 : 0.55; }
-  if (U.cape && typeof batUmhang === "function") batUmhang(F, 1 / 60, 0, false, false); }
+  const F = typeof FLY !== "undefined" ? FLY : null; if (F && F.on && F.g) { if (F.view === 1) return null; const ck = F.cockpit || [-2.3 - (typeof BAT_ZC !== "undefined" ? BAT_ZC * BAT_KZ : 0), 1.45]; return { C: F, g: F.g, k: F.g.scale.x || 1, x: 0, y: ck[1], z: ck[0] }; } return null; }
+// Haltung je Fahrzeug: SITZE (sitzen.js), einzeln angepasst (Nicolas 2026-12-26); null = niemand zu sehen
+function fahrerWeg() { if (FAHRER.cur) FAHRER.cur.removeFromParent(); FAHRER.cur = FAHRER.fig = FAHRER.car = null; }
+function fahrerStep(dt = 1 / 60) { const S = fahrerSitz(), C = S && S.C; if (!C) { if (FAHRER.car) fahrerWeg(); return; }
+  const bat = S.bat ?? batAnzug(), key = bat ? "bat" : "bruce", teil = C.cg2 || C.tb2 || null, F = FAHRER.F[key] || (FAHRER.F[key] = bat ? buildBatman() : buildFigur({ schulter: 1.22, oberteil: 0x1c1f26, hose: 0x23262c, schuhe: 0x0e0f12, haar: 0x1a120c, frisur: 0 }));
+  if (FAHRER.fig !== F || FAHRER.car !== C || FAHRER.teil !== teil) { const D = sitzVon(C); fahrerWeg(); FAHRER.fig = F; FAHRER.car = C; FAHRER.teil = teil; FAHRER.D = D === undefined ? sitzGeschaetzt(S) : D; if (FAHRER.D) { FAHRER.cur = F; sitzSetzen(F, FAHRER.D, C, S.g, S.k); } }
+  if (FAHRER.cur) sitzStep(F, FAHRER.D, C, S.k, dt); }
 
 // ---- Portraet aus der Spielfigur (F7, 2026-11-19): figurFoto(art) -> Bild (data-URL, 160 x 192) von Kopf und Schultern, einmal gerendert und gemerkt; art "bruce" oder "bat"
 const FIG_FOTO = {};

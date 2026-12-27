@@ -112,7 +112,7 @@ function vehKohle(g, an) { if (!!g.userData.kohle === an) return; g.userData.koh
   const burn = m => { const c = m.clone(); if (c.color) c.color.lerp(new THREE.Color(0x1b1815), 0.86); if (c.emissive) c.emissive.set(0); if (c.map && !c.transparent) c.map = null; if (c.userData.env0) { c.userData.env0 *= 0.1; c.roughness = Math.max(0.8, c.roughness || 0); if (c.clearcoat) c.clearcoat = 0; } return c; };
   g.traverse(o => { if (!o.isMesh) return; if (an) { o.userData.mat0 = o.material; o.material = Array.isArray(o.material) ? o.material.map(burn) : burn(o.material); } else if (o.userData.mat0) { o.material = o.userData.mat0; delete o.userData.mat0; } }); }
 function vehDestroy(v) {
-  if (v.on && v.leave) { v.leave(); if (walking && !ghost) { player.pos.set(v.x + Math.cos(v.h) * 2.2, v.y + 0.5, v.z - Math.sin(v.h) * 2.2); player.vy = 0; } }   // wer darin sitzt, steht daneben (vorher fuhr das brennende Wrack weiter)
+  if (v.on && v.leave) { v.leave(); if (typeof fahrerWeg === "function") fahrerWeg(); if (walking && !ghost) { player.pos.set(v.x + Math.cos(v.h) * 2.2, v.y + 0.5, v.z - Math.sin(v.h) * 2.2); player.vy = 0; } }   // wer darin sitzt, steht daneben (vorher fuhr das brennende Wrack weiter)
   v.dead = true; v.boomT = clock.elapsedTime; v.wreckRoll = (Math.random() - 0.5) * 0.25; v.wreckPitch = (Math.random() - 0.5) * 0.12;
   fxBoom(new THREE.Vector3(v.x, v.y + (JETS.includes(v) ? 0 : bodyHOf(v) * 0.6), v.z), true); toast(vehName(v) + " zerstört");
   vehKohle(v.g, true);

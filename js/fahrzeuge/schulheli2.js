@@ -93,7 +93,7 @@ function* buildSchulheli2T(k = 1.0) { yield* cg2SchulT(); yield;
   for (const x of [-0.2, 0.2]) { S.put(X.dunkel, mbDreh([[0, -0.05], [0.04, -0.045], [0.058, -0.01], [0.06, 0.035], [0.055, 0.04]], "z", 16), x, 0.545, -1.72); S.put(X.bunt, farb(new THREE.CircleGeometry(0.054, 16).rotateY(Math.PI), 15), x, 0.545, -1.7575); st(X.stahl, [x, 0.6, -1.7], [x, 0.555, -1.7], 0.018, 8); } for (const f of [1.25, -1.0]) beid(s => { const [p, n] = an(f, 0.64, s); cg2Auf(S, X.stahl, new THREE.TorusGeometry(0.024, 0.006, 6, 12).translate(0, 0.022, 0), [p, n]); });
   const lichter = [cg2Schein(i, 0, hb + 0.04, 1.55, 0xff2a18, 1.0, 0.036), cg2Schein(i, 0, 0.5, 0.45, 0xff2a18, 1.0, 0.036), cg2Schein(i, 0, 3.56, 6.9, 0xf4f7ff, 0.9, 0.03)], stand = [cg2Schein(i, 1.375, 1.93, 4.54, 0x30ff60, 0.4, 0.022), cg2Schein(i, -1.375, 1.93, 4.54, 0xff3020, 0.4, 0.022), cg2Schein(i, 0, 2.3, 6.92, 0xffffff, 0.35, 0.02), cg2Schein(i, -0.2, 0.545, -1.765, 0xfff2d0, 0.7, 0.04), cg2Schein(i, 0.2, 0.545, -1.765, 0xfff2d0, 0.7, 0.04)]; yield;
   S.fertig(i, m => !m.userData.flach); g.name = "Schulungshelikopter 2"; cg2OhneSchatten(g);
-  return { g, rotor, heck, lichter, stand, blaetter, scheiben: [scheibe, hs], tuer: [tueren[0], 0.045, 1.0], zu: 0, knueppel, glas, blatt, sinn: 1, sitz: [1.005 * k, 1.97 * k], auge: [0.36 * k, 1.78 * k, -1.08 * k] };
+  return { g, rotor, heck, lichter, stand, blaetter, scheiben: [scheibe, hs], tuer: [tueren[0], 0.045, 1.0], zu: 0, knueppel, glas, blatt, sinn: 1, auge: [0.36 * k, 1.78 * k, -1.08 * k] };
 }
 const buildSchulheli2 = mbStuecke(buildSchulheli2T);
 

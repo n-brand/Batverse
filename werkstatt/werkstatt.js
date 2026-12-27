@@ -22,6 +22,7 @@ const MODELLE = [
   { name: "McLaren Artura Spider", spec: SPEC_ARTURA, bau: () => buildArtura() },
   { name: "Lykan HyperSport", spec: SPEC_LYKAN, bau: () => buildLykan() },
   { name: "Lamborghini Revuelto", spec: SPEC_REVUELTO, bau: () => buildRevuelto() },
+  { name: "BMW R 1300 Titan", spec: SPEC_TITAN, bau: () => buildTitan() },
   { name: "Gotham Police", spec: SPEC_POLICE, bau: () => buildPolice() },
   { name: "Gotham Police 2 (neu)", spec: SPEC_POLICE2, bau: () => buildPolice2() },
   { name: "Gotham Taxi", spec: SPEC_TAXI, bau: () => buildTaxi() },
@@ -74,6 +75,7 @@ const MODELLE = [
   { name: "Motorrad 2 (neu)", spec: SPEC_BIKE2, bau: () => buildBike2(0xb0141e) },
   { name: "Lamborghini Terzo Millennio", spec: SPEC_TERZO, bau: () => buildTerzo() },
   { name: "Lamborghini Terzo Millennio 2 (neu)", spec: SPEC_TERZO2, bau: () => buildTerzo2() },
+  { name: "Lamborghini Terzo Millennio 3", spec: SPEC_TERZO3, bau: () => buildTerzo3() },
   { name: "DeLorean (Zeitmaschine, Leertaste: abheben)", spec: SPEC_DELOREAN, bau: () => buildDelorean() },
   { name: "DeLorean 2 (neu, Leertaste: abheben)", spec: SPEC_DELOREAN2, bau: () => buildDelorean2() },
   { name: "Gürteltier (Zusatz, eigener Entwurf)", spec: SPEC_GUERTELTIER, bau: () => buildGuerteltier() },
@@ -319,7 +321,7 @@ function laden(i) {
     AKT = { m, flug: m.flug, F, g: F.g, size, spec: {} }; sicht();
     $info.innerHTML = `<table><tr><td>Länge</td><td>${fmt(size.z)} m</td></tr><tr><td>Breite</td><td>${fmt(size.x)} m</td></tr><tr><td>Höhe</td><td>${fmt(size.y)} m</td></tr>
       ${JETS.includes(F) ? `<tr><td>Abheben ab</td><td>${Math.round(JET_VS * 1.15 * 3.6)} km/h</td></tr><tr><td>Steuerung</td><td>W/S Schub, A/D rollen, Maus Nase</td></tr>` : `<tr><td>Höchstgeschw.</td><td>252 km/h</td></tr><tr><td>Steuerung</td><td>W/S, A/D, Leertaste/C</td></tr>`}</table>
-      <div class="note">Flugphysik, Kamera und Ton wie im Spiel. V Kamera, R zurück ${JETS.includes(F) ? "an den Start der Piste" : "auf den Landeplatz"}.</div>`;
+      <div class="note">Flugphysik, Kamera und Ton wie im Spiel. V Kamera, R zurück ${JETS.includes(F) ? "an den Start der Piste" : "auf den Landeplatz"}.</div>` + sitzNote(F.name);
     if (modus === "drive") flugStart(); else { controls.target.set(F.x, F.y + 1, F.z); camera.position.set(F.x + size.z * 0.9 + 6, F.y + size.y + 6, F.z + size.z * 1.1 + 6); }
     try { localStorage.setItem("werkstatt-modell", String(i)); } catch (e) {}
     return;
@@ -338,11 +340,15 @@ function laden(i) {
   $info.innerHTML = `<table>
     <tr><td>Länge</td><td>${fmt(size.z)} m</td></tr><tr><td>Breite</td><td>${fmt(size.x)} m</td></tr><tr><td>Höhe</td><td>${fmt(size.y)} m</td></tr>
     <tr><td>Radstand</td><td>${fmt(s.wb)} m</td></tr><tr><td>Spur</td><td>${s.track ? fmt(s.track) + " m" : "Zweirad"}</td></tr>
-    <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${m.offen ? `<div class="note">Erinnerung: ${m.offen}</div>` : ""}${b.tueren ? `<div class="note"><button type="button" data-tuer>Türen öffnen</button> Zu Fuss gehen sie auf, wenn du daneben stehst.</div>` : ""}`;   // offene Punkte je Modell
+    <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${m.offen ? `<div class="note">Erinnerung: ${m.offen}</div>` : ""}${b.tueren ? `<div class="note"><button type="button" data-tuer>Türen öffnen</button> Zu Fuss gehen sie auf, wenn du daneben stehst.</div>` : ""}` + sitzNote(s.name);   // offene Punkte je Modell
   if (modus !== "drive") { controls.target.set(AKT.x, size.y * 0.45, AKT.z); camera.position.set(AKT.x + size.z * 1.1 + 3, size.y + 2.5, AKT.z + size.z * 1.3 + 3); }
   tonAn();
   try { localStorage.setItem("werkstatt-modell", String(i)); } catch (e) {}
 }
+// Fahrer ins Modell setzen (Nicolas 2026-12-26: Sitzposition je Fahrzeug): niemand, Bruce, Batman; bleibt beim Modellwechsel. Haltung aus sitzen.js, beim Fahren sitzt immer jemand am Steuer
+const SITZ_WER = ["Fahrer hineinsetzen", "Batman hineinsetzen", "Fahrer herausnehmen"]; let SITZ_SCHAU = 0; try { SITZ_SCHAU = +localStorage.getItem("werkstatt-fahrer") || 0; } catch (e) {}
+const sitzNote = n => `<div class="note">${typeof SITZE !== "undefined" && SITZE[n] === null ? "Ohne Fahrer: " + (/Minotaurus/.test(n) ? "fährt unbemannt." : "die Scheiben sind undurchsichtig.") : `<button type="button" data-sitz>${SITZ_WER[SITZ_SCHAU]}</button>`}</div>`;
+$info.addEventListener("click", e => { const b = e.target.closest?.("[data-sitz]"); if (!b) return; SITZ_SCHAU = (SITZ_SCHAU + 1) % 3; b.textContent = SITZ_WER[SITZ_SCHAU]; try { localStorage.setItem("werkstatt-fahrer", String(SITZ_SCHAU)); } catch (err) {} });
 // Fluegeltueren (BMW i8, Nicolas 2026-12-26): der Bauplan liefert tueren(k), k = 0 zu .. 1 offen. Knopf in der Infotafel; zu Fuss gehen sie auf, wenn man daneben steht; beim Fahren sind sie zu
 function tuerStep(dt) { const A = AKT; if (!A || !A.tueren) return; let s = A.tuerAuf ? 1 : 0; if (modus === "drive") s = 0;
   else if (modus === "person" && typeof PERSON !== "undefined" && tuerNah(A, PERSON.pos.x, PERSON.pos.z)) s = 1;
@@ -611,7 +617,7 @@ function groesse() { renderer.setSize(innerWidth, innerHeight); camera.aspect = 
 addEventListener("resize", groesse);
 let last = performance.now();
 function loop(t) {
-  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
   if (modus === "person" && typeof personStep === "function") personStep(dt);   // Person-Modus (person.js)
   else if (modus === "geist" && typeof geistStep === "function") geistStep(dt);   // Geist-Modus (geist.js)
   else if (AKT) {

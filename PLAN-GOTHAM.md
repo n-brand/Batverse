@@ -256,11 +256,11 @@ Gotham Marina (nur ein kleiner Bootshafen mit 4 Stegen neben dem heutigen Contai
 | Nr | Was | Stand |
 |----|-----|-------|
 | N55 | **Alle 39 Fahrzeuge im Spiel durch die feinen Fassungen ersetzen**, mit einfacher Fassung für die Ferne | fertig 2026-12-26 (`js/fahrzeuge/nahfern.js`) |
-| N56 | **BMW R 1300 "Titan"** als neues Motorrad, nach zwei Fotos (Zebra-Karbontank, Boxer, blaue Hinterfelge, Titanauspuff, Lachgasflasche) | in Arbeit, zuerst in der Werkstatt |
-| N57 | **Lamborghini Terzo Millennio 3**, von Grund auf neu, nach einem Foto | in Arbeit, zuerst in der Werkstatt |
+| N56 | **BMW R 1300 "Titan"** als neues Motorrad, nach zwei Fotos (Zebra-Karbontank, Boxer, blaue Hinterfelge, Titanauspuff, Lachgasflasche) | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/titan.js`); Platz im Spiel: Frage 75 |
+| N57 | **Lamborghini Terzo Millennio 3**, von Grund auf neu, nach einem Foto | fertig 2026-12-27, auch im Spiel (`js/fahrzeuge/terzo3.js`) |
 | N58 | **Police Pickup 3 und Police Van 3**, komplett neu gebaut | offen |
 | N59 | **Geldtransporter 3 und Abschleppwagen 3**, komplett neu gebaut (Hecktüren und Laderaum wie beim Geldtransporter 2, `heckTuer`) | offen |
-| N60 | **Körper in jedes Fahrzeug setzen** und je Fahrzeug einzeln Sitzposition, Haltung, Arme und Beine anpassen, damit es überall gut aussieht (auch Motorräder und Fluggeräte) | offen; bisher wird die Figur in den feinen Autos nur unter das Dach eingepasst |
+| N60 | **Körper in jedes Fahrzeug setzen** und je Fahrzeug einzeln Sitzposition, Haltung, Arme und Beine anpassen, damit es überall gut aussieht (auch Motorräder und Fluggeräte) | fertig 2026-12-27 (`js/spieler/sitzen.js`), dazu Fahrer in Bussen, Transportern und im Polizeihubschrauber |
 | N61 | **Private Limousine** mit Wayne-Aufschrift wie beim Privathelikopter | offen |
 
 ## Nicht Teil von Wayne Manor

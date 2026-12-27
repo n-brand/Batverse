@@ -1,12 +1,14 @@
 // Fahrzeugkatalog: am Modell gemessene Masse und Anzahl Fotos, geschrieben vom Showroom (tools/fotoserver.js), nicht von Hand aendern
 const KATALOG_DATEN = {
   "artura-v1": {"l":4.53,"b":2.09,"h":1.16,"kmh":207,"acc":12.2,"rad":2.64,"tri":99823,"fotos":4,"stand":"2026-12-27"},
+  "artura-v2": {"l":4.49,"b":2.09,"h":1.15,"kmh":207,"acc":12.2,"rad":2.64,"tri":109002,"fotos":4,"stand":"2026-12-27"},
   "aventador-v1": {"l":4.9,"b":2.1,"h":1.17,"kmh":220,"acc":12,"rad":2.7,"tri":5668,"fotos":4,"stand":"2026-12-27"},
   "aventador-v2": {"l":4.79,"b":2.11,"h":1.14,"kmh":220,"acc":12,"rad":2.7,"tri":81128,"fotos":4,"stand":"2026-12-27"},
   "aventador-v3": {"l":4.78,"b":2.26,"h":1.13,"kmh":220,"acc":12,"rad":2.7,"tri":97544,"fotos":4,"stand":"2026-12-27"},
   "batpod-v1": {"l":3.79,"b":1.23,"h":1.17,"kmh":150,"acc":15,"rad":2.36,"tri":5408,"fotos":4,"stand":"2026-12-27"},
   "batpod-v2": {"l":3.79,"b":1.26,"h":1.17,"kmh":150,"acc":15,"rad":2.36,"tri":77824,"fotos":4,"stand":"2026-12-27"},
   "boot-v1": {"l":6.62,"b":2.3,"h":1.75,"kmh":50,"acc":null,"rad":null,"tri":100,"fotos":4,"stand":"2026-12-27"},
+  "centodieci-v1": {"l":4.52,"b":2.11,"h":1.15,"kmh":380,"acc":14,"rad":2.71,"tri":112976,"fotos":4,"stand":"2026-12-27"},
   "chatgpt-v1": {"l":5.24,"b":2.36,"h":1.44,"kmh":170,"acc":17,"rad":3,"tri":4600,"fotos":4,"stand":"2026-12-27"},
   "chatgpt-v2": {"l":5.23,"b":2.03,"h":1.22,"kmh":170,"acc":17,"rad":2.95,"tri":87472,"fotos":4,"stand":"2026-12-27"},
   "construction-v1": {"l":15.17,"b":9.73,"h":8.4,"kmh":64,"acc":2.2,"rad":7.65,"tri":15716,"fotos":4,"stand":"2026-12-27"},
@@ -31,7 +33,7 @@ const KATALOG_DATEN = {
   "gemini-v2": {"l":4.75,"b":2.09,"h":1.2,"kmh":160,"acc":16,"rad":2.76,"tri":83586,"fotos":4,"stand":"2026-12-27"},
   "gklasse-v1": {"l":4.8,"b":2.15,"h":1.93,"kmh":110,"acc":10,"rad":2.76,"tri":5820,"fotos":4,"stand":"2026-12-27"},
   "gklasse-v2": {"l":4.81,"b":2.14,"h":1.92,"kmh":110,"acc":10,"rad":2.76,"tri":99078,"fotos":4,"stand":"2026-12-27"},
-  "guerteltier-v1": {"l":5.2,"b":2.47,"h":1.92,"kmh":110,"acc":14,"rad":2.7,"tri":99366,"fotos":4,"stand":"2026-12-27"},
+  "guerteltier-v1": {"l":5.2,"b":2.47,"h":1.92,"kmh":110,"acc":14,"rad":2.7,"tri":99380,"fotos":4,"stand":"2026-12-27"},
   "hornisse-v1": {"l":2.55,"b":0.77,"h":1.19,"kmh":150,"acc":15,"rad":1.72,"tri":67996,"fotos":4,"stand":"2026-12-27"},
   "i8-v1": {"l":4.69,"b":2.14,"h":1.29,"kmh":250,"acc":10.5,"rad":2.8,"tri":99670,"fotos":4,"stand":"2026-12-27"},
   "kampfheli-v1": {"l":15.35,"b":12.78,"h":4.2,"kmh":259,"acc":null,"rad":null,"tri":12304,"fotos":4,"stand":"2026-12-27"},

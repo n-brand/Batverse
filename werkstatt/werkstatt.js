@@ -21,12 +21,14 @@ const MODELLE = [
   { name: "Mercedes-Benz G-Klasse 2 (neu)", spec: SPEC_GKLASSE2, bau: () => buildGKlasse2(0x141a22) },
   { name: "BMW i8 (blau-weiss)", spec: SPEC_BMWI8, bau: () => buildBmwI8() },
   { name: "McLaren Artura Spider", spec: SPEC_ARTURA, bau: () => buildArtura() },
+  { name: "McLaren Artura Spider 2 (neu)", spec: SPEC_ARTURA2, bau: () => buildArtura2() },
   { name: "Lykan HyperSport", spec: SPEC_LYKAN, bau: () => buildLykan() },
   { name: "Lykan HyperSport 2 (neu)", spec: SPEC_LYKAN2, bau: () => buildLykan2() },
   { name: "Lamborghini Revuelto", spec: SPEC_REVUELTO, bau: () => buildRevuelto() },
   { name: "Lamborghini Huracán Sterrato (Offroad)", spec: SPEC_STERRATO, bau: () => buildSterrato() },
   { name: "Lamborghini Huracán Sterrato 2 (schwarz, Heckflügel)", spec: SPEC_STERRATO2, bau: () => buildSterrato2() },
   { name: "Lamborghini Urus", spec: SPEC_URUS, bau: () => buildUrus() },
+  { name: "Bugatti Centodieci", spec: SPEC_CENTODIECI, bau: () => buildCentodieci() },
   { name: "BMW R 1300 Titan", spec: SPEC_TITAN, bau: () => buildTitan() },
   { name: "Gotham Police", spec: SPEC_POLICE, bau: () => buildPolice() },
   { name: "Gotham Police 2 (neu)", spec: SPEC_POLICE2, bau: () => buildPolice2() },
@@ -336,7 +338,7 @@ function laden(i) {
   b.g.rotation.set(0, 0, 0); b.g.position.set(0, 0, 0); b.g.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(b.g), size = box.getSize(new THREE.Vector3());
   AKT = { m, g: b.g, wheels: b.wheels || [], spec: m.spec, x: START.x, z: START.z, h: START.h, v: 0, steer: 0, size, lean: 0, turret: b.turret && b.gun ? b.turret : null, gun: b.gun, gunMin: b.gunMin, beacon: b.beacon || null, monitor: b.monitor || null, dumpG: b.dump || null,
-    y: 0, vy: 0, air: false, pitch: 0, roll: 0, wheelGlow: b.wheelGlow || null, folds: b.folds || null, glowM: b.glowM || null, fold: 0, hoverWant: false, flying: false, hPrev: false, jetM: b.jetM || null, flame: b.flame || null, jet: 0, boostE: 1, boostT: 0, boostOn: false, spPrev: false, tueren: b.tueren || null, tuerAuf: false, tuerK: 0 };   // Sprung/Nitro wie im Spiel
+    y: 0, vy: 0, air: false, pitch: 0, roll: 0, wheelGlow: b.wheelGlow || null, folds: b.folds || null, glowM: b.glowM || null, fold: 0, hoverWant: false, flying: false, hPrev: false, jetM: b.jetM || null, flame: b.flame || null, jet: 0, boostE: 1, boostT: 0, boostOn: false, spPrev: false, licht: b.licht || null, tueren: b.tueren || null, tuerAuf: false, tuerK: 0 };   // Sprung/Nitro wie im Spiel
   if (AKT.gun) AKT.gun.userData.z0 = AKT.gun.position.z;
   AKT.foldPose = () => { const A = AKT; if (!A.folds) return; const f = A.fold, e = f * f * (3 - 2 * f); for (const q of A.folds) q.g.rotation.z = -q.sd * Math.PI / 2 * e; if (A.glowM) A.glowM.opacity = e * (0.55 + 0.2 * Math.sin(performance.now() / 1000 * 9)); };
   kYaw = START.h; kPitch = -0.12; ZOOM.z = ZOOM.t = 1; if (modus === "drive") { camera.fov = 70; camera.updateProjectionMatrix(); }
@@ -345,7 +347,7 @@ function laden(i) {
   $info.innerHTML = `<table>
     <tr><td>Länge</td><td>${fmt(size.z)} m</td></tr><tr><td>Breite</td><td>${fmt(size.x)} m</td></tr><tr><td>Höhe</td><td>${fmt(size.y)} m</td></tr>
     <tr><td>Radstand</td><td>${fmt(s.wb)} m</td></tr><tr><td>Spur</td><td>${s.track ? fmt(s.track) + " m" : "Zweirad"}</td></tr>
-    <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${m.offen ? `<div class="note">Erinnerung: ${m.offen}</div>` : ""}${b.tueren ? `<div class="note"><button type="button" data-tuer>Türen öffnen</button> Zu Fuss gehen sie auf, wenn du daneben stehst.</div>` : ""}` + sitzNote(s.name);   // offene Punkte je Modell
+    <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${m.offen ? `<div class="note">Erinnerung: ${m.offen}</div>` : ""}${b.licht ? `<div class="note"><button type="button" data-licht>Licht aus</button></div>` : ""}${b.tueren ? `<div class="note"><button type="button" data-tuer>Türen öffnen</button> Zu Fuss gehen sie auf, wenn du daneben stehst.</div>` : ""}` + sitzNote(s.name);   // offene Punkte je Modell
   if (modus !== "drive") { controls.target.set(AKT.x, size.y * 0.45, AKT.z); camera.position.set(AKT.x + size.z * 1.1 + 3, size.y + 2.5, AKT.z + size.z * 1.3 + 3); }
   tonAn();
   try { localStorage.setItem("werkstatt-modell", String(i)); } catch (e) {}
@@ -358,6 +360,8 @@ $info.addEventListener("click", e => { const b = e.target.closest?.("[data-sitz]
 function tuerStep(dt) { const A = AKT; if (!A || !A.tueren) return; let s = A.tuerAuf ? 1 : 0; if (modus === "drive") s = 0;
   else if (modus === "person" && typeof PERSON !== "undefined" && tuerNah(A, PERSON.pos.x, PERSON.pos.z)) s = 1;
   if (A.tuerK === s) return; A.tuerK = s > A.tuerK ? Math.min(1, A.tuerK + dt / 1.5) : Math.max(0, A.tuerK - dt / 1.2); A.tueren(A.tuerK * A.tuerK * (3 - 2 * A.tuerK)); }
+// Licht an und aus (Nicolas 2026-12-27, Revuelto 2: "licht kann an und aus sein"): Baufunktion liefert licht(k), k = 1 an, 0 aus
+$info.addEventListener("click", e => { const b = e.target.closest?.("[data-licht]"); if (!b || !AKT || !AKT.licht) return; AKT.lichtAus = !AKT.lichtAus; AKT.licht(AKT.lichtAus ? 0 : 1); b.textContent = AKT.lichtAus ? "Licht an" : "Licht aus"; });
 $info.addEventListener("click", e => { const b = e.target.closest?.("[data-tuer]"); if (!b || !AKT || !AKT.tueren) return; if (modus === "drive") { toast("Im Fahren bleiben die Türen zu"); return; } AKT.tuerAuf = !AKT.tuerAuf; b.textContent = AKT.tuerAuf ? "Türen schliessen" : "Türen öffnen"; });
 // Ton wie im Spiel (Nicolas 2026-11-12: in der Werkstatt sollen alle Sounds gehen): Motorton aus motorton.js (Profil nach spec.name), an beim Fahren,
 // aus beim Ansehen/Drehteller und beim Modellwechsel; Jet und The Bat starten ihren Ton selbst (jet.js / the-bat.js). M = Ton an/aus, Lautstaerke wie im Spiel.

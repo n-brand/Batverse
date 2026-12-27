@@ -4,6 +4,12 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **McLaren Artura Spider 2 und Bugatti Centodieci** (Nicolas 2026-12-27: "mclaren artura spider von grund auf neu machen anhand bilder und als neue v speichern", "Bugatti Centodieci auch").
+  - *Artura Spider 2* (`js/fahrzeuge/artura2.js`, nach neun Fotos): offenes Dach mit verglasten Streben, Augenhöhle mit Lichtlinie und Schacht, Türen, die in den grossen Einlass eintauchen und nach vorne oben schwenken, Heck ganz aus Waben mit zwei hohen Endrohren. Der Umriss weicht von der Seite, von oben und von hinten im Mittel höchstens 1 cm von den Fotos ab. 4 cm kürzer als das Datenblatt, weil die Fotos das so zeigen.
+  - *Centodieci* (`js/fahrzeuge/centodieci.js`, nach acht Fotos): Hufeisengrill mit vier Schlitzen, haarfeine Scheinwerfer, fünf runde Einlässe hinter jeder Tür, Leuchtband, Diffusor mit vier Endrohren, fester Heckflügel. Türen zur Seite. Umriss von der Seite im Mittel 0,6 cm neben dem Foto. Räder mit sieben gegabelten Speichen, so sind sie auf den Fotos.
+  - *Beide* in Werkstatt, Katalog und Showroom, mit Sitzposition. Im Spiel stehen sie noch nicht (OFFENE-FRAGEN 75).
+  - *Showroom*: Rückleuchten sind jetzt rot statt orange (das Filmlicht machte aus hellem Rot Orange), Heckbilder aller Fahrzeuge neu. Fahrzeuge mit schaltbarem Licht bekommen eine Lampe neben dem Umschalter der Fassungen, in der Werkstatt einen Knopf "Licht aus".
+  - *Geprüft*: beide durch die zurückgerechneten Fotokameras über je vier Fotos gelegt, Fahren und Türen in der Werkstatt. *Nicht geprüft*: Ton, Nacht.
 - **Tumbler 3 in Originalgrösse** (Nicolas 2026-12-27: "tumbler auch - such dafür die originalmasse raus und rechne das auf unsere grösse um ... 2 bilder zeigen auch hier wie es aussieht wenn er steuert").
   - *Neu gebaut* (`js/fahrzeuge/tumbler3.js`, nach sieben Fotos): 4,62 x 2,84 m bei 3,68 m Radstand (der Tumbler 2 hatte 2,84 m), Hinterreifen 1,12 m. Die Kameras der Fotos wurden zurückgerechnet und die Eckpunkte der Panzerplatten daraus in Metern bestimmt.
   - *Lenkung*: Die Vorderräder hängen ohne Achse an ihren Auslegern und lenken sichtbar (innen bis 38, aussen bis 32 Grad), Achsschenkel, Hebel und Zylinder gehen mit.

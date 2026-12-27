@@ -268,9 +268,11 @@ Gotham Marina (nur ein kleiner Bootshafen mit 4 Stegen neben dem heutigen Contai
 | N65 | **Übersicht auffrischen und Fahrzeugkatalog** mit Fotos aus eigenen Showrooms, alle Fassungen je Fahrzeug, neue Fahrzeuge laufend ergänzen | fertig 2026-12-27 (`index.html`, `katalog/`) |
 | N66 | **Showroom als eigener 3D-Ort** ausserhalb der Werkstatt: nur drehen, oben links zurück, oben rechts automatisch drehen, unten Leiste mit dem Modell, darüber der Katalog (am Handy drei je Zeile, Antippen zeigt gleich das 3D-Modell). Danach fällt die Auswahl "Showroom" in der Werkstatt weg | fertig 2026-12-27 (`showroom/`) |
 | N67 | **Offline als App am Handy**: Katalog und Showroom, nicht Spiel und Werkstatt | fertig 2026-12-27 (`sw.js`, `app.js`, `tools/offline-liste.js`), auf dem echten Handy noch nicht geprüft |
-| N68 | **McLaren Artura Spider 2**, von Grund auf neu nach neun Bildern | in Arbeit, zuerst in der Werkstatt |
-| N69 | **Bugatti Centodieci** nach acht Bildern | in Arbeit, zuerst in der Werkstatt |
+| N68 | **McLaren Artura Spider 2**, von Grund auf neu nach neun Bildern | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/artura2.js`) |
+| N69 | **Bugatti Centodieci** nach acht Bildern | fertig 2026-12-27 in der Werkstatt (`js/fahrzeuge/centodieci.js`) |
 | N70 | **Tumbler 3**, von Grund auf nach sieben Bildern, in Originalmassen (4,62 x 2,84 m, Hinterreifen 1,12 m), mit sichtbarer Lenkung der Vorderräder | fertig 2026-12-27, auch im Spiel (`js/fahrzeuge/tumbler3.js`) |
+| N71 | **Lamborghini Revuelto 2**, von Grund auf neu nach zwölf Bildern: Licht an und aus, Spoiler über den Endrohren fährt bei hohem Tempo hoch (im Showroom unten) | in Arbeit, zuerst in der Werkstatt |
+| N72 | **BMW i8 2**, von Grund auf neu nach zwölf Bildern (weiss mit Blau, frei stehende Dachbögen, Flügeltüren) | in Arbeit, zuerst in der Werkstatt |
 
 ## Nicht Teil von Wayne Manor
 

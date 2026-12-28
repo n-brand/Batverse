@@ -138,6 +138,7 @@ addEventListener("keydown", e => {
   }
   if (typeof shipOn === "function" && shipOn()) { if (e.code === "KeyV" && !e.repeat) { SHIP.view = SHIP.view === 1 ? 0 : 1; player.pitch = SHIP.view ? 0 : -0.2; return toast(SHIP.view ? "Brücke" : "Kamera hinter dem Schiff"); } keys.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault(); return; }   // Schiffe (gotham-schiffe.js)
   if (BOAT.on && e.code === "KeyV" && !e.repeat) { BOAT.view = BOAT.view === 1 ? 0 : 1; player.pitch = BOAT.view ? 0 : -0.12; return toast(BOAT.view ? "Fahrersicht" : "Kamera hinter dem Boot"); }
+  if (BOAT.on && e.code === "KeyO" && !e.repeat) return nahLichtTaste(BOAT);
   if (BOAT.on) { keys.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault(); return; }
   if (CAR.on) {
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
@@ -145,6 +146,7 @@ addEventListener("keydown", e => {
     if (e.code === "KeyV") { CAR.view = 1 - CAR.view; player.pitch = CAR.view ? 0 : -0.12; return toast(CAR.view ? "Fahrersicht" : "Kamera hinter dem Auto"); }
     if (e.code === "KeyR") return carReset();
     if (e.code === "KeyH" && CAR.spec.hover) { if (CAR.flying && CAR.hoverWant) { CAR.hoverWant = false; return toast("Landen – Räder klappen aus"); } if (!CAR.flying) player.jump = true; return; }   // DeLorean: H wie Leertaste, im Flug landen
+    if (e.code === "KeyO") return nahLichtTaste(CAR);   // Licht an/aus (Nicolas 2026-12-28; nahfern.js)
     if (e.code === "KeyN") return engineMute();   // Ton an/aus (Nicolas 2026-11-16: M oeffnet jetzt die Karte)
     { const v = VEH.find(c => c.on), p = v ? { x: v.x, y: v.y, z: v.z } : player.pos;   // Garagenrampe (Nicolas 2026-11-10): unten am Tor das Rolltor, sonst die Klappe
       if (e.code === "KeyL" && GRAMP.gate && GRAMP.near(p) && !(CAR_LIFT && CAR_LIFT.near(player.pos))) return toggleGate(p.y < HILL - 2.5 && (inPoly(GARAGE, p.x, p.z) || Math.hypot(p.x - 4.5, p.z - (GRAMP.D0 + GRAMP.D1) / 2) < 9) ? GRAMP.door : GRAMP.gate); }

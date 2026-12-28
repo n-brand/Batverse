@@ -16,6 +16,7 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 - Vor jeder Umsetzung prüfen, ob sie nur fürs Spiel gilt oder auch für die Werkstatt (siehe "Regeln aus dem Verlauf" unten).
 - Neue Einträge zum Stand (was gebaut wurde) kommen oben in **`docs/AENDERUNGEN-BATVERSE.md`** (Repo-Ordner `docs/`, Abschnitt "Ab 2026-11-17"). Diese CLAUDE.md bleibt klein (nur Regeln, Tasten, Grundlagen, Verweise); das Protokoll wächst nicht mehr hier.
 
+- **Neue Fahrzeuge immer mit schaltbarem Licht** (Nicolas 2026-12-28: "in zukunft alle neuen fahrzeuge mit lichtfunktion"): Die Baufunktion liefert `licht(k)`, k = 1 an, 0 aus (Scheinwerfer, Tagfahrlicht, Rückleuchten, Anzeigen). Die Lampe im Showroom und der Knopf in der Werkstatt erscheinen dann von selbst.
 - **Offline (App am Handy, seit 2026-12-27):** Übersicht, Katalog und Showroom, sonst nichts (Nicolas: "batverse und werkstatt sollen nicht offline in pwa funktionieren - wäre sonst zu viel"). `sw.js` hält die Dateien aus `offline-liste.js` vor. **Nach Änderungen an diesen drei Seiten oder an Fahrzeugen `node tools/offline-liste.js` laufen lassen** (bei neuen Fahrzeugen vorher `node tools/showroom-teile.js`). Auf localhost ist der Dienst aus, `?sw` schaltet ihn zum Testen ein; `POST /netz?aus=60` am Fotoserver stellt das Netz ab.
 
 ## Wichtige Dateien
@@ -29,6 +30,7 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 | `PLAN-BANKAUTOMAT.md`, `PLAN-LAPTOP.md`, `PLAN-SPIELAUTOMAT.md` | Pläne einzelner Bauschritte |
 | `PLAN.md` | ursprünglicher Bauplan Wayne Manor |
 | `katalog/liste.js` | Fahrzeugkatalog: alle Fahrzeuge mit ihren Fassungen und Texten (Bilder und `daten.js` schreibt der Fotoserver) |
+| `werkstatt/` | Werkstatt: `werkstatt.js` (Kern), `boden.js` (Platten), `liste.js` (Dateien und Fahrzeuge, nur fürs Werkzeug), `orte.js` und `geraete.js` (Orte, Figuren, Geräte), `person.js` (zu Fuss), `teile.js` (erzeugt) |
 | `showroom/` | 3D-Showroom: `raeume.js` (Kulissen), `buehne.js` (Fahrzeug, Licht, Kamera, Fotos), `seite.js` (Bedienung), `teile.js` (erzeugt) |
 
 ## Tasten und Bedienung (Stand 2026-11-18)
@@ -47,6 +49,7 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 | Geist (fliegen) | G (Spiel und Werkstatt), in der Werkstatt auch 5 |
 | Tore, Türen, Automaten, Tische | Rechtsklick (zu Fuss), im Fahrzeug auch E |
 | Ton an/aus im Fahrzeug | N |
+| Licht an/aus im Auto und Boot | **O** (Handy: Knopf "Licht"); beim Einsteigen geht es an, beim Aussteigen aus |
 | Container-Aufzug im Auto | L |
 | Seilwinde (Cougar) | im Flug **H** = Haken ablassen; über ein Fahrzeug fliegen, es wird eingehängt und mitgenommen; **H** nochmals = absetzen |
 | Kampfhubschrauber | fliegt wie The Bat; im Flug **Linksklick oder Q** = Kanone (halten), **Rechtsklick oder X** = Rakete (alle 0,6 s), **Mausrad** = Zoom 1× bis 6×; Kanone zielt auf die Bildmitte (Kreis), Raketen auf die rote Raute (Kurs des Hubschraubers, Höhe mit der Maus hoch/runter) |
@@ -75,20 +78,18 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 | Sporttasche | auf dem Werkstatt-Tisch: linke Maus halten (0,8 s) = aufnehmen, Rechtsklick = öffnen; in der Hand: Rechtsklick öffnen, Linksklick umhängen; im Inventar Platz "Rücken" (hinziehen oder Shift+Klick): "wechseln" = Schulter / Rücken, "öffnen" = Inhalt |
 | Batsuit anziehen | im Inventar auf den Platz "Körper" ziehen oder Shift+Klick; in der dritten Person (V) ist man dann Batman mit Umhang |
 | Dritte Person zu Fuss | **V** (Spiel und Werkstatt-Person): Kamera hinter der Figur über die rechte Schulter, nochmal V = Ich-Sicht; bleibt gespeichert |
-| Autotüren im Spiel | zu Fuss daneben stehen: Aventador und Terzo Millennio (Flügeltüren), Police Van (hinten); gehen beim Weggehen zu |
+| Autotüren im Spiel | zu Fuss daneben stehen: Aventador und Terzo Millennio (Flügeltüren), Police Pickup, Police Van (hinten); gehen beim Weggehen zu |
 | Feine Fahrzeuge | Einstellungen > "Fahrzeuge in der Nähe": Einfach, Mittel, Fein (nah die feine Fassung, fern die einfache; am Handy Einfach) |
 | U-Bahn | zu Fuss die Treppe neben dem U-Schild hinunter; auf dem Bahnsteig an eine offene Tür gehen = einsteigen; im Zug WASD gehen, Maus schauen; an einer offenen Tür zum Bahnsteig hinausgehen = aussteigen; wer beim Schliessen in der Tür steht, hält sie auf (Verspätung) |
-| Showroom | ziehen = drehen, Mausrad oder zwei Finger = Zoom, Pfeiltasten links/rechts = nächstes Fahrzeug, Leiste unten = Katalog, oben rechts automatisch drehen |
+| Showroom | ziehen = drehen, Mausrad oder zwei Finger = Zoom, Pfeiltasten links/rechts = nächstes Fahrzeug, Leiste unten = Katalog, oben rechts automatisch drehen; Lampe = Licht an/aus, Tür-Knopf = Türen öffnen/schliessen |
 | Werkstatt-Modi | 1 Ansehen, 2 Fahren, 3 Drehteller, 4 Person, 5 Geist, Z Zeichnen |
-| Werkstatt: Serpentinen alt und neu | Auswahl oben "Serpentinen (alt und neu)"; Knöpfe "Fahren ab oben / unten" und "Zu Fuss" in der Infotafel, auch im Teleport-Menü (T) |
-| Werkstatt: Gebäude alt und neu | Auswahl oben "Gebäude (alt und neu)"; Knopf "Zu Fuss davor" in der Infotafel |
-| Werkstatt: Figuren alt und neu | Auswahl oben "Figuren (alt und neu)"; Knopf "Zu Fuss davor" in der Infotafel, auch im Teleport-Menü (T) |
-| Werkstatt: weitere zweite Fassungen | Auswahl oben: "Fahrzeuge", "Wayne Manor Fassade", "Wayne Manor innen", "Strasse in Gotham", "U-Bahn", "Wald", "Batman und Bruce", "Nitro und Boost" (je alt und neu), Knöpfe "Zu Fuss" in der Infotafel und im Teleport-Menü (T); einzelne Fahrzeuge zum Fahren und Fliegen in der Modell-Liste ("… 2 (neu)") |
-| Werkstatt: Autotüren öffnen | Knopf "Türen öffnen" in der Infotafel, oder zu Fuss daneben stehen (BMW i8, McLaren Artura Spider, Lykan, Aventador 3, Revuelto, Terzo Millennio 3; beim Police Van 2 die Hecktüren) |
+| Werkstatt: Objekt wählen | Auswahl oben, alphabetisch; es steht immer genau ein Objekt da, beim Wechsel wird das alte entladen. Direkt per Adresse: `werkstatt/#Name` |
+| Werkstatt: Licht | **O** oder Knopf in der Infotafel |
+| Werkstatt: Autotüren öffnen | Knopf "Türen öffnen" in der Infotafel, oder zu Fuss daneben stehen |
 | Werkstatt: Fahrer ansehen | Knopf "Fahrer hineinsetzen" in der Infotafel; nochmal = Batman, nochmal = leer (bleibt beim Modellwechsel) |
-| Werkstatt: Geheimgang (Manor innen 2) | in der Bibliothek vor der Standuhr stehen bleiben, sie gleitet zur Seite |
-| Werkstatt: als neuer Batman oder Bruce laufen | Knopf in der Infotafel bei "Batman und Bruce"; V = dritte Person, C = hocken |
-| Werkstatt-Teleport und Einsteigen | **T** = Teleport-Menü (Orte und Fahrzeuge, immer als Person); vor dem Fahrzeug **Rechtsklick oder F** = einsteigen, im Fahrzeug **F oder E** (Fluggeräte Shift) = aussteigen, du stehst wieder als Person daneben |
+| Werkstatt: Geheimgang (Wayne Manor innen 2) | in der Bibliothek vor der Standuhr stehen bleiben, sie gleitet zur Seite |
+| Werkstatt: als neuer Batman oder Bruce laufen | Objekt "Batman 2" oder "Bruce Wayne 2" wählen, dann 4 Person; V = dritte Person, C = hocken |
+| Werkstatt-Teleport und Einsteigen | **T** = Liste aller Objekte (als Person); vor dem Fahrzeug **Rechtsklick oder F** = einsteigen, im Fahrzeug **F oder E** (Fluggeräte Shift) = aussteigen, du stehst wieder als Person daneben |
 
 Neue Tasten (z. B. Drift) hier eintragen, sobald sie gebaut sind.
 
@@ -107,7 +108,7 @@ Neue Tasten (z. B. Drift) hier eintragen, sobald sie gebaut sind.
 - **Regel (Nicolas, 2026-11-08):** Barrieren, unsichtbare Wände, Kollision und Kameragrenzen bei unregelmässigem Gelände/Fels immer **deutlich weiter innen** als die sichtbare Fläche ansetzen (vom tiefsten/innersten Punkt plus Abstand, nicht vom Nennwert).
 - **Regel: Reifen immer rund** (Nicolas, 2026-11-08: "von vorne runder, auch fuer kuenftige direkt so"): `addWheel` baut den Reifen mit `roundTireGeo(r, w, seg)` (Drehprofil: Flanke ab 0,6 r, Viertelkreis-Schultern mit Radius min(0,3 w, 0,3 r), flache Laufflaeche) statt als Zylinder; Stollen sitzen nur auf der Laufflaeche (0,82 w). Gilt automatisch fuer alle Fahrzeuge (Tumbler, Rolls-Royce, Motorrad, Batpod) und jedes neue, das `addWheel` nutzt. Neue Fahrzeuge immer ueber `addWheel` bauen, keine eigenen Zylinder-Reifen.
 - **Regel: feine Fahrzeuge** (seit 2026-12-26): Bau-Funktion als Generator `function* buildX2T()` mit `yield` nach jeder grösseren Anweisung (kein Abschnitt über ca. 15 ms) und `const buildX2 = mbStuecke(buildX2T)`; Reliefkarten über `ofRelief`; Lack mit `userData.lack`, wenn es das Fahrzeug in mehreren Farben gibt. Ins Spiel kommt sie mit einer Zeile in `nahTypen()` und der Datei in `NAH_DATEIEN` (`js/fahrzeuge/nahfern.js`), nicht über `FILES` in spiel.html. Dazu gehört eine Zeile in `SITZE` (`js/spieler/sitzen.js`): so sitzt der Fahrer, Name wie in der Werkstatt; beim Motorrad bekommt die Lenkergruppe `userData.lenker = true`.
-- **Regel: jedes neue Fahrzeug kommt in den Katalog und in den Showroom** (Nicolas 2026-12-27: "fahrzeugkatalog ... auf der alle fahrzeuge fortlaufend mit bildern eingefügt werden"): (1) eine Zeile in `katalog/liste.js` (neue Fassung: Name hinten an `werk` anhängen), (2) `node tools/showroom-teile.js`, (3) `node tools/fotoserver.js`, `http://localhost:4205/showroom/` öffnen und in der Konsole `SHOW.fotografieren(["id-v1"])` (Bilder und Masse landen in `katalog/`), (4) `node tools/offline-liste.js`.
+- **Regel: jedes neue Fahrzeug kommt in den Katalog und in den Showroom** (Nicolas 2026-12-27: "fahrzeugkatalog ... auf der alle fahrzeuge fortlaufend mit bildern eingefügt werden"): (0) für die Werkstatt Datei in `WK_DATEIEN` und Zeile in `WK_FAHRZEUGE` (`werkstatt/liste.js`), (1) eine Zeile in `katalog/liste.js` (neue Fassung: Name hinten an `werk` anhängen), (2) `node tools/showroom-teile.js` (schreibt `showroom/teile.js` und `werkstatt/teile.js`, die Liste der Werkstatt sortiert sich selbst), (3) `node tools/fotoserver.js`, `http://localhost:4205/showroom/` öffnen und in der Konsole `SHOW.fotografieren(["id-v1"])` (Bilder und Masse landen in `katalog/`), (4) `node tools/offline-liste.js`.
 - **Regel: Radhaus geschlossen** (Nicolas, 2026-11-10, Foto eines Autos ohne Rad): Hinter jedem Rad liegt das **Radhaus** (innen mit der Radhausschale/Radkastenverkleidung ausgekleidet) als geschlossene dunkle Wand. Sie fuellt den ganzen Radlauf aus und reicht unten bis zur Unterkante der Karosserie (Wagenboden), nicht bis zum Boden. Durch den Radlauf darf man weder unter das Auto noch auf die andere Seite sehen. Vorbild: Spectre (dunkler Quader je Achse von Radinnenseite zu Radinnenseite, ab Wagenboden bis knapp ueber das Rad, so lang wie der Radlauf). Gilt fuer alle neuen Fahrzeuge; bestehende bei Gelegenheit nachruesten.
 - **Regel: Tore anzielen** (Nicolas 2026-11-10, gilt fuer alle kuenftigen Tueren, Tore, Rampen, Klappen): angezielt ist ein Tor, wenn man auf das Tor selbst ODER auf seine Flaeche im geschlossenen Zustand schaut (Box `gateBox` beim ersten Aufruf, alle Tore starten zu), offen also auch auf die Oeffnung. Hinweis und Funktion (Rechtsklick/E) erst in der Naehe: Abstand des Spielers zur Box hoechstens `t.near` (Vorgabe 8 m, `gateNear` in kern/tore.js; Felstore ueber Wasser 30 m). Neue Tore einfach mit `gates.push` und bei Bedarf `near` eintragen.
 - **Regel Geschosshoehe Gotham** (Nicolas 2026-11-11, Bild vom Manor-Erdgeschoss): jedes Geschoss neuer Gebaeude in Gotham mindestens 4,7 m (wie das EG von Wayne Manor, Boden 0,6 -> 5,3), hoeher nur fuer Hallen wie Empfang/Lobby (`eg` im Schnitt).

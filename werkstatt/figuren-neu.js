@@ -11,13 +11,6 @@ const FIGW_REIHEN = [[...figwNr("VIP", FIG2.VIPS.slice(0, 4)), ["Diamant-VIP", F
   [...figwNr("Croupier", FIG2.PERSONAL.croupier), ...figwNr("Kasse", FIG2.PERSONAL.kasse), ...figwNr("Security", FIG2.PERSONAL.security), ...figwNr("Putzkraft", FIG2.PERSONAL.putzkraft)],
   [...figwNr("Leibwächter", FIG2.LEIBWAECHTER), ...figwNr("Geldeintreiber", FIG2.GELDEINTREIBER), ...figwNr("Gast", FIG2.GAESTE.slice(0, 3))], figwNr("Gast", FIG2.GAESTE.slice(3, 14), 4), figwNr("Gast", FIG2.GAESTE.slice(14), 15)];
 const FIGW_ZAHL = FIGW_REIHEN.reduce((n, L) => n + L.length, 0);
-const FIGW_NAME = { paar: "Figuren: alt und neu nebeneinander", alle: "Figuren 2: alle " + FIGW_ZAHL, platz: "Figuren 2: unterwegs" };
-// Passanten: alt mit Farben aus gotham/gotham-fussgaenger.js (dort gewuerfelt), daneben ein aehnlicher neuer Gast
-const FIGW_PASSANT = [[{ oberteil: 0x4a6a8a, hose: 0x2a2c30 }, 0], [{ haut: 0xf0cca8, haar: 0xc9a640, oberteil: 0xd8d0c0, hose: 0x2a3a5a, schuhe: 0xeeeeee, frisur: 1, schulter: 0.88, groesse: 0.94 }, 5],
-  [{ haut: 0x5a3a24, haar: 0x0e0a08, oberteil: 0x7a4a8a, hose: 0x2a3a5a, schuhe: 0xeeeeee, frisur: 2, schulter: 0.9 }, 3], [{ haut: 0xe0b48c, haar: 0xd8d8d8, oberteil: 0xe07a1a, hose: 0x6a5a48, frisur: 3, bart: true, bauch: 1.3, schulter: 1.05 }, 2]];
-const FIGW_PAARE = [[...[0, 1, 2].map(i => ["Croupier " + (i + 1), FIG_PERSONAL.croupier[i], FIG2.PERSONAL.croupier[i]]), ...[0, 1].map(i => ["Kasse " + (i + 1), FIG_PERSONAL.kasse[i], FIG2.PERSONAL.kasse[i]])],
-  [...[0, 1].map(i => ["Polizei " + (i + 1), FIG_PERSONAL.polizei[i], FIG2.PERSONAL.security[i]]), ...FIGW_PASSANT.map(([o, k], i) => ["Passant " + (i + 1), o, FIG2.GAESTE[k]])]];
-
 // ---------- Figuren hinstellen ----------
 // Eintrag fuer FIG2.haltung. Croupiers ohne Tisch und die Kasse stehen wie Personal da
 function figwNeu(G, o, x, y, z, dreh = Math.PI) { const g = FIG2.figurHolen(o), r = g.userData.merkmale.rolle; g.position.set(x, y, z); g.rotation.y = dreh; G.add(g); return { g, gelenke: FIG2.gelenkeVon(g), art: r === "croupier" ? "personal" : r || "stehen", mopp: !!o.mopp, t: Math.random() * 6 }; }
@@ -40,17 +33,6 @@ function figwStufen(G, k, B, S) { const b = g2Bau(61), M = b.M, X = FIGW.x[k], Z
   WKB.felder.push({ boden: (x, z) => { const a = x - X, c = z - Z; if (Math.abs(a) > B) return null; for (const [y, v, h] of S) if (c <= v && c > h) return y; return null; } }); }
 
 // ---------- Platz 1: alt und neu ----------
-function figwPaar(G) { const D = { L: [], paare: [] }; const B = 7.7; figwStufen(G, "paar", B, [[0.3, 0, -1.5], [0.65, -1.5, -2.05], [1.0, -2.05, -3.7]]); figwWand(G, B, -3.75, 4.4, "FIGUREN", "links alt, rechts neu", false);
-  FIGW_PAARE.forEach((R, r) => { const X = R.map((_, i) => (i - (R.length - 1) / 2) * 2.55), y = r ? 1.0 : 0.3, z = r ? -2.85 : -1.05, T = R.map(([name], i) => [X[i], [["alt", "alt"], [name, ""], ["neu", "neu"]]]); R.forEach(([, a, n], i) => D.L.push(figwAlt(G, a, X[i] - 0.43, y, z), figwNeu(G, n, X[i] + 0.43, y, z)));
-    if (r) T.forEach(([x, t]) => figwSchild(G, t, x, y + 2.25, z)); else figwLeiste(G, B, y - 0.17, 0, T); });
-  // Gehpaare: hintereinander, damit man beide von der Seite sieht, mit 1,4 m/s auf und ab (die Passanten im Spiel gehen 1,1 bis 1,6 m/s)
-  for (const [z, a, n, s] of [[1.5, FIGW_PASSANT[0][0], FIG2.GAESTE[0], -4.4], [3.0, FIGW_PASSANT[1][0], FIG2.GAESTE[1], 3.6]]) { const P = { z, s, dir: 1, v: 0, halt: 0, a: figwAlt(G, a, 0, 0, z), n: figwNeu(G, n, 0, 0, z) }; for (const [f, t] of [[P.a, "alt"], [P.n, "neu"]]) { f.g.rotation.y = -Math.PI / 2; figwSchild(f.g, [[t, t]], 0, 2.14, 0, 0.17); } D.paare.push(P); }
-  return D; }
-function figwPaarStep(D, dt) { for (const f of D.L) figwSteht(f, dt);
-  for (const P of D.paare) { // anhalten, umdrehen, weiter; Anfahren und Bremsen weich
-    if (P.halt > 0) { const vor = P.halt; P.halt -= dt; if (vor > 1 && P.halt <= 1) P.dir = -P.dir; } else if (P.s * P.dir > 4.6) P.halt = 2.2;
-    P.v += Math.max(-dt * 5, Math.min(dt * 5, (P.halt > 0 ? 0 : 1.4) - P.v)); P.s += P.dir * P.v * dt;
-    for (const [f, o] of [[P.a, 0.85], [P.n, -0.85]]) { figwDreh(f.g, P.dir > 0 ? -Math.PI / 2 : Math.PI / 2, dt); f.g.position.x = P.s + o; if (f.alt) figurPose(f.g, dt, P.v); else FIG2.haltung(f, dt, { laeuft: P.v, art: "stehen" }); } } }
 function figwDreh(g, soll, dt) { const u = Math.atan2(Math.sin(soll - g.rotation.y), Math.cos(soll - g.rotation.y)); g.rotation.y += Math.max(-dt * 6.5, Math.min(dt * 6.5, u * Math.min(1, dt * 9))); }   // weich in die neue Richtung
 // Stehen: alt wie das Personal im Spiel (atmet, dreht den Kopf), neu mit Gesten, die Putzkraft wischt zwischendurch
 function figwSteht(f, dt) { if (f.alt) { figurPose(f.g, dt, 0); const U = f.g.userData; U.kopf.rotation.y = Math.sin((U.t || 0) * 0.35 + U.phase) * 0.45; return; } f.t += dt; f.wischt = f.mopp && f.t % 9 < 5.5; FIG2.haltung(f, dt, { art: f.art }); }
@@ -92,22 +74,7 @@ function figwPlatzStep(D, dt) { const W = D.leute, P = D.L, ich = D.ich;
   W.schritt(dt); for (const f of P) { f.g.position.x = f.ort.x; f.g.position.z = f.ort.z; figwDreh(f.g, f.unterwegs ? f.richtung ?? f.g.rotation.y : f.blick, dt); f.dreh = f.g.rotation.y; FIG2.haltung(f, dt, { laeuft: f.unterwegs ? f.laeuft : 0, art: f.art }); } }
 
 // ---------- Bauen, zeigen, bewegen ----------
-const FIGW_BAU = { paar: [figwPaar, figwPaarStep], alle: [figwAlle, figwAlleStep], platz: [figwPlatz, figwPlatzStep] };
-function figwBauen(k) { if (FIGW.da[k]) return FIGW.da[k]; const t0 = performance.now(), G = new THREE.Group(); G.name = FIGW_NAME[k]; G.position.set(FIGW.x[k], 0, FIGW.z); G.userData.dynamic = true; scene.add(G); G.updateMatrixWorld(true); const D = FIGW_BAU[k][0](G); D.g = G; D.ms = Math.round(performance.now() - t0);
-  if (k === "platz") werkTafel("FIGUREN 2", "unterwegs", FIGW.x.platz, FIGW.z - FIGW_PLATZ.t - 1.4, 0, true, 5); return FIGW.da[k] = D; }
-{ const st = figurStep; figurStep = function (dt) { st(dt); for (const k in FIGW.da) { const D = FIGW.da[k], d = Math.hypot(camera.position.x - FIGW.x[k], camera.position.z - FIGW.z); D.g.visible = d < FIGW.fern; D.g.matrixWorldAutoUpdate = d < FIGW.nah; if (d < FIGW.nah) FIGW_BAU[k][1](D, dt); } }; }   // figur.js, je Bild aus tresorStep; weit weg kostet es nichts
-// zu Fuss nicht durch die Leute hindurch (0,42 m Abstand)
-{ const st = personStep; personStep = function (dt) { const p = PERSON.pos; for (const k in FIGW.da) { if (Math.hypot(p.x - FIGW.x[k], p.z - FIGW.z) > 14) continue; const D = FIGW.da[k]; for (const { g } of D.paare ? [...D.L, ...D.paare.flatMap(P => [P.a, P.n])] : D.L) { const x = FIGW.x[k] + g.position.x, z = FIGW.z + g.position.z, d = Math.hypot(p.x - x, p.z - z); if (d < 0.42 && d > 1e-4 && Math.abs(p.y - g.position.y) < 1.5) { p.x = x + (p.x - x) / d * 0.42; p.z = z + (p.z - z) / d * 0.42; } } } st(dt); }; }
-const figwJe = (L, alt) => { const Z = L.filter(f => !!f.alt === alt).map(f => werkZahl(f.g)), m = q => Z.reduce((n, z) => n + z[q], 0) / Z.length; return [Math.round(m("netze")), String(Math.round(m("dreiecke") / 100) / 10).replace(".", ",") + " Tsd."]; };
-async function figwZeigen(k) { if (modus !== "orbit") setModus("orbit"); $info.innerHTML = "<div class=\"note\">Figuren werden gebaut …</div>"; await new Promise(r => setTimeout(r, 30)); let D;
-  try { D = figwBauen(k); } catch (e) { console.error("Figuren 2:", e); $info.innerHTML = "<div class=\"note\">Figuren konnten nicht gebaut werden: " + String(e.message || e) + "</div>"; return; }
-  // so weit weg, dass die ganze Breite rechts neben dem Bedienfeld ins Bild passt (Bildwinkel 45 Grad: Hoehe = 0,828 x Abstand); am Handy liegt es oben, dann rutscht das Bild nach unten
-  const Z = FIGW.z, feld = innerWidth > 680 ? 324 : 0, [w, y, dz, h] = { paar: [15.8, 1.75, -0.8, 3.2], alle: [15.4, 2.1, -1.6, 4.6], platz: [15.2, 0.9, 0.4, 5.4] }[k], d = Math.max(9, w / (0.828 * Math.min(1.9, Math.max(0.8, (innerWidth - feld) / innerHeight)))), X = FIGW.x[k] - 0.414 * d * feld / innerHeight, auf = feld ? 0 : 0.19 * d;
-  controls.minDistance = 0.8; schauLicht(new THREE.Vector3(FIGW.x[k], 1, Z - (k === "alle" ? 3 : 0)), 14); controls.target.set(X, y + auf, Z + dz); camera.position.set(X, h + auf, Z + dz + d); controls.update();
-  const neu = figwJe(D.L, false), note = t => "<div class=\"note\">" + t + " <button type=\"button\" data-figw=\"" + k + "\">Zu Fuss davor</button></div>";
-  if (k === "paar") { const alt = figwJe(D.L, true); $info.innerHTML = "<table><tr><td></td><td><b>alt</b></td><td><b>neu</b></td></tr><tr><td>Teile je Figur</td><td>" + alt[0] + "</td><td>" + neu[0] + "</td></tr><tr><td>Dreiecke je Figur</td><td>" + alt[1] + "</td><td>" + neu[1] + "</td></tr><tr><td>Arten Kleidung</td><td>1</td><td>9</td></tr><tr><td>Frisuren</td><td>4</td><td>11</td></tr></table>" + note("Je Paar links alt, rechts neu (aus dem Casino Tycoon). Davor gehen zwei Paare mit 1,4 m/s auf und ab. Rennen und Springen können die neuen noch nicht."); return; }
-  $info.innerHTML = "<table><tr><td>Figuren</td><td>" + D.L.length + "</td></tr><tr><td>Teile je Figur</td><td>" + neu[0] + "</td></tr><tr><td>Dreiecke je Figur</td><td>" + neu[1] + "</td></tr></table>" + note(k === "alle" ? "Von vorne nach hinten: VIPs, Personal, Leibwächter und Geldeintreiber, Gäste. Näher heran mit dem Mausrad." : "Sie weichen einander, den Bänken und dir aus. Die Leibwächter folgen dem Diamant-VIP."); }
-$info.addEventListener("click", e => { const b = e.target.closest?.("[data-figw]"); if (b) figwHin(b.dataset.figw); });
-function figwHin(k) { figwBauen(k); wkAlsPerson({ x: FIGW.x[k], y: 0.05, z: FIGW.z + { paar: 5.2, alle: 5.4, platz: 8.2 }[k], yaw: 0 }); }
-// Auswahl oben, nach den Gebaeuden; naeher heran als bei den Fahrzeugen (die behalten 2 m)
-{ const og = document.createElement("optgroup"), alt = pick.onchange; og.label = "Figuren (alt und neu)"; for (const k in FIGW_NAME) { const o = document.createElement("option"); o.value = "figw:" + k; o.textContent = FIGW_NAME[k]; og.appendChild(o); } pick.insertBefore(og, pick.children[2]); pick.onchange = () => { controls.minDistance = 2; alt(); }; }
+const FIGW_BAU = { alle: [figwAlle, figwAlleStep], platz: [figwPlatz, figwPlatzStep] };
+// Eintrag fuer orte.js: "alle" auf Stufen nach Gruppen, "platz" = sie gehen herum und weichen einander, den Baenken und einem selbst aus
+function figwOrt(k) { const G = new THREE.Group(); G.position.set(FIGW.x[k], 0, FIGW.z); G.userData.dynamic = true; scene.add(G); G.updateMatrixWorld(true); const D = FIGW_BAU[k][0](G), Z = FIGW.z, [w, y, dz, h] = { alle: [15.4, 2.1, -1.6, 4.6], platz: [15.2, 0.9, 0.4, 5.4] }[k];
+  return { g: G, schritt: dt => FIGW_BAU[k][1](D, dt), mitte: [FIGW.x[k], Z], sicht: { ziel: [FIGW.x[k], y, Z + dz], breite: w, von: [0, (h - y) / 11, 1], licht: 14 }, fuss: { x: FIGW.x[k], y: 0.05, z: Z + { alle: 5.4, platz: 8.2 }[k], yaw: 0 }, text: k === "alle" ? "Von vorne nach hinten: VIPs, Personal, Leibwächter und Geldeintreiber, Gäste." : "Sie weichen einander, den Bänken und dir aus. Die Leibwächter folgen dem Diamant-VIP." }; }

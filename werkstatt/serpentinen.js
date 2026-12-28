@@ -1,36 +1,9 @@
-// Werkstatt – Serpentinen alt und neu nebeneinander (Nicolas 2026-12-24: "2te version von den serpentinen machen - alte noch beibehalten um zu vergleichen - in der werkstatt").
-// Nach werkstatt.js, person.js, ../js/gelaende/felsen.js, ../js/strassen/serpentine2.js und serpentinen-daten.js. Suedlich des Rundkurses hinter dem realistischen Casino, Fuss der Strasse zur Strecke, Zufahrten bis an den Kurs.
+// Werkstatt – Serpentinen, erste und zweite Fassung (Nicolas 2026-12-24: "2te version von den serpentinen machen - alte noch beibehalten um zu vergleichen - in der werkstatt").
+// Nach boden.js, ../js/gelaende/felsen.js, ../js/strassen/serpentine2.js und serpentinen-daten.js. Einzeln in der Auswahl (orte.js), serpBauen("alt" | "neu") baut eine davon.
 // Alt = die unveraenderten Spieldateien strassen/serpentine.js und serpentine-bau.js, geladen in einem eigenen Raum (Function mit den noetigen Namen als Parameter), auf dem echten
 // Gelaende (serpentinen-daten.js). Eine Aenderung an der alten Serpentine im Spiel zeigt also auch die Werkstatt. Neu = ../js/strassen/serpentine2.js. Beide werden erst beim Auswaehlen gebaut.
-// Begehbar und befahrbar: werkBoden (Hoehe), werkStoss (Hindernis-Kreise), werkAuto (Auto auf dem Boden, aus werkstatt.js aufgerufen).
+// Begehbar und befahrbar: werkBoden, werkStoss, werkAuto (boden.js).
 "use strict";
-// Rauschen wie im Spiel (gelaende/karte-kueste.js, laedt die Werkstatt nicht): Felsen und Farben fallen gleich aus
-const vnoise = (() => { const hash = (i, j) => { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  return (x, z) => { const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz); return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v); }; })();
-
-// ---------- Boden und Hindernisse der Werkstatt (Serpentinen; weitere Modelle koennen sich eintragen) ----------
-const WKB = { felder: [], kreise: new Map(), Z: 4 };
-const werkBoden = (x, z, y = 1e9) => { let h = 0; for (const f of WKB.felder) { const t = f.boden(x, z, y); if (t !== null && t > h) h = t; } return h; };
-function werkKreis(x, z, r, oben, unten) { const Z = WKB.Z, c = [x, z, r, oben, unten]; for (let i = Math.floor((x - r) / Z); i <= Math.floor((x + r) / Z); i++) for (let k = Math.floor((z - r) / Z); k <= Math.floor((z + r) / Z); k++) { const q = i + "," + k; if (!WKB.kreise.has(q)) WKB.kreise.set(q, []); WKB.kreise.get(q).push(c); } }
-// Wand als Strecke (x0, z0) bis (x1, z1), halbe Dicke r: im selben Raster, ohne Buckel (fuer Zimmer und Fassaden)
-function werkWand(x0, z0, x1, z1, r, oben, unten = -1) { const Z = WKB.Z, dx = x1 - x0, dz = z1 - z0, c = [x0, z0, r, oben, unten, dx, dz], n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (Z / 2))), da = new Set(); for (let t = 0; t <= n; t++) { const x = x0 + dx * t / n, z = z0 + dz * t / n; for (let i = Math.floor((x - r) / Z); i <= Math.floor((x + r) / Z); i++) for (let k = Math.floor((z - r) / Z); k <= Math.floor((z + r) / Z); k++) { const q = i + "," + k; if (da.has(q)) continue; da.add(q); if (!WKB.kreise.has(q)) WKB.kreise.set(q, []); WKB.kreise.get(q).push(c); } } }
-// Punkt p (Halbmesser R, Hoehe y0 .. y1) aus den Kreisen und Waenden schieben
-function werkStoss(p, R, y0, y1) { if (!WKB.kreise.size) return false; const Z = WKB.Z; let hit = false; for (let i = Math.floor((p.x - R) / Z); i <= Math.floor((p.x + R) / Z); i++) for (let k = Math.floor((p.z - R) / Z); k <= Math.floor((p.z + R) / Z); k++) for (const c of WKB.kreise.get(i + "," + k) || []) { if (c[3] < y0 || c[4] > y1) continue; const t = c.length > 5 ? clamp01(((p.x - c[0]) * c[5] + (p.z - c[1]) * c[6]) / (c[5] * c[5] + c[6] * c[6] || 1)) : 0, cx = c[0] + (t ? c[5] * t : 0), cz = c[1] + (t ? c[6] * t : 0), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), m = c[2] + R; if (d >= m || d < 1e-6) continue; p.x = cx + dx / d * m; p.z = cz + dz / d * m; hit = true; } return hit; }
-// Auto nach dem Fahrschritt (x0, z0 = Lage davor): an Mauern und Planken entlang, auf dem Boden halten, ueber Kanten fallen, vor Waenden stehen bleiben
-function werkAuto(A, s, x0, z0, dt) { if (!WKB.felder.length) { A.boden = 0; if (!A.air && !A.flying && A.y > 0) A.y = Math.max(0, A.y - Math.abs(A.v) * dt * 0.12); return; }   // aus dem Autohaus (15 cm hoch) auf die Strasse hinunter
-  const sn = Math.sin(A.h), c = Math.cos(A.h);
-  for (let it = 0; it < 2; it++) { let sx = 0, sz = 0; for (const lz of s.pts || [0]) { const p = { x: A.x + sn * lz, z: A.z + c * lz }, q = { x: p.x, z: p.z }; if (werkStoss(q, (s.R || 1) * 0.92, A.y + 0.35, A.y + 1.4)) { sx += q.x - p.x; sz += q.z - p.z; } } if (!sx && !sz) break; const l = Math.hypot(sx, sz), k = Math.min(1, (Math.abs(A.v) * dt + 0.3) / l); A.x += sx * k; A.z += sz * k; const w = Math.hypot(A.x - x0, A.z - z0) / dt; if (w < Math.abs(A.v)) A.v = Math.sign(A.v) * Math.max(w, Math.abs(A.v) * (1 - 3 * dt)); }
-  const y = A.y || 0, b = werkBoden(A.x, A.z, y + 1); A.boden = b; if (A.air) return;
-  if (b > y + 1.1) { A.x = x0; A.z = z0; A.v *= -0.15; A.boden = werkBoden(x0, z0, y + 1); return; }
-  if (b < y - 0.75) { A.air = true; A.vy = 0; return; }
-  A.y = b === 0 && y > 0 && y < 0.3 ? Math.max(0, y - Math.abs(A.v) * dt * 0.12) : b; const L = (s.wb || 2.7) / 2, B = (s.track || 1.4) / 2, h = (lx, lz) => { const t = werkBoden(A.x + lx * c + lz * sn, A.z - lx * sn + lz * c, y + 1.2); return Math.max(b - 0.9, Math.min(b + 0.9, t)); };
-  const pi = Math.atan2(h(0, -L) - h(0, L), 2 * L), ro = s.track ? Math.atan2(h(B, 0) - h(-B, 0), 2 * B) : 0, k = Math.min(1, dt * 12); A.pitch = (A.pitch || 0) + (pi - (A.pitch || 0)) * k; A.roll = (A.roll || 0) + (ro - (A.roll || 0)) * k; A.v -= 9.81 * Math.sin(pi) * dt * 0.6; }
-
-// ---------- Licht fuer grosse Modelle ----------
-// Schattenausschnitt der Sonne auf ein grosses Modell stellen (Ansicht "Ansehen"); null = wieder wie sonst beim Fahrzeug
-let SCHAU = null;
-function schauLicht(p, r = 48) { const S = sun.shadow, g = p ? r : 48, n = p && r > 60 ? 4096 : 2048; SCHAU = p ? { p: p.clone(), d: r * 2.2 } : null; if (S.camera.right === g && S.mapSize.x === n) return; Object.assign(S.camera, { left: -g, right: g, top: g, bottom: -g, far: p ? r * 5 : 190 }); S.camera.updateProjectionMatrix(); if (S.mapSize.x !== n) { S.mapSize.set(n, n); if (S.map) { S.map.dispose(); S.map = null; } } S.bias = p && r > 60 ? -0.0008 : -0.0004; S.normalBias = p && r > 60 ? 0.05 : 0; }
-
 // ---------- Serpentinen ----------
 const SERPW = { oy: -1.45, R: [6, 127, -77, 85], ort: { alt: 80, neu: -90 }, oz: 408, da: {}, name: { alt: "Serpentinen (alt, wie im Spiel)", neu: "Serpentinen 2 (neu)" } };
 // Lage: gedreht um 90 Grad (Osten des Spiels zeigt zur Strecke nach Norden): Welt x = oertlich z + ort, Welt z = oz - oertlich x
@@ -57,28 +30,7 @@ async function serpAlt() { const g = new THREE.Group(), kreise = [], [a, b] = aw
   const boden = (x, z, y = 1e9) => { const s = R.serpNear(x, z, R.SERP_W / 2 + 0.9), t = th(x, z); if (s) { const q = s.yf + 0.02; if (y > q - 1.6) return q; } return t; };
   return { g, boden, kreise: kreise.map(c => [c[0], c[1], c[2], c[3] ?? 99, (c[3] ?? 99) - 8]), len: R.SERP.len, kehren: 2, achse: s => { const p = R.SERP.curve.getPointAt(clamp01(s / R.SERP.len)), t = R.SERP.curve.getTangentAt(clamp01(s / R.SERP.len)); return [p.x, p.z, t.x, t.z]; } }; }
 function serpNeu() { const r = buildSerpentine2(SERPD.h0, SERPW.R), S = SERP2.S; return { ...r, len: SERP2.L, kehren: SERP2.kehren.length, achse: s => { const q = S[Math.max(0, Math.min(SERP2.N, Math.round(s / SERP2.L * SERP2.N)))]; return [q.x, q.z, q.tx, q.tz]; } }; }
-// Namenstafel auf zwei Pfosten; Werkstatt-Schilder "alt" und "neu"
-function werkTafel(titel, unten, x, z, h = 0, neu = false, b = 7) { const t = canvasTex(1024, 320, (c, w, hh) => { c.fillStyle = neu ? "#143a24" : "#2a2d33"; c.fillRect(0, 0, w, hh); c.strokeStyle = neu ? "#a9e34b" : "#9aa0a8"; c.lineWidth = 10; c.strokeRect(12, 12, w - 24, hh - 24); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "800 104px system-ui, sans-serif"; c.fillText(titel, w / 2, 150, w - 70); c.fillStyle = neu ? "#d3f3a4" : "#c9ced6"; c.font = "600 52px system-ui, sans-serif"; c.fillText(unten, w / 2, 244, w - 70); });
-  const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(b, b * 320 / 1024, 0.12), [0, 1, 2, 3, 4, 5].map(k => k === 4 ? new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }) : M(0x3a3d42))); m.position.y = 1.9 + b * 0.156; m.castShadow = true; g.add(m); for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.2 + b * 0.31, 12), M(0x50545a, { metalness: 0.5 })); p.position.set(s * b * 0.36, (2.2 + b * 0.31) / 2, -0.1); p.castShadow = true; g.add(p); } g.position.set(x, 0, z); g.rotation.y = h; scene.add(g); return g; }
-const werkZahl = g => { let n = 0, d = 0; g.traverse(o => { if (!o.isMesh) return; n++; const i = o.geometry.index; d += (i ? i.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); return { netze: n, dreiecke: Math.round(d) }; };
 async function serpBauen(k) { if (SERPW.da[k]) return SERPW.da[k]; const t0 = performance.now(), S = k === "alt" ? await serpAlt() : serpNeu(); S.ms = Math.round(performance.now() - t0); S.g.rotation.y = Math.PI / 2; S.g.position.set(SERPW.ort[k], SERPW.oy, SERPW.oz); S.g.updateMatrixWorld(true); scene.add(S.g); S.zahl = werkZahl(S.g);
   const [x0, x1, z0, z1] = SERPW.R; WKB.felder.push({ boden: (x, z, y) => { const [a, b] = serpOrt(k, x, z); return a < x0 + 0.1 || a > x1 - 0.1 || b < z0 + 0.1 || b > z1 - 0.1 ? null : S.boden(a, b, y - SERPW.oy) + SERPW.oy; } });
   for (const [x, z, r, o, u] of S.kreise) { const [a, b] = serpWelt(k, x, z); werkKreis(a, b, r, o + SERPW.oy, u + SERPW.oy); }
-  // Zufahrt vom Rundkurs bis zum Fuss und Tafel
-  const fz = SERPW.oz - 121.8, fx = serpWelt(k, 0, 1.7)[0], zf = KURS.R + KURS.B / 2 - 0.5, w = new THREE.Mesh(new THREE.PlaneGeometry(7.5, fz - zf + 1).rotateX(-Math.PI / 2), typeof ofMat === "function" ? ofMat("asphalt") : M(0x4a4d51)); { const U = w.geometry.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * 7.5, U.getY(i) * (fz - zf + 1)); } w.position.set(fx, 0.028, (fz + zf) / 2 + 0.5); w.receiveShadow = true; scene.add(w);
-  werkTafel(k === "alt" ? "SERPENTINEN" : "SERPENTINEN 2", k === "alt" ? "alt – wie im Spiel" : "neu", fx - 11, SERPW.oz - x1 - 3, Math.PI, k === "neu"); return SERPW.da[k] = S; }
-const serpGrad = S => Math.round((23.5 / S.len) * 1000) / 10;
-async function serpZeigen(k) { if (modus !== "orbit") setModus("orbit"); const L = k === "beide" ? ["alt", "neu"] : [k]; $info.innerHTML = "<div class=\"note\">Serpentinen werden gebaut …</div>"; await new Promise(r => setTimeout(r, 30));
-  try { for (const q of L) await serpBauen(q); } catch (e) { console.error("Serpentinen:", e); $info.innerHTML = "<div class=\"note\">Serpentinen konnten nicht gebaut werden: " + String(e.message || e) + "</div>"; return; }
-  const m = L.map(q => serpWelt(q, 66, 4)), cx = m.reduce((a, p) => a + p[0], 0) / m.length, cz = m[0][1]; schauLicht(new THREE.Vector3(cx, 8, cz), k === "beide" ? 175 : 95); controls.maxDistance = 700;
-  controls.target.set(cx, k === "beide" ? 4 : 8, cz - 6); camera.position.set(cx + (k === "beide" ? 0 : -34), k === "beide" ? 120 : 62, cz - (k === "beide" ? 215 : 118)); controls.update();
-  const Z = L.map(q => SERPW.da[q]), zeile = (n, f) => "<tr><td>" + n + "</td>" + Z.map(s => "<td>" + f(s) + "</td>").join("") + "</tr>", T = v => String(v).replace(".", ",");
-  $info.innerHTML = "<table>" + (L.length > 1 ? "<tr><td></td><td><b>alt</b></td><td><b>neu</b></td></tr>" : "") + zeile("Länge", s => Math.round(s.len) + " m") + zeile("Kehren", s => s.kehren) + zeile("Gefälle", s => T(serpGrad(s)) + " %") + zeile("Netze", s => s.zahl.netze) + zeile("Dreiecke", s => T(Math.round(s.zahl.dreiecke / 1000)) + " Tsd.") + "</table>"
-    + L.map(q => "<div class=\"note\">" + (L.length > 1 ? (q === "alt" ? "Alt: " : "Neu: ") : "") + "<button type=\"button\" data-serp=\"" + q + ":oben\">Fahren ab oben</button> <button type=\"button\" data-serp=\"" + q + ":unten\">Fahren ab unten</button> <button type=\"button\" data-serp=\"" + q + ":fuss\">Zu Fuss</button></div>").join(""); }
-$info.addEventListener("click", e => { const b = e.target.closest?.("[data-serp]"); if (b) { const [k, w] = b.dataset.serp.split(":"); serpHin(k, w); } });
-// Auto oben bzw. unten auf die Strasse stellen oder zu Fuss an den Fuss
-async function serpHin(k, w) { const S = await serpBauen(k), s = w === "oben" ? 7 : S.len - (w === "fuss" ? 4 : 9), [x, z, tx, tz] = S.achse(s), ab = w === "oben" ? 1 : -1, [wx, wz] = serpWelt(k, x, z), dx = tz * ab, dz = -tx * ab, h = Math.atan2(-dx, -dz);
-  if (w === "fuss") { wkAlsPerson({ x: wx, y: werkBoden(wx, wz) + 0.05, z: wz, yaw: h }); return; }
-  if (!AKT || AKT.flug) { pick.value = "3"; laden(3); } if (modus === "drive") setModus("orbit"); Object.assign(AKT, { x: wx, z: wz, y: werkBoden(wx, wz), h, v: 0, vy: 0, steer: 0, air: false, pitch: 0, roll: 0, dh0: h }); setze(); setModus("drive"); toast(w === "oben" ? "Bergab: Linksklick fängt die Maus, WASD fahren" : "Bergauf: Linksklick fängt die Maus, WASD fahren"); }
-// Auswahl oben und Teleport-Menue
-{ const og = document.createElement("optgroup"); og.label = "Serpentinen (alt und neu)"; for (const [v, t] of [["beide", "Serpentinen: alt und neu nebeneinander"], ["neu", SERPW.name.neu], ["alt", SERPW.name.alt]]) { const o = document.createElement("option"); o.value = "serp:" + v; o.textContent = t; og.appendChild(o); } pick.insertBefore(og, pick.firstChild); }
+  return SERPW.da[k] = S; }

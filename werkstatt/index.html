@@ -70,9 +70,9 @@
 <body>
   <div id="ui">
     <div class="nav"><a href="../">← Batverse</a><a href="../spiel.html">Spiel</a><a href="../gotham/umsetzung.html">Umsetzungsplan</a></div>
-    <h1>Werkstatt (Teststrecke)</h1>
-    <div class="note">Ein Modell allein auf einer leeren Fläche mit Rundkurs und Slalom. Die Spielwelt wird nicht verändert.</div>
-    <label for="pick">Modell</label>
+    <h1>Werkstatt</h1>
+    <div class="note">Immer genau ein Objekt auf einer flachen Platte (ein Feld = 1 m). Beim Fahren kommen Platten dazu.</div>
+    <label for="pick">Objekt</label>
     <select id="pick"></select>
     <div class="row" role="group" aria-label="Ansicht">
       <button id="m-orbit" aria-pressed="true">1 Ansehen</button>
@@ -82,7 +82,7 @@
       <button id="m-geist" aria-pressed="false">5 Geist</button>
     </div>
     <div id="info"></div>
-    <div id="keys"><b>Tasten 1-5:</b> Ansehen, Fahren, Drehteller, Person, Geist (auch G). <b>Geist:</b> Linksklick fängt die Maus, WASD fliegen, Leertaste hoch, C runter, Shift schneller, Esc zurück. <b>M</b> Ton an/aus. <b>Fahren:</b> Linksklick fängt die Maus (Blick drehen), nochmal Linksklick oder Esc gibt sie frei; W/S Gas/Bremse, A/D lenken, Leertaste Sprung (Tumbler, Batpod u. a., ab 50 km/h) bzw. Nitro (Nachtfalke), sonst Handbremse (Panzer: schießen, auch Linksklick bei gefangener Maus, Mausrad Zoom; Löschfahrzeug: Wasser spritzen), V Fahrersicht, R zurück zum Start. <b>Ansehen:</b> ziehen = drehen, Mausrad = Zoom. In der Mitte des Rundkurses stehen Zielscheiben. Kampfjet (Startbahn im Norden) und The Bat (Landeplatz) fliegen wie im Spiel.</div>
+    <div id="keys"><b>Tasten 1-5:</b> Ansehen, Fahren, Drehteller, Person, Geist (auch G). <b>Geist:</b> Linksklick fängt die Maus, WASD fliegen, Leertaste hoch, C runter, Shift schneller, Esc zurück. <b>M</b> Ton an/aus. <b>Fahren:</b> Linksklick fängt die Maus (Blick drehen), nochmal Linksklick oder Esc gibt sie frei; W/S Gas/Bremse, A/D lenken, Leertaste Sprung (Tumbler, Batpod u. a., ab 50 km/h) bzw. Nitro (Nachtfalke), sonst Handbremse (Panzer: schießen, auch Linksklick bei gefangener Maus, Mausrad Zoom; Löschfahrzeug: Wasser spritzen), V Fahrersicht, R zurück zum Start. <b>Ansehen:</b> ziehen = drehen, Mausrad = Zoom. <b>O</b> Licht an/aus. <b>T</b> (als Person) Liste aller Objekte. Hubschrauber, Jet und The Bat fliegen wie im Spiel.</div>
   </div>
   <div id="speed" hidden>0 km/h</div>
   <div id="nitro" hidden><span>NITRO</span><i><b></b></i></div>
@@ -95,21 +95,41 @@
   <div hidden><input id="tp-vol" type="range" min="0" max="100"><span id="tp-vol-v"></span></div>
   <footer>Erstellt von <a href="https://n-brand.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Nicolas Brand</a></footer>
 
-  <script type="importmap">
-    { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
-  </script>
+  <!-- three.js aus dem eigenen Ordner (../shared/three), nicht von einem fremden Server -->
+  <script type="importmap">{ "imports": { "three": "../shared/three/three.module.min.js", "three/addons/": "../shared/three/addons/" } }</script>
   <script type="module">
     import * as THREE from "three";
     import { OrbitControls } from "three/addons/controls/OrbitControls.js";
     import { installOrbitPick, PICK_ICONS } from "../shared/orbit-pick.js";
     import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-    { const s = document.createElement("script"); s.src = "../js/gotham/geraete-bau.js?v=" + Date.now(); s.async = false; document.body.appendChild(s); }   // Bausatz fuer Automaten und Tresore (braucht beim Laden nichts)
-    // Wie im Spiel: Grundgeruest (kern/basis.js) und Fahrzeugmodelle (fahrzeuge/modelle.js) als klassische Skripte, danach die Werkstatt (werkstatt.js).
     // ghost / teleportToPoint braucht das Rechtsklick-Menue aus basis.js; hier setzt "Hierhin teleportieren" das Fahrzeug an den Punkt.
-    Object.assign(window, { THREE, OrbitControls, installOrbitPick, PICK_ICONS, mergeGeometries, mergeVertices, ghost: false, teleportToPoint: p => window.werkstattTeleport && window.werkstattTeleport(p) });
-    for (const f of ["speicher.js", "../js/kern/basis.js", "../js/fahrzeuge/modellbau.js", "../js/kern/oberflaechen.js", "../js/fahrzeuge/modelle.js", "../js/fahrzeuge/boote-bau.js", "../js/fahrzeuge/flamme2.js", "flug-shim.js", "../js/fahrzeuge/motorton.js", "../js/fahrzeuge/spectre2.js", "../js/fahrzeuge/panzer2.js", "../js/fahrzeuge/the-bat.js", "../js/fahrzeuge/heli.js", "../js/fahrzeuge/militaer.js", "../js/fahrzeuge/jet.js", "../js/fahrzeuge/jet2.js", "../js/fahrzeuge/tumbler2.js", "../js/fahrzeuge/tumbler3.js", "../js/fahrzeuge/batpod2.js", "../js/fahrzeuge/guerteltier.js", "../js/fahrzeuge/hornisse.js", "../js/fahrzeuge/nachtfalke2.js", "../js/fahrzeuge/motorrad2.js", "../js/fahrzeuge/rolls2.js", "../js/fahrzeuge/concept2.js", "../js/fahrzeuge/aventador2.js", "../js/fahrzeuge/terzo2.js", "../js/fahrzeuge/delorean2.js", "../js/fahrzeuge/gklasse2.js", "../js/fahrzeuge/streetfighter2.js", "../js/fahrzeuge/bmw-i8.js", "../js/fahrzeuge/mclaren-artura.js", "../js/fahrzeuge/lykan.js", "../js/fahrzeuge/aventador3.js", "../js/fahrzeuge/revuelto.js", "../js/fahrzeuge/lykan2.js", "../js/fahrzeuge/terzo3.js", "../js/fahrzeuge/titan.js", "../js/fahrzeuge/sterrato.js", "../js/fahrzeuge/urus.js", "../js/fahrzeuge/artura2.js", "../js/fahrzeuge/centodieci.js", "../js/fahrzeuge/revuelto2.js", "../js/fahrzeuge/bmw-i8-2.js", "../js/fahrzeuge/steinbock.js", "../js/fahrzeuge/the-bat2.js", "../js/fahrzeuge/cougar2.js", "../js/fahrzeuge/schulheli2.js", "../js/fahrzeuge/privatheli.js", "../js/fahrzeuge/polizei2.js", "../js/fahrzeuge/polizeiwagen2.js", "../js/fahrzeuge/polizeimotorrad2.js", "../js/fahrzeuge/polizeiheli2.js", "../js/fahrzeuge/feuerwehr2.js", "../js/fahrzeuge/feuerwehrkran2.js", "../js/fahrzeuge/nutzfahrzeuge2.js", "../js/fahrzeuge/bus2.js", "../js/fahrzeuge/kipper2.js", "../js/fahrzeuge/piranha2.js", "../js/fahrzeuge/duro2.js", "../js/fahrzeuge/minotaurus2.js", "../js/fahrzeuge/kampfheli2.js", "../js/fahrzeuge/polizei-pickup3.js", "../js/fahrzeuge/polizei-van3.js", "../js/fahrzeuge/geldtransporter3.js", "../js/fahrzeuge/abschleppwagen3.js", "../js/fahrzeuge/limousine.js", "../js/gotham/fuellbau.js", "../js/gotham/gebaeude-vorlagen.js", "../js/gotham/bankautomat.js", "../js/gotham/wertsachen.js", "../js/gotham/tresor.js", "../js/gotham/spielautomat-modell.js", "../js/ui/laptop.js", "werkstatt.js", "../js/kern/kontext.js", "zeichnen.js", "geist.js", "person.js", "../js/gelaende/felsen.js", "../js/strassen/serpentine2.js", "serpentinen-daten.js", "serpentinen.js", "../js/gotham/gebaeude2.js", "../js/gotham/gebaeude2-haeuser.js", "../js/gotham/gebaeude2-orte.js", "../js/ui/inventar.js", "../js/ui/konto.js", "../js/ui/roulette.js", "../js/ui/jetons.js", "../js/ui/spielautomat.js", "../js/ui/koffer.js", "../js/ui/muell.js", "../js/ui/nachtsicht.js", "../js/ui/casino-spiele.js", "../js/ui/handy.js", "../js/gotham/gotham-parkautos.js", "../js/ui/dating.js", "../js/ui/kalender.js", "../js/ui/vorschau.js", "../js/ui/akte.js", "../js/spieler/figur.js", "../js/spieler/sitzen.js", "../js/spieler/figur2-form.js", "../js/spieler/figur2-kopf.js", "../js/spieler/figur2-haltung.js", "../js/spieler/figur2-leute.js", "../js/spieler/figur2.js", "../js/spieler/figur2-gehen.js", "../js/spieler/skateboard.js", "../js/spieler/fidget.js", "../js/spieler/zigaretten.js", "../js/spieler/gleiten.js", "../js/ui/usb.js", "../gotham/daten.js", "gotham-shim.js", "../js/gotham/gotham-baustellen.js", "../js/gotham/gotham-casino.js", "../js/gotham/gotham-polizei.js", "../js/gotham/gotham-orte.js", "../js/gotham/gotham-parken.js", "../js/gotham/casino-v2.js", "gebaeude.js", "casino-real.js", "gebaeude-neu.js", "figuren-neu.js", "schau.js", "../js/gelaende/wald2.js", "../js/gotham/strasse2.js", "../js/gotham/ubahn2.js", "../js/haus/manor2.js", "../js/haus/manor2-innen.js", "../js/spieler/batman2.js", "manor-fassade.js", "manor-innen.js", "strasse-neu.js", "ubahn-neu.js", "wald-neu.js", "batman-neu.js", "fahrzeuge-neu.js", "flammen-neu.js", "../js/ui/geraeusche.js", "item-shim.js", "../js/spieler/waffenmodelle.js", "../js/spieler/waffen.js", "../js/spieler/schusswaffen.js"]) { const s = document.createElement("script"); s.src = f + "?v=" + Date.now(); s.async = false; document.body.appendChild(s);
-      s.onerror = () => { let n = 0; try { n = +sessionStorage.getItem("wk-neu") || 0; if (n < 3) sessionStorage.setItem("wk-neu", n + 1); } catch (e) { n = 9; } if (n < 3) location.reload(); else console.error("Nicht geladen: " + f); }; }   // Datei abgewiesen (einfacher lokaler Server unter Last, wackliges Netz): bis zu dreimal von selbst neu laden
-    { const l = document.body.lastElementChild; l.onload = () => { try { sessionStorage.removeItem("wk-neu"); } catch (e) {} dispatchEvent(new Event("werkstattfertig")); }; }   // "load" kommt auf langsamen Geraeten schon, bevor alle Skripte gelaufen sind; dieses Ereignis erst nach dem letzten
+    Object.assign(window, { THREE, OrbitControls, installOrbitPick, PICK_ICONS, mergeGeometries, mergeVertices, teleportToPoint: p => window.werkstattTeleport && window.werkstattTeleport(p) });
+    // Dateien holen (Nicolas 2026-12-28: "warum laedt die werkstatt immer so lange? alle modelle nur laden, wenn man sie ausgewaehlt hat"): jede nur einmal, alle eines Objekts gleichzeitig, ausgefuehrt in ihrer Reihenfolge.
+    // "no-cache" heisst: der Browser behaelt die Datei und fragt nur nach, ob sie neuer geworden ist. Vorher hing die Uhrzeit an jeder Adresse, darum kam jedes Mal alles neu.
+    const DA = new Map(); let schlange = Promise.resolve();
+    const text = async f => { for (let n = 0; ; n++) { try { const r = await fetch("../" + f, { cache: "no-cache" }); if (!r.ok) throw new Error(f + ": " + r.status); return await r.text(); } catch (e) { if (n > 2) throw e; await new Promise(r => setTimeout(r, 300 * (n + 1))); } } };   // Datei abgewiesen (einfacher lokaler Server, wackliges Netz): bis zu dreimal nochmals
+    window.holen = L => { const neu = L.filter(f => !DA.has(f)); if (neu.length) { const T = neu.map(f => { const p = text(f); p.catch(() => {}); DA.set(f, p); return [f, p]; });
+      schlange = schlange.catch(() => {}).then(async () => { for (const [f, p] of T) { let t; try { t = await p; } catch (e) { DA.delete(f); throw e; } const s = document.createElement("script"); s.textContent = t + "\n//# sourceURL=" + new URL("../" + f, location.href).href; document.body.appendChild(s); } }); } return schlange; };
+    // Pakete bei Bedarf (liste.js, teile.js): figur = Fahrer am Steuer, person = zu Fuss mit Inventar, Handy und Waffen
+    window.PAKETE = {}; const unterwegs = {};
+    window.paket = n => unterwegs[n] ||= holen(WKT.paket[n].map(i => WKT.dateien[i])).then(() => { PAKETE[n] = true; }, e => { unterwegs[n] = null; console.error("Paket " + n + ":", e); throw e; });
+    await holen([
+      "werkstatt/speicher.js",
+      "js/kern/basis.js",
+      "js/fahrzeuge/modellbau.js",
+      "js/kern/oberflaechen.js",
+      "js/fahrzeuge/modelle.js",
+      "werkstatt/flug-shim.js",
+      "js/fahrzeuge/motorton.js",
+      "werkstatt/boden.js",
+      "werkstatt/orte.js",
+      "werkstatt/geraete.js",
+      "werkstatt/teile.js",
+      "werkstatt/werkstatt.js",
+      "js/kern/kontext.js",
+      "werkstatt/zeichnen.js",
+      "werkstatt/geist.js"
+    ]);
   </script>
 </body>
 </html>

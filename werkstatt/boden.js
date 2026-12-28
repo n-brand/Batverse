@@ -1,0 +1,45 @@
+// Werkstatt – Boden, Hindernisse, Platten (Nicolas 2026-12-28: "werkstatt soll am ende einfach eine flache platte werden, kann auch nur 128 mal 128 sein, wenn man faehrt laedt es einfach mehr, laedt maximal 4 platten auf einmal").
+// Nach ../js/kern/basis.js, vor werkstatt.js. WKB: Hoehen und Hindernisse, die ein Ort eintraegt (werkBoden, werkKreis, werkWand); plattenStep(x, z) legt die Platten um den Punkt, an dem man gerade ist.
+"use strict";
+// Rauschen wie im Spiel (gelaende/karte-kueste.js, laedt die Werkstatt nicht): Felsen und Farben fallen gleich aus
+const vnoise = (() => { const hash = (i, j) => { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  return (x, z) => { const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz); return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v); }; })();
+
+// ---------- Boden und Hindernisse der Werkstatt (Serpentinen; weitere Modelle koennen sich eintragen) ----------
+const WKB = { felder: [], kreise: new Map(), Z: 4 };
+const werkBoden = (x, z, y = 1e9) => { let h = 0; for (const f of WKB.felder) { const t = f.boden(x, z, y); if (t !== null && t > h) h = t; } return h; };
+function werkKreis(x, z, r, oben, unten) { const Z = WKB.Z, c = [x, z, r, oben, unten]; for (let i = Math.floor((x - r) / Z); i <= Math.floor((x + r) / Z); i++) for (let k = Math.floor((z - r) / Z); k <= Math.floor((z + r) / Z); k++) { const q = i + "," + k; if (!WKB.kreise.has(q)) WKB.kreise.set(q, []); WKB.kreise.get(q).push(c); } }
+// Wand als Strecke (x0, z0) bis (x1, z1), halbe Dicke r: im selben Raster, ohne Buckel (fuer Zimmer und Fassaden)
+function werkWand(x0, z0, x1, z1, r, oben, unten = -1) { const Z = WKB.Z, dx = x1 - x0, dz = z1 - z0, c = [x0, z0, r, oben, unten, dx, dz], n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (Z / 2))), da = new Set(); for (let t = 0; t <= n; t++) { const x = x0 + dx * t / n, z = z0 + dz * t / n; for (let i = Math.floor((x - r) / Z); i <= Math.floor((x + r) / Z); i++) for (let k = Math.floor((z - r) / Z); k <= Math.floor((z + r) / Z); k++) { const q = i + "," + k; if (da.has(q)) continue; da.add(q); if (!WKB.kreise.has(q)) WKB.kreise.set(q, []); WKB.kreise.get(q).push(c); } } }
+// Punkt p (Halbmesser R, Hoehe y0 .. y1) aus den Kreisen und Waenden schieben
+function werkStoss(p, R, y0, y1) { if (!WKB.kreise.size) return false; const Z = WKB.Z; let hit = false; for (let i = Math.floor((p.x - R) / Z); i <= Math.floor((p.x + R) / Z); i++) for (let k = Math.floor((p.z - R) / Z); k <= Math.floor((p.z + R) / Z); k++) for (const c of WKB.kreise.get(i + "," + k) || []) { if (c[3] < y0 || c[4] > y1) continue; const t = c.length > 5 ? clamp01(((p.x - c[0]) * c[5] + (p.z - c[1]) * c[6]) / (c[5] * c[5] + c[6] * c[6] || 1)) : 0, cx = c[0] + (t ? c[5] * t : 0), cz = c[1] + (t ? c[6] * t : 0), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), m = c[2] + R; if (d >= m || d < 1e-6) continue; p.x = cx + dx / d * m; p.z = cz + dz / d * m; hit = true; } return hit; }
+// Auto nach dem Fahrschritt (x0, z0 = Lage davor): an Mauern und Planken entlang, auf dem Boden halten, ueber Kanten fallen, vor Waenden stehen bleiben
+function werkAuto(A, s, x0, z0, dt) { if (!WKB.felder.length) { A.boden = 0; if (!A.air && !A.flying && A.y > 0) A.y = Math.max(0, A.y - Math.abs(A.v) * dt * 0.12); return; }   // aus dem Autohaus (15 cm hoch) auf die Strasse hinunter
+  const sn = Math.sin(A.h), c = Math.cos(A.h);
+  for (let it = 0; it < 2; it++) { let sx = 0, sz = 0; for (const lz of s.pts || [0]) { const p = { x: A.x + sn * lz, z: A.z + c * lz }, q = { x: p.x, z: p.z }; if (werkStoss(q, (s.R || 1) * 0.92, A.y + 0.35, A.y + 1.4)) { sx += q.x - p.x; sz += q.z - p.z; } } if (!sx && !sz) break; const l = Math.hypot(sx, sz), k = Math.min(1, (Math.abs(A.v) * dt + 0.3) / l); A.x += sx * k; A.z += sz * k; const w = Math.hypot(A.x - x0, A.z - z0) / dt; if (w < Math.abs(A.v)) A.v = Math.sign(A.v) * Math.max(w, Math.abs(A.v) * (1 - 3 * dt)); }
+  const y = A.y || 0, b = werkBoden(A.x, A.z, y + 1); A.boden = b; if (A.air) return;
+  if (b > y + 1.1) { A.x = x0; A.z = z0; A.v *= -0.15; A.boden = werkBoden(x0, z0, y + 1); return; }
+  if (b < y - 0.75) { A.air = true; A.vy = 0; return; }
+  A.y = b === 0 && y > 0 && y < 0.3 ? Math.max(0, y - Math.abs(A.v) * dt * 0.12) : b; const L = (s.wb || 2.7) / 2, B = (s.track || 1.4) / 2, h = (lx, lz) => { const t = werkBoden(A.x + lx * c + lz * sn, A.z - lx * sn + lz * c, y + 1.2); return Math.max(b - 0.9, Math.min(b + 0.9, t)); };
+  const pi = Math.atan2(h(0, -L) - h(0, L), 2 * L), ro = s.track ? Math.atan2(h(B, 0) - h(-B, 0), 2 * B) : 0, k = Math.min(1, dt * 12); A.pitch = (A.pitch || 0) + (pi - (A.pitch || 0)) * k; A.roll = (A.roll || 0) + (ro - (A.roll || 0)) * k; A.v -= 9.81 * Math.sin(pi) * dt * 0.6; }
+
+// ---------- Licht fuer grosse Modelle ----------
+// Schattenausschnitt der Sonne auf ein grosses Modell stellen (Ansicht "Ansehen"); null = wieder wie sonst beim Fahrzeug
+let SCHAU = null;
+function schauLicht(p, r = 48) { const S = sun.shadow, g = p ? r : 48, n = p && r > 60 ? 4096 : 2048; SCHAU = p ? { p: p.clone(), d: r * 2.2 } : null; if (S.camera.right === g && S.mapSize.x === n) return; Object.assign(S.camera, { left: -g, right: g, top: g, bottom: -g, far: p ? r * 5 : 190 }); S.camera.updateProjectionMatrix(); if (S.mapSize.x !== n) { S.mapSize.set(n, n); if (S.map) { S.map.dispose(); S.map = null; } } S.bias = p && r > 60 ? -0.0008 : -0.0004; S.normalBias = p && r > 60 ? 0.05 : 0; }
+// Schilder "alt" und "neu" der frueheren Vergleichsplaetze: gibt es nicht mehr, die Orte rufen sie noch auf
+const werkTafel = () => new THREE.Group();
+const werkZahl = g => { let n = 0, d = 0; g.traverse(o => { if (!o.isMesh) return; n++; const i = o.geometry.index; d += (i ? i.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); return { netze: n, dreiecke: Math.round(d) }; };
+
+// ---------- Platten ----------
+// Quadrate von 128 m mit 1-m-Raster (jeder achte Strich kraeftig, damit man Groessen ablesen kann). Unter dem Objekt liegt eine; kommt man naeher als RAND an eine Kante, faehrt die naechste hoch,
+// weiter weg versinken sie wieder. Es sind immer hoechstens vier (eigene, Nachbar in x, in z und ueber Eck). Grosse Objekte (ueber 116 m) stehen auf vier Platten, Mitte = gemeinsame Ecke.
+const PLATTE = { L: 128, RAND: 46, DICK: 0.6, ox: 0, oz: 0, an: true, da: new Map(), frei: [], g: null, m: null };
+function platteNeu() { if (!PLATTE.g) { const L = PLATTE.L, t = canvasTex(512, 512, (c, w, h) => { c.fillStyle = "#757a76"; c.fillRect(0, 0, w, h); const r = rng(5); for (let i = 0; i < 5200; i++) { const v = r(); c.fillStyle = v < 0.5 ? "rgba(40,44,42,.05)" : "rgba(225,230,226,.05)"; c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); } c.fillStyle = "rgba(48,52,50,.30)"; for (let k = 1; k < 8; k++) { c.fillRect(k * 64 - 1, 0, 1.6, h); c.fillRect(0, k * 64 - 1, w, 1.6); } c.fillStyle = "rgba(34,38,37,.62)"; c.fillRect(0, 0, w, 3); c.fillRect(0, 0, 3, h); }, L / 8, L / 8);
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy(); const oben = new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 }), rand = new THREE.MeshStandardMaterial({ color: 0x3a3f42, roughness: 0.8 }); PLATTE.g = new THREE.BoxGeometry(L - 0.06, PLATTE.DICK, L - 0.06); PLATTE.m = [rand, rand, oben, rand, rand, rand]; }
+  const o = PLATTE.frei.pop() || new THREE.Mesh(PLATTE.g, PLATTE.m); o.receiveShadow = true; o.userData.platte = true; scene.add(o); return o; }
+function plattenStep(x, z, dt = 1) { const L = PLATTE.L, soll = new Set(); if (PLATTE.an) { const u = (x - PLATTE.ox) / L, v = (z - PLATTE.oz) / L, i = Math.round(u), j = Math.round(v), k = 0.5 - PLATTE.RAND / L, I = [i], J = [j]; if (Math.abs(u - i) > k) I.push(i + Math.sign(u - i)); if (Math.abs(v - j) > k) J.push(j + Math.sign(v - j)); for (const a of I) for (const b of J) soll.add(a + "," + b); }
+  for (const q of soll) if (!PLATTE.da.has(q)) { const [a, b] = q.split(",").map(Number), o = platteNeu(); o.position.set(PLATTE.ox + a * L, -PLATTE.DICK / 2 - 0.002 - (PLATTE.da.size ? 7 : 0), PLATTE.oz + b * L); PLATTE.da.set(q, o); }
+  for (const [q, o] of PLATTE.da) { const da = soll.has(q), y = -PLATTE.DICK / 2 - 0.002, zu = da ? y : -9; o.position.y += (zu - o.position.y) * Math.min(1, dt * (da ? 9 : 6)); if (da && o.position.y > y - 0.01) o.position.y = y; if (!da && o.position.y < -7.5) { scene.remove(o); PLATTE.da.delete(q); PLATTE.frei.push(o); } } }
+// Platten fuer ein neues Objekt auslegen: Mitte (x, z), Ausdehnung b in m; an = false: der Ort bringt seinen Boden selbst mit
+function plattenLegen(x = 0, z = 0, b = 10, an = true) { for (const o of PLATTE.da.values()) { scene.remove(o); PLATTE.frei.push(o); } PLATTE.da.clear(); const vier = b > 116; PLATTE.an = an; PLATTE.ox = x + (vier ? PLATTE.L / 2 : 0); PLATTE.oz = z + (vier ? PLATTE.L / 2 : 0); plattenStep(x, z, 1); for (const o of PLATTE.da.values()) o.position.y = -PLATTE.DICK / 2 - 0.002; }

@@ -1770,7 +1770,7 @@ function buildTerzo() {
     const gr = c.createRadialGradient(cx, cy, w * 0.18, cx, cy, w * 0.5); gr.addColorStop(0, "#ff2a10"); gr.addColorStop(0.6, "#ff6a1a"); gr.addColorStop(1, "#ffb060"); c.fillStyle = gr;
     c.beginPath(); c.arc(cx, cy, w * 0.5, 0, Math.PI * 2); c.arc(cx, cy, w * 0.2, 0, Math.PI * 2, true); c.fill();
     c.strokeStyle = "#1a0600"; c.lineWidth = 2.2; for (let k = 0; k < 72; k++) { const a = k / 72 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(a) * w * 0.2, cy + Math.sin(a) * w * 0.2); c.lineTo(cx + Math.cos(a) * w * 0.5, cy + Math.sin(a) * w * 0.5); c.stroke(); } });
-  const wheelGlow = new THREE.MeshStandardMaterial({ map: ringTex, emissiveMap: ringTex, color: 0x3a1206, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.5, metalness: 0.2 });
+  const wheelGlow = new THREE.MeshStandardMaterial({ map: ringTex, emissiveMap: ringTex, color: 0x6a2c12, emissive: 0xffffff, emissiveIntensity: 0.04, roughness: 0.5, metalness: 0.2 });
   for (const w of wheels) { const tw = w.front ? 0.3 : 0.36, sx = Math.sign(w.piv.position.x), r = w.r, F = new THREE.Group(); F.position.x = sx * (tw / 2 + 0.012); w.spin.add(F);
     F.add(new THREE.Mesh(new THREE.CircleGeometry(r * 0.8, 40).rotateY(sx * Math.PI / 2), wheelGlow));                    // leuchtender Lamellen-Ring
     for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, sp = new THREE.Mesh(new THREE.BoxGeometry(0.02, r * 0.66, r * 0.12), spokeM); sp.position.set(sx * 0.006, Math.cos(a) * r * 0.33, Math.sin(a) * r * 0.33); sp.rotation.x = a + 0.12; F.add(sp); }

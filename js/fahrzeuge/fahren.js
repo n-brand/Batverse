@@ -79,7 +79,7 @@ function carPose(dt) {
   C.g.position.set(C.x, C.y, C.z);
   C.g.rotation.set(C.pitch, C.h + (C.slip || 0), C.spec.bike ? C.lean : C.roll, "YXZ"); C.g.updateMatrix();   // C.slip: Drift
   for (const w of C.wheels) { w.spin.rotation.x -= C.v * dt / w.r * (1 - (C.fold || 0)); if (w.front) w.piv.rotation.y = C.steer; }
-  if (C.wheelGlow) C.wheelGlow.emissiveIntensity = 0.35 + 1.4 * Math.min(1, Math.abs(C.v) / 20);   // Terzo: Felgen leuchten mit dem Tempo
+  if (C.wheelGlow) C.wheelGlow.emissiveIntensity = 0.04 + 1.7 * Math.min(1, Math.abs(C.v) / 20);   // Terzo (einfache Fassung): im Stand Kupfer, beim Fahren beginnen die Raeder zu gluehen (Nicolas 2026-12-28); die feine macht es selbst (terzo4.js glut)
   if (C.folds) { const f = C.fold || 0, e = f * f * (3 - 2 * f); for (const q of C.folds) q.g.rotation.z = -q.sd * Math.PI / 2 * e;   // DeLorean: Raeder flach geklappt, Aussenseite unten
     if (C.glowM) C.glowM.opacity = e * (0.55 + 0.2 * Math.sin(clock.elapsedTime * 9)); }
   // Panzerturm (Nicolas 2026-11-11): zielt in Weltrichtung (Blickrichtung), Lenken dreht nur die Wanne darunter; geparkt dreht er langsam nach vorne
@@ -197,7 +197,7 @@ function useCar(want) {
   if (best.towBy) towDrop(best.towBy);                                       // Einsteigen in ein Auto am Haken: es wird abgesetzt
   CAR = best; const C = best;
   C.on = true; C.v = 0; keys.clear(); player.yaw = C.h; player.pitch = -0.12; carCircles(false);
-  toast(C.spec.msg + ", N Ton an/aus, M Karte");
+  toast(C.spec.msg + (nahHatLicht(C) ? ", O Licht" : "") + ", N Ton an/aus, M Karte");
   speedEl.hidden = false;
   engineStart(C.spec.name);
   return true;

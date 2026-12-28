@@ -137,6 +137,7 @@ const WK_DATEIEN = [
   "js/gelaende/wald2.js",
   "js/gelaende/fels2.js",
   "js/gelaende/klippe2.js",
+  "js/tiere/tiger.js",
   "js/gotham/strasse2.js",
   "js/gotham/ubahn2.js",
   "js/haus/manor2.js",

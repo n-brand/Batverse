@@ -34,6 +34,8 @@ function wkFigurenReihe() { const G = new THREE.Group(), L = WK_FIGUREN.map(([, 
 // Serpentinen: "Hier fahren" stellt das zuletzt gewaehlte Fahrzeug oben auf die Strasse
 async function wkSerp(k) { const S = await serpBauen(k), [mx, mz] = serpWelt(k, 66, 4), [x, z, tx, tz] = S.achse(S.len - 4), [fx, fz] = serpWelt(k, x, z), h = Math.atan2(tz, -tx);
   return { g: S.g, mitte: [mx, mz], platte: false, sicht: { ziel: [mx, 8, mz], breite: 190, von: [-0.25, 0.42, -1], licht: 95 }, fuss: { x: fx, y: werkBoden(fx, fz) + 0.05, z: fz, yaw: h }, text: Math.round(S.len) + " m lang, " + S.kehren + " Kehren.", fahrt: true }; }
+// Tiere (js/tiere/): die ganze Landschaft mit einem liegenden und einem laufenden Tier; tier und frei(an) fuers Reiten (fahrorte.js)
+const wkTier = D => { WKB.felder.push({ boden: D.boden }); return D; };
 const WK_ORTE = {
   "Autohaus Budget Cars": { w: ["werkstatt/gebaeude.js"], vor: () => { WK_GOTHAM.nur = "auto-billig"; }, bau: () => wkGotham("auto-billig") }, "Autohaus Budget Cars 2": { w: ["js/gotham/gebaeude2-orte.js"], bau: () => wkOrt2("auto-billig") },
   "Autohaus Prestige Motors": { w: ["werkstatt/gebaeude.js"], vor: () => { WK_GOTHAM.nur = "auto-teuer"; }, bau: () => wkGotham("auto-teuer") }, "Autohaus Prestige Motors 2": { w: ["js/gotham/gebaeude2-orte.js"], bau: () => wkOrt2("auto-teuer") },
@@ -63,6 +65,7 @@ const WK_ORTE = {
   "Polizeipräsidium": { w: ["werkstatt/gebaeude.js"], vor: () => { WK_GOTHAM.nur = "gcpd"; }, bau: () => wkGotham("gcpd") }, "Polizeipräsidium 2": { w: ["js/gotham/gebaeude2-orte.js"], bau: () => wkOrt2("gcpd") },
   "Serpentinen": { w: ["werkstatt/serpentinen.js"], bau: () => wkSerp("alt") }, "Serpentinen 2": { w: ["werkstatt/serpentinen.js"], bau: () => wkSerp("neu") },
   "Strasse in Gotham": { w: ["werkstatt/strasse-neu.js"], bau: () => { const A = strnTeil("alt"); return { g: A.g, sicht: { von: [0.2, 0.45, 1] } }; } }, "Strasse in Gotham 2": { w: ["werkstatt/strasse-neu.js"], bau: () => wkPlatz("strasse", "neu", null) },
+  "Tiger": { w: ["js/tiere/tiger.js"], tier: true, bau: () => wkTier(TIGER.ort()) },
   "U-Bahn-Station": { w: ["werkstatt/ubahn-neu.js"], bau: () => { ubnBauen(); UBN.neu.g.removeFromParent(); return { g: UBN.g, mitte: [UBN.x, UBN.zAlt], breit: 200, sicht: { ziel: [UBN.x, 3, UBN.zAlt], breite: 78, von: [0.25, 0.5, 1] }, fuss: { x: UBN.x - 20, y: UBN.y + 1.2, z: UBN.zAlt, yaw: -Math.PI / 2 } }; } }, "U-Bahn-Station 2": { w: ["werkstatt/ubahn-neu.js"], bau: () => { const D = wkPlatz("ubahn", "station", null); UBN.alt.g.removeFromParent(); return D; } },
   "Waffenladen Gotham Arms": { w: ["werkstatt/gebaeude.js", "js/ui/handy.js"], vor: () => { WK_GOTHAM.nur = "waffen-2"; }, bau: () => wkGotham("waffen-2") }, "Waffenladen Gotham Arms 2": { w: ["js/gotham/gebaeude2-orte.js"], bau: () => wkOrt2("waffen-2") },
   "Waffenladen Guns & Ammo": { w: ["werkstatt/gebaeude.js", "js/ui/handy.js"], vor: () => { WK_GOTHAM.nur = "waffen-1"; }, bau: () => wkGotham("waffen-1") }, "Waffenladen Guns & Ammo 2": { w: ["js/gotham/gebaeude2-orte.js"], bau: () => wkOrt2("waffen-1") },

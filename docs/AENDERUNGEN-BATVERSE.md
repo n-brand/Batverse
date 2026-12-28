@@ -4,6 +4,11 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Tiger in der Werkstatt** (Nicolas 2026-12-28: "mach mal einen tiger", "sollen auch als echte tiere funktionieren also im ansehen mode als normale und im fahren mode als fahrzeug", "es darf in der vegetation auch andere tiere geben"; Stand 2026-12-29).
+  - *Ansehen*: eine grünbraune Ebene mit Schirmakazien, Gras, Pfad, Felsen und Baumstamm. Ein Tiger liegt, atmet, gähnt und legt den Kopf auf die Pfoten. Der andere geht, bleibt stehen, schaut sich um, trabt, galoppiert, springt über Stamm und Felsen und jagt Gazellen, ohne sie zu erwischen. Dazu vier Gazellen und achtzehn Reiher, am Boden und im Zug am Himmel.
+  - *Reiten* (Knopf "Reiten", 2 oder F): W/S schneller und langsamer, A/D lenken, Leertaste springen, V Sicht des Reiters, R zurück. Schritt, Trab und Galopp kommen aus dem Tempo, Spitze rund 48 km/h. Bruce hält sich im Nackenfell fest.
+  - *Technik* (`js/tiere/tiger.js`): Körper aus Muskeln und Knochen als ein Netz mit Skelett, Streifen und drei Haarlagen, Masse eines echten Tigers (Schulter 1,06 m). Das Reiten rechnet `werkstatt/fahrorte.js` für alle Tiere gleich.
+  - *Geprüft*: von allen Seiten, Reiten mit Trab, Galopp, Sprung und Bremsen, Taste R, Absteigen, zu Fuss durch die Ebene. *Nicht geprüft*: Handy, schwache Rechner. *Bekannt*: beim plötzlichen Rückwärtsgehen rutscht eine Pfote kurz.
 - **Klippe 2, zwei Höhleneingänge, Batman Revuelto, Motorräder auf dem Ständer, Auswahl der Werkstatt** (Nicolas 2026-12-28: "in der werkstatt klippe v2 machen also einen teil der klippe mit wasser und oben gras - und dann noch höhleneingang v2 beim wasserfall - und noch höhleneingan v2 beim meer"; Stand 2026-12-29).
   - *Klippe 2* (`js/gelaende/klippe2.js`): 64 m Steilküste mit geschichtetem Fels, Felsnadel, Brandung mit Schaum und Gischt, Wiese mit Pfad und Möwen. Zu Fuss kann man über die Kante springen.
   - *Höhleneingang Wasserfall 2*: Bach mit Steinen, freier Fall über 22 m in einem Stück, Rinnsale, Teich, Farn und Moos. Dahinter die Grotte mit Tropfsteinen, Pfütze, blauem Licht und Fledermäusen. **Befahrbar** ("Hier fahren"): Der Vorhang teilt sich, durch die flache Furt geht es auf dem Kiesweg ins Tal.

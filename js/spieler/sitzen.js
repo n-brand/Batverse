@@ -126,12 +126,37 @@ function sitzGlied(ober, unter, ziel, l1, l2, knick, fm) { const [d, u, p, e, r]
   p.copy(knick).addScaledVector(u, -knick.dot(u)).normalize(); e.copy(u).multiplyScalar(a).addScaledVector(p, h); ober.quaternion.setFromUnitVectors(SITZ_AB, r.copy(e).normalize()); r.copy(u).multiplyScalar(L).sub(e).normalize().applyQuaternion(sitzQ.copy(ober.quaternion).invert()); unter.quaternion.setFromUnitVectors(SITZ_AB, r); }
 // Punkt des Fahrzeugs im Rahmen des Oberkoerpers der Figur
 function sitzLokal(F, D, [x, y, z]) { const q = F.userData.sitzQ, n = D.n || 0, c = Math.cos(n), s = Math.sin(n), Y = (y - D.po[1]) / q, W = (z - D.po[2]) / q; return sitzV[5].set((x - D.po[0]) / q, Y * c + W * s, W * c - Y * s); }
-function sitzArm(F, D, sd, p) { const U = F.userData, m = SITZ_MASS; sitzGlied(sd < 0 ? U.armL : U.armR, sd < 0 ? U.unterarmL : U.unterarmR, sitzLokal(F, D, p), m.arm, m.hand, SITZ_K.set(sd * (0.35 + (D.a ?? 0.2)), -1, 0.25), 1.45); }
-function sitzBein(F, D, sd, p) { const U = F.userData, m = SITZ_MASS; sitzGlied(sd < 0 ? U.beinL : U.beinR, sd < 0 ? U.knieL : U.knieR, sitzLokal(F, D, p), m.bein, m.fuss, SITZ_K.set(sd * (D.b ?? 0.12), 1, -0.45), 1.25); }
+function sitzArm(F, D, sd, p) { if (sitzBm(F)) return sitzArm2(F, D, sd, p); const U = F.userData, m = SITZ_MASS; sitzGlied(sd < 0 ? U.armL : U.armR, sd < 0 ? U.unterarmL : U.unterarmR, sitzLokal(F, D, p), m.arm, m.hand, SITZ_K.set(sd * (0.35 + (D.a ?? 0.2)), -1, 0.25), 1.45); }
+function sitzBein(F, D, sd, p) { if (sitzBm(F)) return sitzBein2(F, D, sd, p); const U = F.userData, m = SITZ_MASS; sitzGlied(sd < 0 ? U.beinL : U.beinR, sd < 0 ? U.knieL : U.knieR, sitzLokal(F, D, p), m.bein, m.fuss, SITZ_K.set(sd * (D.b ?? 0.12), 1, -0.45), 1.25); }
 // Figur F (buildFigur, buildBatman) hinsetzen; k = Massstab der Fahrzeuggruppe, T = Turm, an dem sie haengt. Batman wird unter einem Dach etwas kleiner (die Ohren)
-function sitzPose(F, D, k = 1, T = null) { const U = F.userData, n = D.n || 0, q = U.sitzQ = (D.q || 1) * (U.cape && !D.cape && !D.turm ? 0.955 : 1);
+function sitzPose(F, D, k = 1, T = null) { if (sitzBm(F)) return sitzPose2(F, D, k, T); const U = F.userData, n = D.n || 0, q = U.sitzQ = (D.q || 1) * (U.cape && !D.cape && !D.turm ? 0.955 : 1);
   F.scale.setScalar(q / k); F.position.set(D.po[0] / k, (D.po[1] - SITZ_MASS.rumpf * q) / k, D.po[2] / k); if (T) F.position.sub(T.position); F.rotation.set(0, 0, 0); U.rumpf.position.y = SITZ_MASS.rumpf; U.rumpf.rotation.set(n, 0, 0); U.kopf.rotation.set(D.k ?? -n * 0.85, 0, 0); U.kopf.scale.setScalar(D.ks || 1);
   sitzArm(F, D, -1, D.hl); sitzArm(F, D, 1, D.hr); sitzBein(F, D, -1, D.fl); sitzBein(F, D, 1, D.fr); if (U.cape) U.cape.halt.visible = !!D.cape; }
+
+// ---- Neue Figur (batman2.js, userData.bm2; Nicolas 2026-12-28: immer die neueste Bruce-Fassung ans Steuer) ----
+// 1,86 m gross mit echten Proportionen und eigenem Skelett: Oberkoerper und Beine haengen beide an der Huefte, dazu Handgelenk, Finger und Fuss. Aus denselben Werten in SITZE gerechnet: sie sitzt SITZ_NEU.k mal so gross wie q,
+// also gleich hoch im Auto. Reichen die Arme nicht bis zum Lenkrad, rutscht sie bis 9 cm nach vorne, streckt die Arme (bis 9 %) und lehnt sich vor (sitzNeig2)
+const SITZ_NEU = { k: 1.1, huefte: 0.985, arm: 0.305, hand: 0.337, bein: 0.445, fuss: 0.442, rumpf: [0.115, 0.015], schulter: [0.2, 0.382, -0.003] }, SITZ_X = new THREE.Vector3(1, 0, 0), sitzQ2 = Array.from({ length: 4 }, () => new THREE.Quaternion());
+const sitzBm = F => !!F.userData.bm2 && typeof BM2 !== "undefined";
+// Punkt des Fahrzeugs im Raum der Figur, gemessen ab der Huefte
+function sitzZu2(F, p, out) { const S = F.userData.sitz2; return out.set((p[0] - S.h[0]) / S.q, (p[1] - S.h[1]) / S.q, (p[2] - S.h[2]) / S.q); }
+// Schulter (Seite s) bei Neigung n des Oberkoerpers, ab der Huefte
+function sitzSchulter2(S, s, n, out) { const [ry, rz] = SITZ_NEU.rumpf, [x, y, z] = SITZ_NEU.schulter, a = Math.cos(S.hn), b = Math.sin(S.hn), c = Math.cos(n), d = Math.sin(n); return out.set(s * x, ry * a - rz * b + y * c - z * d, ry * b + rz * a + y * d + z * c); }
+// Neigung: so weit zurueckgelehnt wie vorgesehen, aber beide Haende muessen ankommen
+function sitzNeig2(F, D) { const S = F.userData.sitz2, z0 = S.h[2], [a, b] = [sitzV[0], sitzV[1]]; let n = D.n || 0; for (let i = 0; i < 30; i++, n -= 0.02) { const t = Math.min(1, i / 8); S.lang = 1 + 0.09 * t; S.h[2] = z0 - (S.rad ? 0 : 0.09 * t); S.hn = S.rad ? Math.max(-0.75, n * 0.75) : n * 0.55 + 0.03;
+    const l = (SITZ_NEU.arm * S.lang + SITZ_NEU.hand + 0.265 * (S.lang - 1)) * 0.98; if ([-1, 1].every(s => sitzZu2(F, s < 0 ? D.hl : D.hr, a).distanceTo(sitzSchulter2(S, s, n, b)) < l)) break; } S.n = n; }
+function sitzArm2(F, D, sd, p) { const U = F.userData, K = U.K, S = U.sitz2, n = sd < 0 ? "L" : "R", z = sitzZu2(F, p, sitzV[0]).sub(sitzSchulter2(S, sd, S.n, sitzV[1])).applyQuaternion(sitzQ2[0].setFromAxisAngle(SITZ_X, -S.n)); z.x += sd * 0.012;
+  const b = BM2.kette(z, S.rad ? sitzV[2].set(sd, -0.25, 0.3) : sitzV[2].set(sd * (0.45 + (D.a ?? 0.2)), -1, 0.15), SITZ_NEU.arm * S.lang, SITZ_NEU.hand + 0.265 * (S.lang - 1), false, K["arm" + n].quaternion); K["unterarm" + n].rotation.set(b, 0, 0); K["unterarm" + n].position.y = K["ell" + n].position.y = -SITZ_NEU.arm * S.lang; K["hand" + n].position.y = -0.265 * S.lang;
+  K["hand" + n].rotation.set(S.rad ? 0.12 : 0.1, sd * (S.rad ? 1.25 : 0.12), 0, "YXZ"); BM2.faust(K, n, 0.8); }   // Zweirad: Handruecken nach oben, Finger um den Griff; Auto: Daumen oben, Finger um den Kranz
+function sitzBein2(F, D, sd, p) { const U = F.userData, K = U.K, S = U.sitz2, n = sd < 0 ? "L" : "R", q = sitzQ2[1].setFromAxisAngle(SITZ_X, S.hn), z = sitzZu2(F, p, sitzV[0]); z.y += 0.032; const f = S.rad ? -0.05 : Math.max(0.12, Math.min(0.6, 0.75 + z.y));   // je tiefer der Sitz, desto steiler stehen die Schuhe auf den Pedalen
+  z.applyQuaternion(sitzQ2[2].copy(q).invert()); z.x -= sd * 0.092; const b = BM2.kette(z, sitzV[2].set(sd * (D.b ?? 0.14), 1, -0.45), SITZ_NEU.bein, SITZ_NEU.fuss, true, K["bein" + n].quaternion); K["knie" + n].rotation.set(-b, 0, 0);
+  K["fuss" + n].quaternion.copy(q).multiply(K["bein" + n].quaternion).multiply(K["knie" + n].quaternion).invert().multiply(sitzQ2[3].setFromEuler(new THREE.Euler(f, -sd * 0.12, 0, "YXZ"))); K["zeh" + n].rotation.set(0, 0, 0); }
+function sitzPose2(F, D, k, T) { const U = F.userData, K = U.K, rad = !!D.cape, q = (D.q || 1) * SITZ_NEU.k * (U.bm2 === "bat" && !rad && !D.turm ? 0.955 : 1);
+  // Huefte: das neue Gesaess ist dicker (13 statt 10 cm unter dem Gelenk) und reicht weiter nach hinten
+  const S = U.sitz2 = { q, rad, h: [D.po[0], D.po[1] + (0.13 * q - 0.1 * (D.q || 1)), D.po[2] - (rad || D.turm ? 0 : 0.035)], n: 0, hn: 0, lang: 1 }; sitzNeig2(F, D);
+  F.scale.setScalar(q / k); F.position.set(S.h[0] / k, (S.h[1] - SITZ_NEU.huefte * q) / k, S.h[2] / k); if (T) F.position.sub(T.position); F.rotation.set(0, 0, 0);
+  K.huefte.position.set(0, SITZ_NEU.huefte, 0); K.huefte.quaternion.setFromAxisAngle(SITZ_X, S.hn); K.rumpf.rotation.set(S.n - S.hn, 0, 0); K.kopf.rotation.set(D.k ?? Math.max(-0.75, -S.n * 0.9), 0, 0, "YXZ");
+  for (const s of [-1, 1]) { sitzArm2(F, D, s, s < 0 ? D.hl : D.hr); sitzBein2(F, D, s, s < 0 ? D.fl : D.fr); } if (U.cape) { U.cape.mesh.visible = rad; U.cape.da = false; } }
 
 // ---- im Fahrzeug ----
 // Figur in das Fahrzeug C setzen (g = seine Gruppe). Was sich bewegt, wird gemerkt: Lenker (Gruppe mit userData.lenker, dreht um die Lenkachse), Steuerknueppel (rechte Hand)
@@ -145,6 +170,7 @@ function sitzStep(F, D, C, k, dt) { const U = F.userData, H = U.halt, w = C.whee
     else if (D.rad) { const e = Math.max(-0.95, Math.min(0.95, a * 1.9)), r = (D.hr[0] - D.hl[0]) / 2, x = (D.hr[0] + D.hl[0]) / 2, c = Math.cos(e) * r, s = Math.sin(e) * r; for (const sd of [-1, 1]) sitzArm(F, D, sd, [x + sd * c, D.hr[1] + sd * s * 0.88, D.hr[2] - sd * s * 0.47]); } }   // Lenkrad: Kranz rund 28 Grad nach vorne geneigt
   U.kopf.rotation.y += (Math.max(-0.55, Math.min(0.55, a)) - U.kopf.rotation.y) * Math.min(1, dt * 6);
   if (D.steh) { const z = v < 0.8 ? 1 : 0; if (H.fuss !== z) { H.fuss = z > H.fuss ? Math.min(1, H.fuss + dt * 3.5) : Math.max(0, H.fuss - dt * 3.5); const f = H.fuss * H.fuss * (3 - 2 * H.fuss); sitzBein(F, D, -1, D.fl.map((q, i) => q + (D.steh[i] - q) * f)); } }
+  if (sitzBm(F)) { BM2.augen(F, dt); if (U.cape && D.cape) BM2.umhang(F, dt, { mit: true, wind: [0, Math.max(1.5, Math.min(13, v * 0.7))] }); return; }
   if (U.cape && D.cape && typeof batUmhang === "function") batUmhang(F, dt, Math.max(4.5, v), false, false); }
 
 // ---- Fahrer in Fahrzeugen, die von selbst fahren: Busse, Geld- und Gefangenentransporter (sobald die feine Fassung mit klaren Scheiben steht) und der Polizeihubschrauber im Einsatz ----

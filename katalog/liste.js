@@ -1,7 +1,7 @@
 // Fahrzeugkatalog: alle Fahrzeuge des Batverse (Nicolas 2026-12-27). Eine Liste fuer die Katalogseite (katalog/index.html) und den Showroom (showroom/).
 // Neues Fahrzeug: eine Zeile hier, dann im Showroom fotografieren (tools/fotoserver.js); Masse und Bilder schreibt der Showroom nach katalog/daten.js und katalog/bilder/.
 //   id = Dateiname der Bilder, kat = Gruppe, raum = Showroom, werk = alle Fassungen der Reihe nach (SPEC.name bzw. SHOW_BAU), die letzte ist die neueste, text = kurz und sachlich, neu = seit wann im Katalog,
-//   kmh = Hoechsttempo, wo es nicht in der SPEC steht, spiel = true: im Spiel zu finden, posen / pose = andere Fotos bzw. Kamerawinkel
+//   kmh = Hoechsttempo, wo es nicht in der SPEC steht, spiel = true: im Spiel zu finden (die neueste Fassung; eine Zahl = Nummer der Fassung, die dort steht), posen / pose = andere Fotos bzw. Kamerawinkel
 //   Ausfuehrungen statt Fassungen: titel = Name je Eintrag von werk, texte = Text je Eintrag, zeig = Nummer, die zuerst erscheint
 // Neue Fassung eines Fahrzeugs: Name hinten an werk anhaengen und fotografieren, die Bilder der alten bleiben
 "use strict";
@@ -38,8 +38,9 @@ const KATALOG = [
   { id: "urus", name: "Lamborghini Urus", kat: "luxus", raum: "wald", werk: ["Lamborghini Urus"], neu: "2026-12-27", text: "Geländewagen mit der Linie eines Sportwagens: flaches Dach, vier Türen, fünf Sitze und ein V8 mit zwei Turboladern." },
 
   { id: "motorrad", name: "Motorrad", kat: "motorrad", raum: "studio", werk: ["Motorrad", "Motorrad 2"], spiel: true, neu: "2026-12-26", text: "Rotes Naked Bike mit Gitterrohrrahmen, V2 und goldener Gabel. Die Kette läuft mit." },
-  { id: "streetfighter", name: "Boxer-Streetfighter", kat: "motorrad", raum: "studio", werk: ["Boxer-Streetfighter", "Boxer-Streetfighter 2"], spiel: true, neu: "2026-12-26", text: "Umbau mit Boxermotor, gestreiftem Tank, blauer Gabel und sehr breiten Reifen." },
-  { id: "titan", name: "BMW R 1300 Titan", kat: "motorrad", raum: "studio", werk: ["BMW R 1300 Titan"], neu: "2026-12-27", text: "Flacher Dragster-Umbau mit Karbon, Zebrastreifen und blauer Hinterfelge. Unter dem Sitz steckt eine Lachgasflasche, und sie funktioniert." },
+  // Die beiden Boxer-Streetfighter sind die Vorgaenger des Titan (Nicolas 2026-12-28), darum Fassung 1 und 2 desselben Eintrags. Im Spiel faehrt noch Fassung 2 (spiel: 2)
+  { id: "titan", name: "BMW R 1300 Titan", kat: "motorrad", raum: "studio", werk: ["Boxer-Streetfighter", "Boxer-Streetfighter 2", "BMW R 1300 Titan"], spiel: 2, neu: "2026-12-27", text: "Flacher Dragster-Umbau mit Karbon, Zebrastreifen und blauer Hinterfelge. Unter dem Sitz steckt eine Lachgasflasche, und sie funktioniert.",
+    texte: ["Vorgänger, damals noch als Boxer-Streetfighter: Boxermotor, gestreifter Tank, blaue Gabel und sehr breite Reifen. Im Spiel steht er in der Ferne, und auch aus der Nähe, wenn „Fahrzeuge in der Nähe“ auf Einfach gestellt ist.", "Vorgänger, noch als Boxer-Streetfighter: hoher Tank in Karbon mit weissen Streifen, schmale Lampenmaske, Hinterrad und Gabel in Blau. Im Spiel steht er in der Garage von Wayne Manor.", null] },
   { id: "nashorn", name: "Nashorn", kat: "motorrad", raum: "wueste", werk: ["Nashorn"], neu: "2026-12-28", text: "So gross wie der Batpod: graues Motorrad auf Reifen aus Panzerplatten, jeder 55 Zentimeter breit. Dazwischen liegt der Motor offen im gestreckten Rahmen." },
   { id: "rotmilan", name: "Rotmilan", kat: "motorrad", raum: "studio", werk: ["Rotmilan"], neu: "2026-12-28", text: "Elektrisches Motorrad in Kandisrot: blaue Lichtlinien an Maske und Flanke, geschlitzter Holm statt Gabel und eine lange Schwinge aus Karbon." },
   { id: "axolotl", name: "Axolotl", kat: "motorrad", raum: "studio", werk: ["Axolotl"], neu: "2026-12-28", text: "Silbernes Elektromotorrad mit einem Wasserbecken in der Seite. Darin schwimmt ein Axolotl, wedelt mit den Kiemen und blinzelt ab und zu." },

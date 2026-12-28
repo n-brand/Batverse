@@ -154,18 +154,19 @@ function batPose(B, dt) {
   const pts = B.circPts || [[0, -2.6], [0, 0], [0, 2.6], [0, 5.6]].map(([x, z]) => [x, z - BAT_ZC * BAT_KZ]); B.circ.forEach((c, i) => { const [x, z] = batW(B, pts[i][0], pts[i][1]); c[0] = x; c[1] = z; c[2] = B.on || B.landing ? 0 : B.circR || 2.0; c[3] = B.y + (B.circH || 2.6); c[4] = B.y - 0.2; });
   if (B.pose) B.pose(B, dt);
 }
-function batCamera(B) {
+// Kamera dreht beim Lenken leicht mit und legt sich mit dem Fluggeraet in die Kurve (fahrgefuehl.js, Nicolas 2026-12-28 "auch bei boot und flugzeug"); mit Waffen schwenkt sie nur wenig (Zielen auf die Bildmitte)
+function batCamera(B, dt = 0) { const K = blickStep(B.blick || (B.blick = {}), B.gier || 0, 0, dt, B.waffen ? 0.3 : 1);
   player.pos.set(B.x, B.y + 0.6, B.z);
-  if (B.view === 1) { const ck = B.cockpit || [-2.3 - BAT_ZC * BAT_KZ, 1.45], [x, z] = batW(B, 0, ck[0]); camera.position.set(x, B.y + ck[1], z); camera.rotation.set(player.pitch, player.yaw, 0, "YXZ"); return; }
+  if (B.view === 1) { const ck = B.cockpit || [-2.3 - BAT_ZC * BAT_KZ, 1.45], [x, z] = batW(B, 0, ck[0]); camera.position.set(x, B.y + ck[1], z); camera.rotation.set(player.pitch + B.pitch * 0.5, player.yaw + K.dreh, B.roll * 0.8, "YXZ"); return; }
   // Rundum-Ansicht (Nicolas 2026-11-09): Kamera auf einer Kugel um The Bat, Maus hoch/runter bis ueber und unter das Fluggeraet
   // (Hoehenwinkel e aus player.pitch: Standard -0,2 -> e 0,4 = leicht von oben)
   // Nicolas 2026-11-10: weiter weg (gross), Mittelpunkt Rumpfmitte; nie naeher als DMIN (sonst Ansicht im Rumpf), statt naeher ruecken wird die Kamera angehoben
-  const D = B.camD || 21, DMIN = B.camDmin || 10.5, tx = B.x, ty = B.y + 1.8, tz = B.z;
+  const D = B.camD || 21, DMIN = B.camDmin || 10.5, tx = B.x, ty = B.y + 1.8, tz = B.z, yaw = player.yaw - K.nach;
   for (let e = Math.max(-1.4, Math.min(1.45, 0.2 - player.pitch)); ; e = Math.min(1.45, e + 0.1)) {
-    const dx = Math.sin(player.yaw) * Math.cos(e) * D, H = Math.sin(e) * D, dz = Math.cos(player.yaw) * Math.cos(e) * D;
+    const dx = Math.sin(yaw) * Math.cos(e) * D, H = Math.sin(e) * D, dz = Math.cos(yaw) * Math.cos(e) * D;
     let k = 1; for (let t = 0.12; t <= 1.0001; t += 0.04) if (!batAir(tx + dx * t, ty + H * t, tz + dz * t)) { k = t - 0.05; break; }
     if (k * D >= DMIN || e >= 1.45) { k = Math.max(k, DMIN / D); camera.position.set(tx + dx * k, ty + H * k, tz + dz * k); break; } }
-  const L = B.camHoch || 0; camera.position.y += L * 0.3; camera.lookAt(tx, ty + 0.4 + L, tz);   // camHoch (m): Blick ueber das Fluggeraet, es sitzt im unteren Bilddrittel (Kampfhubschrauber: Visier frei, Nicolas 2026-11-19)
+  const L = B.camHoch || 0; camera.position.y += L * 0.3; camera.lookAt(tx, ty + 0.4 + L, tz); blickAuf(K, B.roll * 0.28);   // camHoch (m): Blick ueber das Fluggeraet, es sitzt im unteren Bilddrittel (Kampfhubschrauber: Visier frei, Nicolas 2026-11-19)
 }
 function useFly() {
   if (!walking || ghost) return false;
@@ -184,7 +185,7 @@ function useFly() {
   }
   if (Math.hypot(p.x - B.x, p.z - B.z) > 5.5 || Math.abs(p.y - B.y) > 3) return false;
   if (world.userData.car) world.userData.car.leave();
-  B.on = true; B.landing = null; B.view = 0; keys.clear(); player.yaw = B.h; player.pitch = -0.2;
+  B.on = true; B.landing = null; B.view = 0; B.blick = null; B.gier = 0; B.stand0 = true; keys.clear(); player.yaw = B.h; player.pitch = -0.2;
   toast(B.name + ": W/S vor/zurück, A/D drehen, Leertaste steigen, C sinken, V Kamera, Shift aussteigen (gelandet)");
   engineStart(B.snd || "The Bat"); speedEl.hidden = false; return true;
 }
@@ -201,7 +202,7 @@ function flyStep(dt) {
   look(lookStick.x * 2.6 * dt, lookStick.y * 1.8 * dt);
   const S = B.spec || {}, fast = true, max = S.max || 70, acc = S.acc || 24;                                                                  // nur W, kein Shift (Nicolas 2026-11-09)
   B.st += (st - B.st) * Math.min(1, dt * 5);
-  const dh = st * (S.turn || 1.15) * dt; B.h = wrapA(B.h + dh); player.yaw += dh;
+  const dh = B.st * (S.turn || 1.15) * dt; B.h = wrapA(B.h + dh); player.yaw += dh; B.gier = dt > 0 ? dh / dt : 0;   // B.st: weich ein- und ausgelenkt
   const fx = -Math.sin(B.h), fz = -Math.cos(B.h);
   B.vx += fx * th * acc * dt; B.vz += fz * th * acc * dt;
   const damp = Math.exp(-(th ? 0.35 : 0.9) * dt); B.vx *= damp; B.vz *= damp;                                              // ohne Gas bremst die Luft
@@ -222,11 +223,13 @@ function flyStep(dt) {
   B.thrust += ((landed && !up && !th ? 0.05 : 0.35 + 0.65 * Math.max(Math.abs(th), Math.max(0, up))) - B.thrust) * Math.min(1, dt * 3);
   // Lage: beim Beschleunigen Nase etwas runter, in Kurven schraeg, im Schweben leichtes Wiegen
   const along = B.vx * fx + B.vz * fz, t = performance.now() / 1000;
-  B.pitch += ((landed ? 0 : -(S.tilt || 0.12) * th - along * (S.tiltV || 0.002) + 0.015 * Math.sin(t * 1.3)) - B.pitch) * Math.min(1, dt * 3);
-  B.roll += ((landed ? 0 : st * Math.min(0.35, 0.1 + sp / 80) + 0.012 * Math.sin(t * 1.7)) - B.roll) * Math.min(1, dt * 3);
+  // An der Feder (Nicolas 2026-12-28): es haengt am Rotor und schwingt nach Kurve, Gas und Bremsen kurz nach; beim Aufsetzen geht es in die Kufen
+  const hart = landed && !B.stand0 ? Math.min(1, Math.abs(B.sink || 0) / 6) : 0; B.stand0 = landed; B.sink = B.vy; if (hart > 0.05) B.pitchv = (B.pitchv || 0) - 0.35 * hart;
+  feder(B, "pitch", landed ? 0 : -(S.tilt || 0.12) * th - along * (S.tiltV || 0.002) + 0.015 * Math.sin(t * 1.3), landed ? 7 : 4.2, landed ? 0.5 : 0.48, dt);
+  feder(B, "roll", landed ? 0 : B.st * Math.min(0.44, 0.1 + sp / 65) + 0.012 * Math.sin(t * 1.7), landed ? 7 : 4.4, landed ? 0.5 : 0.52, dt);
   // Beim Vorwaertsfliegen gleitet die Ansicht langsam zurueck hinter The Bat in die Standardhoehe (Nicolas 2026-11-09)
   if (B.view === 0 && along > 3 && th > 0 && !B.mausDreht) { const k = Math.min(1, dt * 0.9); player.yaw += Math.atan2(Math.sin(B.h - player.yaw), Math.cos(B.h - player.yaw)) * k; player.pitch += (-0.2 - player.pitch) * k; }
-  batPose(B, dt); batCamera(B);
+  batPose(B, dt); batCamera(B, dt);
   speedEl.textContent = Math.round(sp * 3.6) + " km/h · " + Math.max(0, Math.round(B.y - supportAt(new THREE.Vector3(B.x, B.y + 0.6, B.z), B.y + 0.6))) + " m über Boden";
   engineUpdate({ v: sp + Math.abs(B.vy) * 2, throttle: B.thrust, air: false, wet: false });
 }

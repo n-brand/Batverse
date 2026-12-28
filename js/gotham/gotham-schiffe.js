@@ -41,11 +41,11 @@ function useShip(S) {
   toast(S.label + ": W/S Gas und Rückwärts, A/D Ruder, V Kamera, Shift aussteigen" + (S.tall ? " · zu hoch für die Brücken" : ""));
   shipSeat(S); return true;
 }
-function shipSeat(S) {
+function shipSeat(S, dt = 0) { const K = blickStep(S.blick || (S.blick = {}), (S.gier || 0) * 3, 0, dt);   // Kamera dreht mit dem Ruder leicht mit (fahrgefuehl.js); Schiffe drehen langsam, darum dreifach
   const s = Math.sin(S.h), c = Math.cos(S.h);
-  if (SHIP.view === 1) { const br = S.bridge || [0, S.L * 0.3, 10]; player.pos.set(S.x + br[0] * c + br[1] * s, GOT.WY + br[2], S.z - br[0] * s + br[1] * c); camera.position.set(player.pos.x, player.pos.y, player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0, "YXZ"); return; }
+  if (SHIP.view === 1) { const br = S.bridge || [0, S.L * 0.3, 10]; player.pos.set(S.x + br[0] * c + br[1] * s, GOT.WY + br[2], S.z - br[0] * s + br[1] * c); camera.position.set(player.pos.x, player.pos.y, player.pos.z); camera.rotation.set(player.pitch, player.yaw + K.dreh, S.g.rotation.z * 0.6, "YXZ"); return; }
   const [D, H0] = S.cam, H = Math.max(H0 * 0.4, Math.min(H0 * 2.2, H0 - player.pitch * H0 * 2)), tx = S.x, ty = GOT.WY + S.cam[1] * 0.35, tz = S.z;
-  camera.position.set(tx + Math.sin(player.yaw) * D, GOT.WY + H, tz + Math.cos(player.yaw) * D); camera.lookAt(tx, ty, tz);
+  camera.position.set(tx + Math.sin(player.yaw) * D, GOT.WY + H, tz + Math.cos(player.yaw) * D); camera.lookAt(tx, ty, tz); blickAuf(K);
   player.pos.set(S.x, S.deckY + 0.1, S.z);
 }
 function shipStep(dt) {
@@ -58,10 +58,10 @@ function shipStep(dt) {
   S.rud += (st - S.rud) * Math.min(1, dt * (S.L > 60 ? 0.6 : 2.5));
   const cur = shipScore(S, S.x, S.z, S.h), ok = sc => sc < 99 && (sc < -1 || sc <= cur + 0.2);
   const dh = S.rud * S.turn * dt * Math.min(1, Math.abs(S.v) / (S.maxV * 0.3)) * Math.sign(S.v || 1);
-  if (dh && ok(shipScore(S, S.x, S.z, S.h + dh))) { S.h += dh; player.yaw += dh; }
+  S.gier = 0; if (dh && ok(shipScore(S, S.x, S.z, S.h + dh))) { S.h += dh; player.yaw += dh; if (dt > 0) S.gier = dh / dt; }
   const nx = S.x - Math.sin(S.h) * S.v * dt, nz = S.z - Math.cos(S.h) * S.v * dt;
   if (S.v && ok(shipScore(S, nx, nz, S.h))) { S.x = nx; S.z = nz; } else if (S.v) { if (Math.abs(S.v) > 1.5) toast(S.tall && shipScore({ ...S, tall: false }, nx, nz, S.h) < 99 ? "Zu hoch für die Brücke" : "Zu nah am Ufer"); S.v *= -0.2; }
-  shipPose(S); shipSeat(S);
+  shipPose(S); shipSeat(S, dt);
   engineUpdate({ v: Math.abs(S.v) * (S.L > 60 ? 1.6 : 1.3), throttle: Math.abs(th) > 0.1 ? 1 : 0, air: false, wet: false });
 }
 // je Bild (schleife.js): nicht gefahrene Schiffe schaukeln leicht

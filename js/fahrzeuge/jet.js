@@ -122,8 +122,10 @@ function jetWheels(x, y, z, h, p, r, up = 1.0) {
   return JET_WH.map(([a, b, c]) => { jetV.set(a, b, c).applyMatrix4(m); const wy = jetV.y, gr = supportAt(new THREE.Vector3(jetV.x, wy + up, jetV.z), wy + up), w = waterAt(jetV.x, jetV.z); const wet = w !== null && w > gr; return { y: wy, g: wet ? w : gr, wet }; });   // Wasser: Oberflaeche zaehlt, ist aber kein Rollfeld (wet)
 }
 function jetPose(J, dt) {
-  J.g.position.set(J.x, J.y, J.z); J.g.rotation.set(J.pitch, J.h, J.roll, "YXZ");
-  J.gear.position.y = J.gearT * 0.95; J.gear.visible = J.gearT < 0.97;
+  // Federbeine (Nicolas 2026-12-28): beim Aufsetzen taucht der Rumpf ein und schwingt aus, das Fahrwerk bleibt am Boden
+  if (dt > 0) { feder(J, "hub", J.ground && J.on ? -0.05 * Math.min(1, Math.abs(J.v) / 40) * (0.6 + 0.4 * Math.sin(J.x * 0.7 + J.z * 0.5)) : 0, 8, 0.32, dt); if (J.hub < -0.3) { J.hub = -0.3; if (J.hubv < 0) J.hubv = 0; } }
+  const hub = J.ground ? J.hub || 0 : 0; J.g.position.set(J.x, J.y + hub, J.z); J.g.rotation.set(J.pitch, J.h, J.roll, "YXZ");
+  J.gear.position.y = J.gearT * 0.95 - hub; J.gear.visible = J.gearT < 0.97;
   for (const s of J.stabs) s.rotation.x += (-J.pin * 0.35 - s.rotation.x) * Math.min(1, dt * 6);
   // Klappen (Kampfjet 2): Querruder gegenlaeufig beim Rollen, Hinterkante beim Starten und Landen etwas nach unten, Seitenruder mit der Kurve
   if (J.klappen) for (const k of J.klappen) { const w = k.art === "quer" ? J.st * k.s * 0.35 : (J.ground ? 0.12 : J.gearT < 0.5 ? 0.3 : 0) + J.st * k.s * 0.12; k.g.rotation.x += (w - k.g.rotation.x) * Math.min(1, dt * 6); }
@@ -133,7 +135,8 @@ function jetPose(J, dt) {
   for (const f of J.flames) { f.visible = J.on && J.thr > 0.8; f.scale.set(1, 1, 0.5 + (J.thr - 0.8) * 5 * (0.9 + 0.1 * Math.random())); }
   const pts = [[0, -6], [0, 0], [0, 6], [-4.2, 1.5], [4.2, 1.5]]; J.circ.forEach((c, i) => { const s = Math.sin(J.h), co = Math.cos(J.h), [lx, lz] = pts[i]; c[0] = J.x + lx * co + lz * s; c[1] = J.z - lx * s + lz * co; c[2] = J.on ? 0 : i < 3 ? 1.7 : 2.0; c[3] = J.y + 1.2; c[4] = J.y - 2.5; });
 }
-function jetCamera(J) {
+// Kamera schwenkt in die Kurve und rollt zu einem Drittel mit (fahrgefuehl.js, Nicolas 2026-12-28 "auch bei boot und flugzeug")
+function jetCamera(J, dt = 0) { const K = blickStep(J.blick || (J.blick = {}), J.gier || 0, 0, dt);
   player.pos.set(J.x, J.y - JET_Y, J.z);
   if (J.view === 1) { jetV.set(0, 1.05, -5.3).applyMatrix4(jetMat(J.x, J.y, J.z, J.h, J.pitch, J.roll)); camera.position.copy(jetV); camera.quaternion.setFromEuler(jetE.set(J.pitch, player.yaw, J.roll, "YXZ")); return; }
   // hinter dem Jet (Regeln wie bei The Bat): Kamera nie naeher als DMIN (sonst Blick aus dem Rumpf), statt naeher zu ruecken hebt sie sich an
@@ -142,7 +145,7 @@ function jetCamera(J) {
     const dx = Math.sin(player.yaw) * Math.cos(e) * D, H = Math.sin(e) * D, dz = Math.cos(player.yaw) * Math.cos(e) * D;
     let k = 1; for (let t = 0.1; t <= 1.0001; t += 0.04) if (!jetAir(tx + dx * t, ty + H * t, tz + dz * t)) { k = t - 0.05; break; }
     if (k * D >= DMIN || e >= 1.45) { k = Math.max(k, DMIN / D); camera.position.set(tx + dx * k, ty + H * k, tz + dz * k); break; } }
-  camera.lookAt(tx, ty, tz);
+  camera.lookAt(tx, ty, tz); blickAuf(K, J.ground ? 0 : J.roll * 0.33);
 }
 function jetLand(J) {            // auf den Boden setzen (Hoehe aus den Hauptraedern, Neigung aus Bug-/Hauptraedern)
   const w = jetWheels(J.x, J.y, J.z, J.h, J.pitch, 0, 1.5), gm = (w[1].g + w[2].g) / 2, gp = Math.atan2(w[0].g - gm, 7.4);
@@ -174,12 +177,12 @@ function useJet() {
   }
   if (Math.hypot(p.x - J.x, p.z - J.z) > 13 || Math.abs(p.y - (J.y - JET_Y)) > 4) return false;
   if (world.userData.car) world.userData.car.leave();
-  J.on = true; J.view = 0; J.thr = 0; keys.clear(); player.yaw = J.h; player.pitch = 0;
+  J.on = true; J.view = 0; J.thr = 0; J.blick = null; J.gier = 0; keys.clear(); player.yaw = J.h; player.pitch = 0;
   toast(J.name + ": W/S Schub, A/D rollen (am Boden lenken), Maus oder Pfeile hoch/runter = Nase, ab " + Math.round(JET_VS * 1.15 * 3.6) + " km/h abheben, V Kamera, R zurück zum Standplatz, Shift aussteigen (am Boden)");
   engineStart("Kampfjet"); speedEl.hidden = false; return true;
 }
 function jetStep(dt) {
-  const J = JET; jetNear(J);
+  const J = JET, h0 = J.h; jetNear(J);
   let th = 0, st = 0, pin = 0;
   if (keys.has("KeyW") || jumpHeld) th += 1;
   if (keys.has("KeyS") || downHeld) th -= 1;
@@ -230,6 +233,7 @@ function jetStep(dt) {
       if (w.some(q => q.wet)) jetCrash(J, "Im Wasser gelandet");
       else if (J.gearT < 0.3 && vy > -7.5 && J.pitch > -0.15 && J.pitch < 0.45 && Math.abs(J.roll) < 0.35) {
         J.x = nx; J.z = nz; J.ground = true; J.rot = Math.max(0, Math.min(0.14, J.pitch)); J.vyE = 0; J.v *= Math.max(0.6, cp); jetLand(J);
+        J.hub = 0; J.hubv = Math.max(-2.6, vy * 0.45);
         if (!jetFree(J, J.x, J.y, J.z, J.h, J.pitch, J.roll)) jetCrash(J, "Bruchlandung"); else toast(vy < -4 ? "Harte Landung" : "Gelandet");
       } else jetCrash(J, J.gearT >= 0.3 ? "Ohne Fahrwerk aufgesetzt" : vy <= -7.5 ? "Zu hart aufgesetzt" : "Bruchlandung");
     } else if (!jetFree(J, nx, ny, nz, J.h, J.pitch, J.roll)) jetCrash(J, "Absturz");
@@ -237,8 +241,8 @@ function jetStep(dt) {
     if (!J.ground) { const agl = J.y - JET_Y - Math.max(terrainH(J.x, J.z), waterAt(J.x, J.z) ?? -1e9); J.gearT = clamp01(J.gearT + (agl > 30 ? 1 : agl < 24 ? -1 : 0) * 0.8 * dt); }
   }
   // Kamera gleitet hinter den Jet (Maus links/rechts schaut kurz zur Seite)
-  if (J.view === 0 && (Math.abs(J.v) > 3 || !J.ground)) player.yaw += wrapA(J.h - player.yaw) * Math.min(1, dt * 1.4);
-  jetPose(J, dt); jetCamera(J);
+  if (J.view === 0 && (Math.abs(J.v) > 3 || !J.ground)) player.yaw += wrapA(J.h - player.yaw) * Math.min(1, dt * 2);   // vorher 1,4: im engen Bogen hing die Kamera 37 Grad hinterher
+  J.gier = dt > 0 ? wrapA(J.h - h0) / dt : 0; jetPose(J, dt); jetCamera(J, dt);
   const agl = Math.max(0, Math.round(J.y - JET_Y - Math.max(terrainH(J.x, J.z), waterAt(J.x, J.z) ?? -1e9)));
   speedEl.textContent = Math.round(J.v * 3.6) + " km/h · " + (J.ground ? "am Boden" : agl + " m über Boden") + " · Schub " + Math.round(J.thr * 100) + " %" + (!J.ground && J.v < JET_VS ? " · ZU LANGSAM" : "");
   engineUpdate({ v: J.v, throttle: J.thr, air: !J.ground, wet: false });

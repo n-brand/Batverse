@@ -4,6 +4,17 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Fahrgefühl: Fliehkraft, Federung und Kamera in der Kurve** (Nicolas 2026-12-28: "da soll die kamera perspektive leicht in die richtung mitdrehen in die man steuert", "ich will beim steuern die zentrifugalkraft sehen können - reifen sollen bumper haben also so wackeln abfedern können", "auch bei boot und flugzeug").
+  - *Autos*: Die Karosserie hängt an einer gedachten Feder über den Rädern. In der Kurve drückt die Fliehkraft sie nach aussen (flache Sportwagen 3,4°, Rolls-Royce 4,8°, Löschfahrzeug 6,4°), beim Bremsen taucht die Nase ein, beim Gasgeben das Heck. Bordsteine, Gras und Landungen federn nach, jedes Rad folgt einzeln dem Boden. Die Räder bleiben dabei am Boden, auch die Ketten der Panzer; ein Panzerschuss schaukelt die Wanne. Beim Einsteigen sackt es links kurz ein.
+  - *Motorräder*: legen sich bis 42° in die Kurve (mit sehr breiten Reifen etwas weniger), der Fahrer geht mit.
+  - *Kamera*: schwenkt bis 8° in die Richtung, in die man steuert, und kippt leicht hinein. In der Fahrersicht geht der Kopf mit dem Fahrzeug mit. Beim Zielen mit dem Turm bleibt sie ruhig.
+  - *Boote*: schwingen weich in die Kurve und legen sich 10 bis 16° hinein, federn über die Wellen und gleiten bei Fahrt auf dem Wasser. *Hubschrauber und The Bat* legen sich stärker in die Kurve und pendeln nach dem Bremsen aus, *Jets* tauchen beim Aufsetzen ein; die Kamera legt sich jeweils mit.
+  - *Technik*: `js/fahrzeuge/fahrgefuehl.js`, gemeinsam für Spiel und Werkstatt. Nur Optik, Tempo, Lenkung und Kollision der Autos sind unverändert. Stärke an einer Stelle: `GEFUEHL`.
+  - *Geprüft*: alle 103 Fahrzeuge in der Werkstatt gefahren (Räder wandern bei Autos um 0 cm, alle federn nach dem Aussteigen aus), im Spiel Aventador, Tumbler-Sprung, Streetfighter, DeLorean im Schwebeflug, Abschleppen, Schnellboot auf dem Meer; in der Werkstatt Hubschrauber, Jet, Panzer. Kosten 0,025 ms je Bild. *Nicht geprüft*: Handy, U-Boot, grosse Schiffe, Jet-Landung.
+- **Kleinere Punkte vom selben Abend** (Nicolas 2026-12-28).
+  - *BMW R 1300 Titan*: Die beiden Boxer-Streetfighter sind im Katalog jetzt Fassung 1 und 2 des Titan, der Titan ist Fassung 3. Hinweise dazu stehen im Code.
+  - *Am Steuer sitzt in der Werkstatt die neuste Fassung* von Bruce und Batman, mit Umhang auf dem Motorrad. Neue Fassungen trägt man oben in `FIGUR_FASSUNGEN` ein (`js/spieler/figur.js`), dann gelten sie für alle Fahrzeuge.
+  - *The Bat unter der Baustelle*: Fahrer und Person laden seine Datei mit, die ihn an seinen Batcave-Platz stellt. In der Werkstatt steht jetzt nur noch das gewählte Fluggerät. Aus demselben Grund kam der Kampfjet dort nicht vom Fleck, auch das ist behoben.
 - **Dreizehn neue Fahrzeuge, Licht im Spiel schaltbar, Werkstatt umgebaut** (Nicolas 2026-12-28: "auch wieder mit licht an und aus ... wenn er fährt fangen seine räder an zu leuchten", "in zukunft alle neuen fahrzeuge mit lichtfunktion", "ich will noch diese 5 coolen motorräder", "warum lädt die werkstatt immer so lange?").
   - *Terzo Millennio 4* (`terzo4.js`): im Stand sind die Räder kupfern, ab rund 10 km/h beginnen sie zu glühen und kühlen nach dem Anhalten in etwa drei Sekunden ab. **Im Spiel** ist er jetzt die feine Fassung.
   - *Gotham Secure 4* (`geldtransporter4.js`) und *F-150 der Polizei* (`f150.js`): ebenfalls **im Spiel** (Geldtransporter samt Überfall, Pickup am Präsidium).

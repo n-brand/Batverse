@@ -116,7 +116,7 @@ function* buildPanzer2T(col = 0x4d5a36) {
   const oben = (x, z) => { const a = Math.abs(x), f = -z; if (a > 1.9 || f > 3.8 || f < -4.02) return -1; let h = f > 2.15 ? 1.45 - (f - 2.15) * 0.235 : f > -1.6 ? 1.52 : 1.62; if (f > 3.05 && f < 3.45 && a > 0.78 && a < 1.26) h = 1.47; if (f > 1.6 && f < 2.42 && x > 0.18 && x < 1) h = 1.57; return h; };
   const roh = Array.from({ length: 360 }, (_, a) => { const w = a * Math.PI / 180, sn = Math.sin(w), cs = Math.cos(w), px = -1.2 * sn, pz = -0.1 - 1.2 * cs; for (let p = -0.45; p < 0.6; p += 0.005) { let ok = true; for (let t = 0.4; t <= 5.35 && ok; t += 0.1) if (1.94 + Math.sin(p) * t - 0.2 < oben(px - sn * Math.cos(p) * t, pz - cs * Math.cos(p) * t)) ok = false; if (ok) return p; } return 0.6; }); yield;
   const F6 = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6], hoch = roh.map((_, a) => Math.max(...F6.map(d => roh[(a + d + 360) % 360]))), gunMin = Float32Array.from(hoch, (_, a) => F6.reduce((s, d) => s + hoch[(a + d + 360) % 360], 0) / 13);
-  return { g, wheels, turret, gun, gunMin };
+  return { g, wheels, turret, gun, gunMin, amBoden: [kette] };   // amBoden: bleibt mit den Rollen am Boden, wenn die Wanne federt (fahrgefuehl.js)
 }
 const buildPanzer2 = mbStuecke(buildPanzer2T);
 // Werte: Fahrgefuehl und Schuss wie der bisherige Panzer, Masse nach dem neuen Modell; muzzle = Muendung vor dem Drehpunkt, sight = Zieloptik (lokal am Turm)

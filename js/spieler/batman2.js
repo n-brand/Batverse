@@ -451,10 +451,10 @@ const BM2 = {};
   // Fluegel beim Gleiten: Faecher ab der Schulterlinie, Vorderkante entlang der Arme, zwischen den Rippen leicht aufgeblaeht (in der Lage des Rumpfs: +y Richtung Kopf, +z Ruecken)
   function fluegel(u, s, aus, zeit) { const a = abs(u), w = a * 1.8, r = (1.36 - 0.27 * a ** 1.5) * s, o = KANTE[FEST](u), welle = 0.02 * sin(zeit * 11 - s * 7 + u * 5) * s; aus[0] = o[0] + Math.sign(u) * sin(w) * r; aus[1] = o[1] - cos(w) * r + 0.05 * a * s; aus[2] = o[2] + 0.1 * sin(PI * s) * (0.35 + 0.65 * a) - 0.13 * a * a * s * s + 0.045 * abs(sin(PI * ZACKEN * (u + 1) / 2)) * s + welle; return aus; }
 
-  // Ein Bild weiter. o: gleit = Fluegel, luft = kein Boden, wind = [x, z] Fahrtwind im Raum der Figur in m/s (Laufband), boden = Hoehe in der Welt, lehne = so weit nach hinten darf er (Sitz)
+  // Ein Bild weiter. o: gleit = Fluegel, luft = kein Boden, wind = [x, z] Fahrtwind im Raum der Figur in m/s (Laufband), boden = Hoehe in der Welt, lehne = so weit nach hinten darf er (Sitz), mit = der Stoff faehrt mit (Zweirad), der Fahrtwind kommt aus wind
   const T3 = [0, 0, 0], WB = new Float64Array(N * 3);
   function umhang(g, dt, o = {}) { const C = g.userData.cape; if (!C || dt <= 0) return; g.updateWorldMatrix(true, true); lesen(C, g); C.t += dt; const { p, q, n } = C;
-    { const k = (FEST * NC + (NC >> 1)) * 3, d = hypot(C.a1[k] - C.a0[k], C.a1[k + 1] - C.a0[k + 1], C.a1[k + 2] - C.a0[k + 2]); if (!C.da) legen(C); else if (d > 1.2) { const v = [0, 1, 2].map(c => C.a1[k + c] - C.a0[k + c]); for (let i = 0; i < N * 3; i++) { p[i] += v[i % 3]; q[i] += v[i % 3]; } C.a0.set(C.a1); } }
+    { const k = (FEST * NC + (NC >> 1)) * 3, d = hypot(C.a1[k] - C.a0[k], C.a1[k + 1] - C.a0[k + 1], C.a1[k + 2] - C.a0[k + 2]); if (!C.da) legen(C); else if (d > 1.2 || o.mit) { const v = [0, 1, 2].map(c => C.a1[k + c] - C.a0[k + c]); for (let i = 0; i < N * 3; i++) { p[i] += v[i % 3]; q[i] += v[i % 3]; } C.a0.set(C.a1); } }
     C.weit += ((o.gleit ? 1 : 0) - C.weit) * (1 - Math.exp(-dt * (o.gleit ? 7 : 5))); if (C.weit < 0.004) C.weit = 0; const F = C.weit, E = g.matrixWorld.elements, bx = E[8], bz = E[10], bl = hypot(bx, bz) || 1, hx = bx / bl, hz = bz / bl;   // h = nach hinten (Welt)
     const boden = o.luft || F > 0.3 ? -1e9 : (o.boden ?? E[13]) + 0.014, wl = o.wind || [0, 0], w0 = [E[0] * wl[0] + E[8] * wl[1] + 0.3 * sin(C.t * 0.7), 0, E[2] * wl[0] + E[10] * wl[1] + 0.25 * sin(C.t * 0.53 + 1)];
     // Normalen des groben Gitters fuer den Winddruck
@@ -523,6 +523,12 @@ const BM2 = {};
   const neu = (F, art) => ({ art, t: Math.random() * 20, phase: Math.random(), v: 0, ri: 0, geh: 0, w: { luft: 0, gleit: 0, hock: 0, sitz: 0, tel: 0, halt: 0, ziel: 0, lauf: 0 }, feder: 0, fv: 0, warLuft: false, vorn: 0, y0: null, vy: 0, fuesse: [null, null], blick: [0, 0], seh: [0, 0], wechsel: 1, faust: 0.4, still: 0 });
   const RP = V(0, ORT.rumpf[1] - HUEFTE, ORT.rumpf[2]), q1 = Q(), q2 = Q(), q3 = Q(), qH = Q(), qR = Q(), qA = Q(), p1 = V(), p2 = V(), p3 = V(), pol = V(), WELT = V(), GRIFF_Q = euler(Q(), -PI / 2, 0, 0);
 
+  // Augen: springen ab und zu ein wenig, alle paar Sekunden ein Lidschlag (auch fuer den Fahrer, sitzen.js)
+  // Finger einer Hand (n = "L" / "R") schliessen: q 0 = gestreckt, 1 = Faust
+  function faust(K, n, q) { const s = n === "R" ? 1 : -1; K["finger" + n].rotation.set(0, 0, -s * (0.12 + 1.3 * q)); K["kuppe" + n].rotation.set(0, 0, -s * (0.2 + 1.55 * q)); K["daumen" + n].rotation.set(-0.25 * q, s * 0.5 * q, -s * (0.1 + 0.62 * q)); }
+  function augen(F, dt) { const U = F.userData, K = U.K, Z = U.zustand ??= neu(F, U.bm2);
+    Z.auge = (Z.auge ?? 1) - dt; if (Z.auge < 0) { Z.auge = 0.6 + Math.random() * 2.2; Z.sicht = [(Math.random() - 0.5) * 0.14, (Math.random() - 0.5) * 0.34]; } Z.lid = (Z.lid ?? 2) - dt; if (Z.lid < -0.16) Z.lid = Math.random() < 0.15 ? 0.12 : 1.8 + Math.random() * 3.6; const zu2 = Z.lid < 0 ? sin(PI * min(1, -Z.lid / 0.16)) : 0, [ey, ex] = Z.sicht || [0, 0]; Z.ax = nah(Z.ax || 0, ex, 28, dt); Z.ay = nah(Z.ay || 0, ey, 28, dt);
+    for (const n of ["L", "R"]) { K["auge" + n].rotation.set(Z.ay, Z.ax, 0, "YXZ"); K["lid" + n].rotation.x = 1.1 * (1 - zu2) + Z.ay * 0.4; } }
   function haltung(F, dt, o = {}) { const U = F.userData, K = U.K, Z = U.zustand ??= neu(F, U.bm2), bat = Z.art === "bat", w = Z.w; dt = min(0.1, max(1e-4, dt)); Z.t += dt;
     const { tempo = 0, luft = false, gleit = false, hocken = false, sitzen = null, telefon = false, halten = null, zielen = null } = o;
     // ---- Zustand glaetten ----
@@ -572,9 +578,7 @@ const BM2 = {};
     bx = lerp(bx, Z.sprint ? -0.12 : -0.06 - 0.12 * zieh, L); bx = lerp(bx, sitzen === "motorrad" ? -0.3 : 0.02, S); bx = lerp(bx, 0.16, G); by = lerp(by, w.ziel > 0.01 && halten === "gewehr" ? -0.35 : by, w.ziel); by *= (1 - G); bz *= (1 - G); K.rumpf.rotation.set(bx, by, bz, "YXZ"); qR.copy(qH).multiply(K.rumpf.quaternion);
     const kopfX = -(rx + bx) * lerp(0.9, 0.62, G) + Z.seh[0] + (zielen || 0) * w.ziel * 0.6 + 0.02 * w.tel, kopfY = -(ry + by) * 0.9 + Z.seh[1]; K.kopf.rotation.set(max(-0.7, min(0.95, kopfX)), max(-1.2, min(1.2, kopfY)), -(rz + bz) * 0.8 + 0.1 * w.tel, "YXZ");
 
-    // Augen: springen ab und zu ein wenig, alle paar Sekunden ein Lidschlag
-    Z.auge = (Z.auge ?? 1) - dt; if (Z.auge < 0) { Z.auge = 0.6 + Math.random() * 2.2; Z.sicht = [(Math.random() - 0.5) * 0.14, (Math.random() - 0.5) * 0.34]; } Z.lid = (Z.lid ?? 2) - dt; if (Z.lid < -0.16) Z.lid = Math.random() < 0.15 ? 0.12 : 1.8 + Math.random() * 3.6; const zu2 = Z.lid < 0 ? sin(PI * min(1, -Z.lid / 0.16)) : 0, [ey, ex] = Z.sicht || [0, 0]; Z.ax = nah(Z.ax || 0, ex, 28, dt); Z.ay = nah(Z.ay || 0, ey, 28, dt);
-    for (const n of ["L", "R"]) { K["auge" + n].rotation.set(Z.ay, Z.ax, 0, "YXZ"); K["lid" + n].rotation.x = 1.1 * (1 - zu2) + Z.ay * 0.4; }
+    augen(F, dt);
 
     // ---- Arme: erst Winkel, dann nach Bedarf zu einem Ziel ----
     const schwung = ge * (rueck ? -0.6 : 1); for (const [n, s, S1] of [["L", -1, -sR], ["R", 1, sR]]) { const a = K["arm" + n], ua = K["unterarm" + n], h = K["hand" + n];
@@ -595,7 +599,7 @@ const BM2 = {};
       if (s < 0) Z.gw = nah(Z.gw || 0, halten === "pistole" || halten === "gewehr" ? 1 : 0, 10, dt); if (Z.gw > 0.003 && (s > 0 || halten === "gewehr")) { const lang = halten === "gewehr"; q3.copy(qR).multiply(qA).multiply(euler(q1, beuge, 0, 0)).invert(); euler(q1, lang ? -0.3 : -0.55, lang ? 0.8 : 0.3, 0, "YXZ").premultiply(qR).slerp(euler(q2, neigung, 0, 0), zl);
         q2.copy(q3).multiply(q1); if (s < 0) q2.multiply(euler(qA, 0, 0, 1.25)); h.quaternion.slerp(q2.multiply(euler(qA, PI / 2, 0, 0)), 0.85 * Z.gw); if (s > 0 && U.griff) U.griff.quaternion.copy(GRIFF_Q).slerp(q2.copy(h.quaternion).invert().multiply(q3).multiply(q1), Z.gw); } else if (s > 0 && U.griff) U.griff.quaternion.copy(GRIFF_Q);
       // Finger: locker, Faust beim Laufen (Batman immer etwas), um den Griff
-      const griff = s > 0 ? max(w.halt, w.tel * 0.7) : max(halten === "gewehr" ? w.halt : 0, halten === "pistole" ? zl : 0), f = max(griff * 0.92, G * 0.95, S * (sitzen && sitzen !== "stuhl" ? 0.85 : 0.25), (1 - G) * max(bat ? 0.45 : 0.24, geh * (bat ? 0.9 : lerp(0.35, 0.8, w.lauf)), L * 0.7)) * (s < 0 ? 1 - 0.8 * hoch : 1 - 0.4 * hoch); const k = "faust" + n; Z[k] = nah(Z[k] ?? f, f, 10, dt); const q = Z[k]; K["finger" + n].rotation.set(0, 0, -s * (0.12 + 1.3 * q)); K["kuppe" + n].rotation.set(0, 0, -s * (0.2 + 1.55 * q)); K["daumen" + n].rotation.set(-0.25 * q, s * 0.5 * q, -s * (0.1 + 0.62 * q)); }
+      const griff = s > 0 ? max(w.halt, w.tel * 0.7) : max(halten === "gewehr" ? w.halt : 0, halten === "pistole" ? zl : 0), f = max(griff * 0.92, G * 0.95, S * (sitzen && sitzen !== "stuhl" ? 0.85 : 0.25), (1 - G) * max(bat ? 0.45 : 0.24, geh * (bat ? 0.9 : lerp(0.35, 0.8, w.lauf)), L * 0.7)) * (s < 0 ? 1 - 0.8 * hoch : 1 - 0.4 * hoch); const k = "faust" + n; Z[k] = nah(Z[k] ?? f, f, 10, dt); const q = Z[k]; faust(K, n, q); }
     // Umhang
     if (U.cape && !o.ohneUmhang) BM2.umhang(F, dt, { gleit, luft, boden: sitzen && sitzen !== "motorrad" ? wy + HUEFTE - 0.13 : o.boden, lehne: sitzen && sitzen !== "motorrad" ? 0.2 : 0, wind: o.wind ? [0, o.wind] : null }); }
 
@@ -611,5 +615,5 @@ const BM2 = {};
     g.name = art === "bat" ? "Batman 2" : "Bruce Wayne 2"; const alt = {}; for (const n of ["kopf", "rumpf", "armL", "armR", "unterarmL", "unterarmR", "beinL", "beinR", "knieL", "knieR"]) alt[n] = K[n];
     g.userData = { ...alt, phase: 0, bm2: art, K, griff, augen: 1.72, groesse: 1.86 }; if (art === "bat") g.userData.cape = BM2.umhangBauen(g, K); haltung(g, 1 / 60, { ruhig: true, ohneUmhang: true }); return g; }
 
-  Object.assign(BM2, { haltung, pose, frisch, netze, holen, gangart, schritt, kette, HUEFTE });
+  Object.assign(BM2, { haltung, pose, frisch, netze, holen, gangart, schritt, kette, HUEFTE, augen, faust });
 }

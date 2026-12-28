@@ -205,3 +205,12 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 
 77. **Wo soll die Wayne Yacht im Spiel liegen, und soll man sie fahren und betreten können?** Möglich wären die Küste unterhalb vom Manor oder die Gotham Marina. Fahren ginge wie bei den Schiffen im Hafen, begehbar wären zuerst Hauptdeck und Badeplattform, danach die oberen Decks. Der Privathelikopter könnte auf dem Vorschiff stehen.
    - *Bis dahin:* nur im Showroom und im Katalog.
+
+78. **Sollen der neue Bruce und der neue Batman auch ins Spiel?** In der Werkstatt sitzen und laufen sie schon (dritte Person, Umhang, Hocken, Zielen). Im Spiel sind es am Steuer und zu Fuss noch die alten Figuren. Das Laden dauert einmal rund 0,6 Sekunden, das müsste ich beim Start verstecken.
+   - *Bis dahin:* im Spiel die alten Figuren, in der Werkstatt immer die neuste Fassung.
+
+79. **Ist das Fahrgefühl stark genug, oder zu stark?** Autos neigen sich nach aussen (so wirkt die Fliehkraft), Motorräder und Boote in die Kurve. Neigung, Kameraschwenk und Kippen lassen sich an einer Stelle stärker oder schwächer stellen.
+   - *Bis dahin:* Autos 3,4 bis 7°, Motorräder bis 42°, Kamera 8° Schwenk und 1,4° Kippen.
+
+80. **Soll der BMW R 1300 Titan im Spiel den Boxer-Streetfighter ablösen?** Er ist seit heute dessen neuste Fassung. Betroffen wären Platz 4 in der Garage und der Handy-Shop.
+   - *Bis dahin:* im Spiel fährt der Boxer-Streetfighter weiter.

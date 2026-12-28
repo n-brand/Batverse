@@ -76,8 +76,7 @@ function siloEdge(nx, nz, x0, z0, C) {
 const tankDir = new THREE.Vector3(), tankQ = new THREE.Quaternion();
 function carPose(dt) {
   const C = CAR;
-  C.g.position.set(C.x, C.y, C.z);
-  C.g.rotation.set(C.pitch, C.h + (C.slip || 0), C.spec.bike ? C.lean : C.roll, "YXZ"); C.g.updateMatrix();   // C.slip: Drift
+  federPose(C, C.h + (C.slip || 0), C.spec.bike ? C.lean : C.roll); C.g.updateMatrix();   // C.slip: Drift; Federung und Raeder am Boden (fahrgefuehl.js)
   for (const w of C.wheels) { w.spin.rotation.x -= C.v * dt / w.r * (1 - (C.fold || 0)); if (w.front) w.piv.rotation.y = C.steer; }
   if (C.wheelGlow) C.wheelGlow.emissiveIntensity = 0.04 + 1.7 * Math.min(1, Math.abs(C.v) / 20);   // Terzo (einfache Fassung): im Stand Kupfer, beim Fahren beginnen die Raeder zu gluehen (Nicolas 2026-12-28); die feine macht es selbst (terzo4.js glut)
   if (C.folds) { const f = C.fold || 0, e = f * f * (3 - 2 * f); for (const q of C.folds) q.g.rotation.z = -q.sd * Math.PI / 2 * e;   // DeLorean: Raeder flach geklappt, Aussenseite unten
@@ -181,7 +180,7 @@ function useCar(want) {
       if (Math.abs(top - C.y) > 0.6) continue;
       q.y = top; const t2 = q.clone(); pushOut(t2, top);
       if (Math.hypot(t2.x - q.x, t2.z - q.z) > 0.05) continue;
-      C.on = false; C.v = 0; speedEl.hidden = true; engineStop();
+      C.on = false; C.v = 0; speedEl.hidden = true; engineStop(); if (C.fe) C.fe.v0 = 0; federStoss(C, 0.25, 0, C.spec.bike ? 0 : -0.18);
       player.pos.copy(q); player.vy = 0; player.pitch = 0.05;
       camera.fov = 70; camera.updateProjectionMatrix();
       carCircles(true);
@@ -196,7 +195,7 @@ function useCar(want) {
   if (!best) return false;
   if (best.towBy) towDrop(best.towBy);                                       // Einsteigen in ein Auto am Haken: es wird abgesetzt
   CAR = best; const C = best;
-  C.on = true; C.v = 0; keys.clear(); player.yaw = C.h; player.pitch = -0.12; carCircles(false);
+  C.on = true; C.v = 0; keys.clear(); player.yaw = C.h; player.pitch = -0.12; carCircles(false); C.blick = null; C.gier = 0; federStoss(C, -0.3, 0, C.spec.bike ? 0 : 0.22);   // beim Einsteigen sackt es links kurz ein
   toast(C.spec.msg + (nahHatLicht(C) ? ", O Licht" : "") + ", N Ton an/aus, M Karte");
   speedEl.hidden = false;
   engineStart(C.spec.name);
@@ -236,7 +235,7 @@ function summonVehicle(v) {
 }
 function carReset() {
   const s = CAR.safe || CAR.home;
-  Object.assign(CAR, { x: s.x, z: s.z, y: s.y, h: s.h, v: 0, vy: 0, air: false, wet: false }); player.yaw = s.h; if (CAR.flying) Object.assign(CAR, { flying: false, hoverWant: false, fold: 0, lowT: 0, roll: 0, pitch: 0 });   // DeLorean im Flug: Raeder wieder unten (Review 2026-12-24)
+  Object.assign(CAR, { x: s.x, z: s.z, y: s.y, h: s.h, v: 0, vy: 0, air: false, wet: false, lean: 0, leanv: 0 }); federAus(CAR); player.yaw = s.h; if (CAR.flying) Object.assign(CAR, { flying: false, hoverWant: false, fold: 0, lowT: 0, roll: 0, pitch: 0 });   // DeLorean im Flug: Raeder wieder unten (Review 2026-12-24)
   toast(CAR.spec.name + " zurückgesetzt");
 }
 // DeLorean schwebt (Nicolas 2026-11-12): Leertaste beim Fahren (oder im Stand) klappt die Raeder in einer fluessigen Animation (1 s) flach ein, ohne
@@ -283,7 +282,7 @@ function hoverStep(C, dt, th, st) {
   C.y = ny;
   C.pitch += (-th * 0.08 - C.pitch) * Math.min(1, dt * 2); C.roll += (st * 0.22 * Math.min(1, Math.abs(C.v) / 8) - C.roll) * Math.min(1, dt * 3);
   if (Math.abs(C.v) > 3) player.yaw += wrapA(C.h + (C.v < 0 ? Math.PI : 0) - player.yaw) * Math.min(1, dt * 1.2);
-  C.throttle = th > 0.1 ? 1 : 0; player.jump = false;
+  C.throttle = th > 0.1 ? 1 : 0; player.jump = false; C.gier = st * 1.3; federStep(C, sp, dt);
   speedEl.textContent = Math.round(Math.abs(C.v) * 3.6) + " km/h" + (C.fold < 1 && C.hoverWant ? " · Räder klappen ein" : C.hoverWant ? " · schwebt" : " · landet"); nitroEl.hidden = true;
   carPose(dt);
   return true;
@@ -314,12 +313,12 @@ function carStep(dt) {
   const max = C.wet ? 0.3 : sp.maxF * (C.towed ? TOW.slow : 1) + (boosting ? 40 / 3.6 : 0);   // mit Auto am Haken langsamer   // Nitro: 40 km/h ueber dem Hoechsttempo ; sonst nur W bis zum Hoechsttempo, im Wasser steckt man fest
   // Lenken (Fahrradmodell, bei Tempo weniger Einschlag), Gas/Bremse
   // Anlaufzeit (Nicolas 2026-11-11): kurz A/D tippen lenkt nur leicht, erst gehalten voller Einschlag (25 % -> 100 % in 0,45 s, weich)
-  lenkStep(C, sp, st, dt);   // Anlaufzeit und Einschlag (modelle.js, gleich wie Werkstatt)
+  lenkStep(C, sp, st, dt); C.gier = 0;   // Anlaufzeit und Einschlag (modelle.js, gleich wie Werkstatt); gier = Drehrate fuer Fliehkraft und Kamera
   if (!C.air) {
     const KP = C.wet ? { k: Math.tan(C.steer) / sp.wb, dec: 0, thF: 1 } : kurvenPhysik(sp, C.v, C.steer, th, max);   // Haftgrenze, Kurvenwiderstand (modelle.js)
     C.aLat = C.v * C.v * Math.abs(KP.k);
     const dh = C.v * KP.k * dt * driftStep(C, sp, st, keys.has("KeyQ"), dt);   // Drift mit Q (modelle.js)
-    C.h = wrapA(C.h + dh); if (!C.turret) player.yaw += dh;   // Panzer: Lenken dreht nur die Wanne, Blick und Turm bleiben
+    C.h = wrapA(C.h + dh); C.gier = dt > 0 ? dh / dt : 0; if (!C.turret) player.yaw += dh;   // Panzer: Lenken dreht nur die Wanne, Blick und Turm bleiben
     // Hang (Nicolas 2026-11-08): Hangabtrieb statt harter Sperre. Steigung aus dem Gelaende vor/hinter dem Fahrzeug (nur auf freiem
     // Gelaende; Tunnel, Hallen, Hoehle liefern -100 bzw. liegen weit weg). Bergauf bremst die Schwerkraft, bergab wird man schneller;
     // ueber der Grenzsteigung des Fahrzeugs (spec.grade) drehen die Raeder durch: kein Vortrieb mehr, man rollt mit Schwung weiter und dann zurueck.
@@ -390,7 +389,7 @@ function carStep(dt) {
     else { const tp = Math.max(-0.12, Math.min(0.2, Math.atan2(C.vy, Math.max(8, Math.abs(C.v))) * 0.4));   // im Flug nur leicht neigen (Nicolas: nach tiefen Spruengen kippte die Nase stark nach vorne)
       C.pitch += (tp - C.pitch) * Math.min(1, dt * 2); C.roll *= 0.95; }
   }
-  if (sp.bike) { const tl = C.steer * Math.min(1, Math.abs(C.v) / 6) * 0.9; C.lean += (tl - C.lean) * Math.min(1, dt * 5); }   // Motorrad legt sich in die Kurve
+  if (sp.bike) legenStep(C, sp, dt);   // Motorrad legt sich in die Kurve (fahrgefuehl.js)
   // Wasser: Teich, See, Meer
   const surf = waterAt(C.x, C.z), wet = surf !== null && C.y < surf - 0.6;
   if (wet && !C.wet) toast(sp.name + " steckt im Wasser – R setzt zurück");
@@ -408,6 +407,7 @@ function carStep(dt) {
   speedEl.textContent = Math.round(Math.abs(C.v) * 3.6) + " km/h";
   nitroEl.hidden = !C.spec.boost;
   if (C.spec.boost) { const b = nitroEl.lastChild.firstChild; b.style.width = Math.round((C.boostE ?? 1) * 100) + "%"; nitroEl.className = C.boostOn ? "on" : C.boostLock ? "lock" : (C.boostE ?? 1) < 1 ? "load" : ""; }
+  federStep(C, sp, dt, C.gier, (x, z, y) => carSupport(x, z, y));   // Karosserie federt, jedes Rad folgt einzeln dem Boden
   carPose(dt);
 }
 // Kamera: hinter dem Fahrzeug (stoesst nicht durch Waende/Gelaende) oder Fahrersicht
@@ -444,18 +444,19 @@ function carCamera(dt = 1 / 60) {
   const camT = C.air && !C.flying ? 0 : Math.abs(C.v); C.camV = C.camV === undefined ? camT : C.camV + (camT - C.camV) * Math.min(1, dt * 2.5);
   const TG = tempoGefuehl(C.camV, clock.elapsedTime);
   if (!C.turret && Math.abs(camera.fov - TG.fov) > 0.05) { camera.fov = TG.fov; camera.updateProjectionMatrix(); }
-  if (C.view === 1) {
-    const [sx, sy, sz] = sp.seat, s = Math.sin(C.h), c = Math.cos(C.h);
-    camera.position.set(C.x + sx * c + sz * s, C.y + sy, C.z - sx * s + sz * c);
-    camera.rotation.set(player.pitch + TG.sy * 0.15, player.yaw + TG.sx * 0.1, 0, "YXZ");
+  // Kamera dreht beim Lenken leicht mit (Nicolas 2026-12-28; fahrgefuehl.js), ausser beim Zielen mit dem Turm
+  const K = blickStep(C.blick || (C.blick = {}), C.gier || 0, C.v * (C.gier || 0), dt, C.turret ? 0 : 1, sp.bike ? 1.8 : 1), F = C.fe;
+  if (C.view === 1) {   // Fahrersicht: der Kopf sitzt im Fahrzeug und geht mit Neigung, Federung und Schraeglage mit
+    camera.position.set(...sp.seat).applyQuaternion(C.g.quaternion).add(C.g.position);
+    camera.rotation.set(player.pitch + TG.sy * 0.15, player.yaw + K.dreh * 1.2 + TG.sx * 0.1, K.kipp + (F ? F.r * 0.4 : 0) + (sp.bike ? C.lean * 0.35 : 0), "YXZ");
     return;
   }
-  const D = sp.camD * TG.dK, H = Math.max(0.9, Math.min(7, 2.2 - player.pitch * 6)), tx = C.x, ty = C.y + sp.camH, tz = C.z;
-  const dx = Math.sin(player.yaw) * D, dy = Math.max(0.5, H - 1.3 + 0.9 + TG.hK), dz = Math.cos(player.yaw) * D;
+  const D = sp.camD * TG.dK, H = Math.max(0.9, Math.min(7, 2.2 - player.pitch * 6)), tx = C.x, ty = C.y + (F ? F.y : 0) + sp.camH, tz = C.z, yaw = player.yaw - K.nach;   // F.y: ueber Bordsteine und nach Spruengen federt die Kamera mit, statt zu springen
+  const dx = Math.sin(yaw) * D, dy = Math.max(0.5, H - 1.3 + 0.9 + TG.hK), dz = Math.cos(yaw) * D;
   let k = 1;
   for (let t = 0.12; t <= 1.0001; t += 0.06) if (camBlocked(tx + dx * t, ty + dy * t, tz + dz * t)) { k = Math.max(0.12, t - 0.08); break; }
   camera.position.set(tx + dx * k + TG.sx, ty + dy * k + TG.sy, tz + dz * k);
-  camera.lookAt(tx, ty + 0.3, tz);
+  camera.lookAt(tx, ty + 0.3, tz); blickAuf(K);
 }
 // Jede Bildschleife: Drehscheibe und Autoaufzug mitnehmen, geparkte Fahrzeuge am Boden halten (Hebebuehne), Kreise, Sichtbarkeit, Kamera
 let vehFrame = 0;
@@ -470,6 +471,7 @@ function carFrame(dt) {
       const c = Math.cos(w), s = Math.sin(w), dx = v.x - tt.position.x, dz = v.z - tt.position.z;
       v.x = tt.position.x + dx * c + dz * s; v.z = tt.position.z - dx * s + dz * c; v.h += w; if (v.on) player.yaw += w;
     }
+    if (v.fe && !v.on) { if (v.towBy || v.windeBy || v.windeFall || v.dead) federAus(v); else { v.v = 0; v.lean = v.leanv = 0; federStep(v, v.spec, dt); CAR = v; carPose(0); if (!v.fe.wach) federAus(v); } }   // nach dem Aussteigen ausfedern
     if (v.on || v.towBy || v.windeBy || v.windeFall) continue;   // am Haken (Abschleppwagen) bzw. an der Seilwinde des Cougar (militaer.js)                                         // am Haken: Lage kommt aus towStep
     if (areaPending(v.x, v.z)) { const P = walking ? player.pos : camera.position; if (Math.hypot(P.x - v.x, P.z - v.z) < 80) areaEnsure(v.x, v.z); else continue; }   // Bereich noch nicht gebaut (kern/bereiche.js): warten, nah sofort bauen
     if (v.warten && v.warten()) continue;                                 // steht auf einem Deck, das noch gebaut wird (gekaufte Autos, ui/handy.js)
@@ -486,7 +488,7 @@ function carFrame(dt) {
       else if (gr.y < v.y) { v.settled = false; v.y = Math.max(gr.y, v.y - 9 * dt); }
       else v.settled = true;
     }
-    v.v = 0; v.lean = 0; carCircles(true); carPose(dt);
+    v.v = 0; v.lean = v.leanv = 0; carCircles(true); carPose(dt);
   }
   CAR = active || prev;
   if (active) {

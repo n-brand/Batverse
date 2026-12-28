@@ -148,6 +148,12 @@ function dpStep(dt, P, boden) { const an = dpAn(); if (!an) { if (DP.w) DP.w.vis
 // ---- Fahrer sichtbar im Fahrzeug (F5, "Ja, weiter" 2026-11-19): im Auto (CAR, fahren.js) mit Aussenkamera sitzt Bruce bzw. Batman (Batsuit am Koerper) auf dem Fahrersitz:
 // Haltung aus sitzen.js, Haende am Lenkrad, Lenker oder Steuerknueppel; in der Cockpit-Sicht (V) ausgeblendet.
 const FAHRER = { F: {}, car: null, fig: null, cur: null, D: null, n: 0 };
+// Bruce und Batman immer in der neuesten Fassung (Nicolas 2026-12-28: "kann das bitte generell angepasst werden dass in zukunft die neuste version drin ist"): neue Fassung oben eintragen, dann sitzt sie in jedem
+// Fahrzeug. da() = ihre Datei ist geladen (die Werkstatt holt batman2.js mit dem Paket "figur", das Spiel noch nicht: OFFENE-FRAGEN 78), sonst gilt die naechste darunter. Sitzhaltung: sitzen.js, dort bei neuem Skelett ergaenzen
+const FIGUR_FASSUNGEN = [
+  { da: () => typeof BM2 !== "undefined" && !!BM2.holen, bau: art => BM2.holen(art) },
+  { da: () => true, bau: art => art === "bat" ? buildBatman() : buildFigur({ schulter: 1.22, oberteil: 0x1c1f26, hose: 0x23262c, schuhe: 0x0e0f12, haar: 0x1a120c, frisur: 0 }) }];
+function fahrerFigur(art) { const i = FIGUR_FASSUNGEN.findIndex(f => f.da()), key = art + i; return FAHRER.F[key] || (FAHRER.F[key] = FIGUR_FASSUNGEN[i].bau(art)); }
 // Boote (BOAT, seat [z, Sitzhoehe], Augen 0,9 m darueber) und Fluggeraete (FLY, cockpit [z, Augenhoehe]) ebenso, nicht im U-Boot und nicht in der Cockpit-Sicht (2026-11-19)
 // Werkstatt: das gewaehlte Modell (AKT) beim Fahren, sonst mit dem Knopf "Fahrer" in der Infotafel (SITZ_SCHAU 1 = Bruce, 2 = Batman)
 function fahrerSitz() { const A = typeof AKT !== "undefined" ? AKT : null; if (A && (modus === "drive" ? !A.flug : SITZ_SCHAU)) { if (modus === "drive" && A_view === 1) return null; const C = A.flug ? A.F : A, [x, y, z] = A.spec.seat || [0, 1.5, -1]; return { C, g: C.g, k: C.g.scale.x || 1, x, y, z, bike: !!A.spec.bike, bat: modus === "drive" ? undefined : SITZ_SCHAU === 2 }; }
@@ -158,7 +164,7 @@ function fahrerSitz() { const A = typeof AKT !== "undefined" ? AKT : null; if (A
 // Haltung je Fahrzeug: SITZE (sitzen.js), einzeln angepasst (Nicolas 2026-12-26); null = niemand zu sehen
 function fahrerWeg() { if (FAHRER.cur) FAHRER.cur.removeFromParent(); FAHRER.cur = FAHRER.fig = FAHRER.car = null; }
 function fahrerStep(dt = 1 / 60) { const S = fahrerSitz(), C = S && S.C; if (!C) { if (FAHRER.car) fahrerWeg(); return; }
-  const bat = S.bat ?? batAnzug(), key = bat ? "bat" : "bruce", teil = C.cg2 || C.tb2 || null, F = FAHRER.F[key] || (FAHRER.F[key] = bat ? buildBatman() : buildFigur({ schulter: 1.22, oberteil: 0x1c1f26, hose: 0x23262c, schuhe: 0x0e0f12, haar: 0x1a120c, frisur: 0 }));
+  const teil = C.cg2 || C.tb2 || null, F = fahrerFigur(S.bat ?? batAnzug() ? "bat" : "bruce");
   if (FAHRER.fig !== F || FAHRER.car !== C || FAHRER.teil !== teil) { const D = sitzVon(C); fahrerWeg(); FAHRER.fig = F; FAHRER.car = C; FAHRER.teil = teil; FAHRER.D = D === undefined ? sitzGeschaetzt(S) : D; if (FAHRER.D) { FAHRER.cur = F; sitzSetzen(F, FAHRER.D, C, S.g, S.k); } }
   if (FAHRER.cur) sitzStep(F, FAHRER.D, C, S.k, dt); }
 

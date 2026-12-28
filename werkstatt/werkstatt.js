@@ -17,7 +17,12 @@ const istJet = F => typeof JETS !== "undefined" && JETS.includes(F);
 
 // ---------- Fluggeraete ----------
 const FLUG = { jet: () => JETS[0], jet2: () => JETS[1], bat: () => BAT_FLY, bat2: () => BAT2, heli: () => HELI, cougar: () => COUGAR, cougar2: () => COUGAR2, schulheli: () => SCHULHELI, schulheli2: () => SCHULHELI2, privatheli: () => PRIVATHELI, kampfheli: () => KAMPFHELI, kampfheli2: () => KAMPFHELI2, heli2: () => HELI2 };
-function flugReset(F) { if (istJet(F)) return jetReset(F); Object.assign(F, { ...F.home, vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, gearT: 0 }); player.yaw = F.h; batPose(F, 0); toast(F.name + " zurück am Start"); }
+function flugReset(F) { if (istJet(F)) return jetReset(F); Object.assign(F, { ...F.home, vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, pitchv: 0, rollv: 0, gearT: 0 }); player.yaw = F.h; batPose(F, 0); toast(F.name + " zurück am Start"); }
+
+// the-bat.js, militaer.js, heli.js und jet.js stellen ihre Geraete schon beim Laden an den Platz im Spiel. Mit dem Fahrer oder der Person kamen sie mit, The Bat lag danach bei jedem Objekt unter der Platte
+// (Nicolas 2026-12-28: "warum wenn ich auf baustelle bin ist unter der platte das flug batmobil the bat?"). Darum nach jedem Laden: nur das gewaehlte Geraet darf in der Szene stehen
+function fremdesWeg(F = AKT && AKT.F) { for (const q of [...(typeof FLYS !== "undefined" ? FLYS : []), ...(typeof JETS !== "undefined" ? JETS : [])]) if (q !== F) { if (q.g.parent) q.g.removeFromParent(); for (const c of q.circ || []) c[2] = 0; } }   // samt Kollisionskreisen: beide Jets stehen auf der Plattenmitte, der nicht gewaehlte hielt den anderen fest
+{ const laden = window.paket; window.paket = n => laden(n).then(r => { fremdesWeg(); return r; }); }
 
 // ---------- Objekt laden und entladen ----------
 const START = { x: 0, z: 0, h: -Math.PI / 2 };   // Mitte der Platte, Front nach Osten (+x)
@@ -34,7 +39,7 @@ const wkFinde = n => OBJEKTE.find(o => o.name === n) || null;
 async function zeigen(name, { still = false } = {}) { const O = wkFinde(name) || wkFinde("Tumbler 3") || OBJEKTE[0], nr = ++WAHL.nr, war = modus; pick.value = O.name; merken(O.name);
   if (AKT && AKT.ort && AKT.m !== O) { try { sessionStorage.setItem("wk-modus", war === "drive" ? "orbit" : war); } catch (e) {} location.reload(); return null; }
   if (war === "drive" || war === "spin") setModus("orbit"); weg(); $info.innerHTML = note("Wird geladen …"); const t0 = performance.now(); await malen();
-  try { if (O.vor) O.vor(); await holen(O.d); if (nr !== WAHL.nr) return null; const t1 = performance.now(); $info.innerHTML = note("Wird gebaut …"); await malen(); if (nr !== WAHL.nr) return null;
+  try { if (O.vor) O.vor(); await holen(O.d); fremdesWeg(null); if (nr !== WAHL.nr) return null; const t1 = performance.now(); $info.innerHTML = note("Wird gebaut …"); await malen(); if (nr !== WAHL.nr) return null;
     if (O.art === "ort" || O.art === "geraet") await ortZeigen(O); else if (O.art === "flug") flugZeigen(O); else autoZeigen(O);
     WAHL.ms = [Math.round(t1 - t0), Math.round(performance.now() - t1)]; } catch (e) { console.error(O.name + ":", e); weg(); plattenLegen(); $info.innerHTML = note(O.name + " lässt sich nicht bauen: " + String(e.message || e)); return null; }
   if (modus === "person" && typeof personStart === "function") personStart(); if (!still) tonAn(); return AKT; }
@@ -46,7 +51,7 @@ function kameraAuf(x, y, z, s) { controls.target.set(x, y, z); camera.position.s
 function autoZeigen(O) { const r = O.bau(), b = r.isObject3D ? { g: r } : r, s = O.spec ? O.spec() : {}; schatten(b.g); scene.add(b.g); b.g.rotation.set(0, 0, 0); b.g.position.set(0, 0, 0); b.g.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(b.g), size = box.getSize(new THREE.Vector3()), boot = O.art === "boot";
   AKT = { m: O, g: b.g, boot, unten: boot ? -box.min.y : 0, wheels: b.wheels || [], spec: s, x: START.x, z: START.z, h: START.h, v: 0, steer: 0, size, lean: 0, turret: b.turret && b.gun ? b.turret : null, gun: b.gun, gunMin: b.gunMin, beacon: b.beacon || null, monitor: b.monitor || null, dumpG: b.dump || null,
-    y: 0, vy: 0, air: false, pitch: 0, roll: 0, wheelGlow: b.wheelGlow || null, folds: b.folds || null, glowM: b.glowM || null, fold: 0, hoverWant: false, flying: false, hPrev: false, jetM: b.jetM || null, flame: b.flame || null, jet: 0, boostE: 1, boostT: 0, boostOn: false, spPrev: false, licht: b.licht || null, tueren: b.tueren || null, tuerAuf: false, tuerK: 0 };   // Sprung/Nitro wie im Spiel
+    y: 0, vy: 0, air: false, pitch: 0, roll: 0, wheelGlow: b.wheelGlow || null, folds: b.folds || null, glowM: b.glowM || null, amBoden: b.amBoden || null, fold: 0, hoverWant: false, flying: false, hPrev: false, jetM: b.jetM || null, flame: b.flame || null, jet: 0, boostE: 1, boostT: 0, boostOn: false, spPrev: false, licht: b.licht || null, tueren: b.tueren || null, tuerAuf: false, tuerK: 0 };   // Sprung/Nitro wie im Spiel
   if (AKT.gun) AKT.gun.userData.z0 = AKT.gun.position.z;
   AKT.foldPose = () => { const A = AKT; if (!A.folds) return; const f = A.fold, e = f * f * (3 - 2 * f); for (const q of A.folds) q.g.rotation.z = -q.sd * Math.PI / 2 * e; if (A.glowM) A.glowM.opacity = e * (0.55 + 0.2 * Math.sin(performance.now() / 1000 * 9)); };
   kYaw = START.h; kPitch = -0.12; ZOOM.z = ZOOM.t = 1; if (modus === "drive") { camera.fov = 70; camera.updateProjectionMatrix(); }
@@ -58,7 +63,7 @@ function autoZeigen(O) { const r = O.bau(), b = r.isObject3D ? { g: r } : r, s =
     <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${b.licht ? `<div class="note"><button type="button" data-licht>Licht aus</button></div>` : ""}${b.tueren ? `<div class="note"><button type="button" data-tuer>Türen öffnen</button> Zu Fuss gehen sie auf, wenn du daneben stehst.</div>` : ""}` + sitzNote(s.name);   // offene Punkte je Modell
   kameraAuf(AKT.x, size.y * 0.45, AKT.z, size); }
 // Hubschrauber, Jet, The Bat: nur das gewaehlte Geraet steht da (die Dateien legen beim Laden auch ihre Geschwister an, die bleiben draussen)
-function flugZeigen(O) { const F = FLUG[O.flug](), jet = istJet(F); for (const q of [...(typeof FLYS !== "undefined" ? FLYS : []), ...(typeof JETS !== "undefined" ? JETS : [])]) if (q !== F && q.g.parent) q.g.removeFromParent(); if (!F.g.parent) scene.add(F.g); F.g.visible = true; schatten(F.g);
+function flugZeigen(O) { const F = FLUG[O.flug](), jet = istJet(F); fremdesWeg(F); if (!F.g.parent) scene.add(F.g); F.g.visible = true; schatten(F.g);
   if (jet) { Object.assign(F, { x: 0, z: 0, h: START.h }); if (F.home) Object.assign(F.home, { x: 0, z: 0, h: START.h }); if (F.safe) Object.assign(F.safe, { x: 0, z: 0, h: START.h }); jetReset(F); } else heliStand(F, 0, 0, 0, START.h);
   const r = F.g.rotation.clone(); F.g.rotation.set(0, 0, 0); F.g.updateMatrixWorld(true); const size = new THREE.Box3().setFromObject(F.g).getSize(new THREE.Vector3()); F.g.rotation.copy(r); F.g.updateMatrixWorld(true);
   AKT = { m: O, flug: O.flug, F, g: F.g, size, spec: {} }; sicht(); plattenLegen(0, 0, Math.max(size.x, size.z));
@@ -88,7 +93,7 @@ $info.addEventListener("click", e => { const b = e.target.closest?.("[data-tuer]
 // aus beim Ansehen/Drehteller und beim Modellwechsel; Jet und The Bat starten ihren Ton selbst (jet.js / the-bat.js). M = Ton an/aus, Lautstaerke wie im Spiel.
 function tonAn() { if (modus === "drive" && AKT && !AKT.flug && AKT.spec.name) engineStart(AKT.spec.name); else if (!(AKT && AKT.flug && modus === "drive")) engineStop(); }
 function flugStart() { const F = AKT.F, j = istJet(F); if (j) JET = F; else FLY = F; player.pos.set(F.x, j ? F.y - JET_Y : F.y, F.z); if (!(j ? useJet() : useFly())) toast("Einsteigen ging nicht"); }   // aktives Fluggeraet (The Bat oder Helikopter)
-function setze() { const A = AKT; if (A.flug || A.ort) return; A.g.position.set(A.x, A.y || 0, A.z); A.g.rotation.set(A.pitch || 0, A.h + (A.slip || 0), A.spec.track ? (A.roll || 0) : A.lean, "YXZ"); }
+function setze() { const A = AKT; if (A.flug || A.ort) return; federPose(A, A.h + (A.slip || 0), A.spec.track ? (A.roll || 0) : A.lean); }   // mit Federung, wie carPose im Spiel (fahrgefuehl.js)
 // Nicolas 2026-11-17 (Bild Ansehen): Teleport ausser im Fahren immer als Person (4) an den Punkt, nicht das Fahrzeug
 window.werkstattTeleport = p => { if (modus !== "drive") { const d = camera.getWorldDirection(new THREE.Vector3()), yaw = modus === "geist" ? GEIST.yaw : modus === "person" ? PERSON.yaw : Math.atan2(-d.x, -d.z); if (modus !== "person") setModus("person");   // wie im Spiel: Teleport im Geist = Begehen am Punkt (Nicolas 2026-11-17)
     PERSON.pos.set(p.x, p.y + 0.05, p.z); PERSON.yaw = yaw; PERSON.pitch = -0.05; PERSON.vy = 0; toast("Teleportiert – Begehen"); return; }
@@ -112,7 +117,7 @@ let setModus = m => {   // let: person.js haengt das Aussteigen als Person an
   if (war === "person" && m !== "person" && typeof personEnd === "function") personEnd(); if (war === "geist" && m !== "geist" && typeof geistEnd === "function") geistEnd(); walking = m === "drive" || m === "person";   // Person-Modus (person.js)
   document.body.classList.toggle("drive", m === "drive"); if (m !== "drive") $nitro.hidden = true; controls.enabled = m !== "drive" && m !== "person" && m !== "geist"; $speed.hidden = m !== "drive";
   if (m !== "drive" && m !== "person" && m !== "geist" && document.pointerLockElement) document.exitPointerLock();
-  if (m === "drive" && AKT && !AKT.flug) { kYaw = AKT.h; kPitch = -0.12; A_view = 0; }
+  if (m === "drive" && AKT && !AKT.flug) { kYaw = AKT.h; kPitch = -0.12; A_view = 0; AKT.blick = null; AKT.gier = 0; if (war !== "drive") federStoss(AKT, -0.3, 0, AKT.spec.bike ? 0 : 0.22); }   // beim Einsteigen sackt es links kurz ein
   if (m === "drive" && AKT && AKT.flug && war !== "drive") flugStart();
   if (m !== "drive") { ZOOM.z = ZOOM.t = 1; ZOOM.un = 0; if (AKT && AKT.flame) { AKT.flame.visible = false; AKT.boostOn = false; AKT.jet = 0; if (AKT.jetM) AKT.jetM.emissiveIntensity = 0; } }   // Nitro und Duese gehen aus, wenn man mitten im Schub aufhoert zu fahren
   camera.fov = m === "drive" || m === "person" || m === "geist" ? 70 : 45; if (m === "drive") camera.near = 0.15; camera.updateProjectionMatrix();   // Nahgrenze wie im Spiel (startWalk), sonst fehlt in der Fahrersicht das Lenkrad
@@ -153,7 +158,7 @@ addEventListener("keydown", e => { if (e.target.tagName === "SELECT") return; ke
       if (e.code === "KeyR") flugReset(F);
       if (e.code === "ShiftLeft" || e.code === "ShiftRight") { if (istJet(F) ? useJet() : useFly()) if (!F.on) setModus("orbit"); } }   // Shift aussteigen (nur gelandet, wie im Spiel)
   } else if (e.code === "KeyR" && AKT && modus !== "person" && modus !== "geist") {   // zu Fuss ist R Nachladen, das Fahrzeug bleibt stehen
-    Object.assign(AKT, { x: START.x, z: START.z, h: START.h, v: 0, steer: 0 }); setze(); }
+    Object.assign(AKT, { x: START.x, z: START.z, h: START.h, v: 0, steer: 0, lean: 0, leanv: 0 }); if (AKT.fe) federAus(AKT); setze(); }
   if (e.code === "KeyV" && !e.repeat && !(AKT && AKT.flug)) A_view = A_view ? 0 : 1;
   if (e.code === "KeyO" && !e.repeat && modus !== "person") $info.querySelector("[data-licht]")?.click();   // Licht an/aus wie im Spiel (nahfern.js)
   if (e.code === "KeyM" && !e.repeat) { ENGINE.muted = !ENGINE.muted; if (ENGINE.muted) engineStop(true); else tonAn(); toast(ENGINE.muted ? "Ton aus (M)" : "Ton an (M)"); }
@@ -180,11 +185,12 @@ function folgeKamera(A, s, dt) {
   const TG = tempoGefuehl(A.camV, performance.now() / 1000);   // Tempo-Gefuehl wie fahren.js carCamera (modelle.js)
   if (!A.turret && Math.abs(camera.fov - TG.fov) > 0.05) { camera.fov = TG.fov; camera.updateProjectionMatrix(); }
   scheibenAus(A, A_view === 1 && !!s.seat);
-  if (A_view === 1 && s.seat) { const [sx, sy, sz] = s.seat, sn = Math.sin(A.h), c = Math.cos(A.h);
-    camera.position.set(A.x + sx * c + sz * sn, sy + (A.y || 0), A.z - sx * sn + sz * c); camera.rotation.set(kPitch + TG.sy * 0.15, kYaw + TG.sx * 0.1, 0, "YXZ"); }
-  else { const D = (s.camD || 8) * TG.dK, H = Math.max(0.9, Math.min(7, 2.2 - kPitch * 6)), tx = A.x, ty = (s.camH || 1.2) + (A.y || 0), tz = A.z;
-    const ex = Math.sin(kYaw) * D, ey = Math.max(0.5, H - 1.3 + 0.9 + TG.hK), ez = Math.cos(kYaw) * D;
-    camera.position.set(tx + ex + TG.sx, Math.max((typeof werkBoden === "function" ? werkBoden(tx + ex, tz + ez, (A.y || 0) + 4) : 0) + 0.3, ty + ey + TG.sy), tz + ez); camera.up.set(0, 1, 0); camera.lookAt(tx, ty + 0.3, tz); }
+  // Kamera dreht beim Lenken leicht mit, wie carCamera im Spiel (fahrgefuehl.js)
+  const K = blickStep(A.blick || (A.blick = {}), A.gier || 0, A.v * (A.gier || 0), dt, A.turret ? 0 : 1, s.bike ? 1.8 : 1), F = A.fe;
+  if (A_view === 1 && s.seat) { camera.position.set(...s.seat).applyQuaternion(A.g.quaternion).add(A.g.position); camera.rotation.set(kPitch + TG.sy * 0.15, kYaw + K.dreh * 1.2 + TG.sx * 0.1, K.kipp + (F ? F.r * 0.4 : 0) + (s.track ? 0 : A.lean * 0.35), "YXZ"); }
+  else { const D = (s.camD || 8) * TG.dK, H = Math.max(0.9, Math.min(7, 2.2 - kPitch * 6)), tx = A.x, ty = (s.camH || 1.2) + (A.y || 0) + (F ? F.y : 0), tz = A.z, yaw = kYaw - K.nach;
+    const ex = Math.sin(yaw) * D, ey = Math.max(0.5, H - 1.3 + 0.9 + TG.hK), ez = Math.cos(yaw) * D;
+    camera.position.set(tx + ex + TG.sx, Math.max((typeof werkBoden === "function" ? werkBoden(tx + ex, tz + ez, (A.y || 0) + 4) : 0) + 0.3, ty + ey + TG.sy), tz + ez); camera.up.set(0, 1, 0); camera.lookAt(tx, ty + 0.3, tz); blickAuf(K); }
 }
 function fahren(dt) {
   const A = AKT, s = A.spec, vmax = s.maxF || s.maxN || 30, gas = down("KeyW", "ArrowUp"), brems = down("KeyS", "ArrowDown"), links = down("KeyA", "ArrowLeft"), rechts = down("KeyD", "ArrowRight");
@@ -193,7 +199,7 @@ function fahren(dt) {
   if (emp && (!A.empMsg || performance.now() - A.empMsg > 2500)) { A.empMsg = performance.now(); toast("EMP: Motor gestört – noch " + Math.ceil((A.empT - performance.now()) / 1000) + " s"); }
   lenkStep(A, s, st, dt);   // gemeinsam mit fahren.js (modelle.js)
   const KP = kurvenPhysik(s, A.v, A.steer, th, vmax); A.aLat = A.v * A.v * Math.abs(KP.k);
-  A.h += A.v * KP.k * dt * driftStep(A, s, st, down("KeyQ"), dt, A.y || 0);   // Drift mit Q (modelle.js)
+  { const dh = A.v * KP.k * dt * driftStep(A, s, st, down("KeyQ"), dt, A.y || 0); A.h += dh; A.gier = dt > 0 && !A.air ? dh / dt : 0; }   // Drift mit Q (modelle.js); gier = Drehrate fuer Fliehkraft und Kamera
   antriebStep(A, s, th, vmax, KP, 1, dt);   // Gas, Bremse, Ausrollen, Kurvenwiderstand: gemeinsam mit fahren.js (modelle.js)
   if (A.monitor) { const el = Math.max(-0.9, Math.min(0.9, kPitch + 0.32)), M0 = monitorPose(A.g, A.monitor, wrapW(kYaw - A.h), el, dt, down("Space"));   // Arm-Wasserwerfer (wie schiessen.js wasserFrame)
     if (down("Space") && M0.ready) wasserSpritzen(dt, M0.tip, kYaw, el - 0.32);
@@ -208,7 +214,7 @@ function fahren(dt) {
     else if (A.flying && A.hoverWant && tap) { const now = performance.now() / 1000; if (now - (A.tapT ?? -9) < 0.35) { A.hoverWant = false; A.tapT = -9; toast("Landen – Räder klappen aus"); } else A.tapT = now; }   // Leertaste doppelt tippen = landen
     if (A.flying) {
       if (A.hoverWant) A.fold = Math.min(1, A.fold + dt / 1.0); const e = A.fold * A.fold * (3 - 2 * A.fold), dn = down("KeyC");
-      A.v += (th * 30 - A.v) * Math.min(1, dt * (th ? 0.7 : 0.25)); A.h += st * 1.3 * dt;   // Blick dreht folgeKamera mit (dh)
+      A.v += (th * 30 - A.v) * Math.min(1, dt * (th ? 0.7 : 0.25)); A.h += st * 1.3 * dt; A.gier = st * 1.3;   // Blick dreht folgeKamera mit (dh)
       A.vy += ((A.hoverWant ? (A.fold < 1 ? 0 : ((sp2 ? 1 : 0) - (dn ? 1 : 0)) * 6) : -4) - A.vy) * Math.min(1, dt * 3);
       let ny = Math.min(400, A.y + A.vy * dt);
       if (A.hoverWant) { const min = 0.6 * e; if (ny < min) { ny = Math.min(min, Math.max(ny, A.y) + 1.2 * dt + (min - Math.max(ny, A.y)) * Math.min(1, dt * 4)); if (A.vy < 0) A.vy = 0; }
@@ -218,7 +224,7 @@ function fahren(dt) {
       A.pitch += (-th * 0.08 - A.pitch) * Math.min(1, dt * 2); A.roll += (st * 0.22 * Math.min(1, Math.abs(A.v) / 8) - A.roll) * Math.min(1, dt * 3);
       A.x -= Math.sin(A.h) * A.v * dt; A.z -= Math.cos(A.h) * A.v * dt;
       for (const w of A.wheels || []) if (w.spin) w.spin.rotation.x -= A.v * dt / w.r * (1 - A.fold);
-      A.foldPose(); setze(); $speed.textContent = Math.round(Math.abs(A.v) * 3.6) + " km/h" + (A.hoverWant ? (A.fold < 1 ? " · Räder klappen ein" : " · schwebt") : " · landet");
+      A.foldPose(); federStep(A, s, dt); setze(); $speed.textContent = Math.round(Math.abs(A.v) * 3.6) + " km/h" + (A.hoverWant ? (A.fold < 1 ? " · Räder klappen ein" : " · schwebt") : " · landet");
       folgeKamera(A, s, dt); return; }
     A.hoverWant = false; if (A.fold > 0) A.fold = Math.max(0, A.fold - dt / 1.0); A.roll = 0; A.foldPose(); }
   // Sprung und Nitro wie im Spiel (fahren.js carStep, Nicolas 2026-11-12: in der Werkstatt konnte man nicht springen): Sprung ab 14 m/s (50 km/h),
@@ -240,10 +246,10 @@ function fahren(dt) {
   A.v = Math.max(th < 0 ? -(s.revMax || 8) : -16, Math.min(vmax + (boosting ? 40 / 3.6 : 0) + (A.air ? 6 : 0), A.v));
   const ax0 = A.x, az0 = A.z; A.x -= Math.sin(A.h) * A.v * dt; A.z -= Math.cos(A.h) * A.v * dt;   // vorne = -z im Modell
   if (typeof werkAuto === "function") werkAuto(A, s, ax0, az0, dt);     // Hoehe, Neigung und Mauern der Serpentinen (serpentinen.js)
-  A.lean += ((s.track ? 0 : A.steer * Math.min(1, Math.abs(A.v) / 6) * 0.9) - A.lean) * Math.min(1, dt * 5);   // Zweirad legt sich in die Kurve (wie fahren.js)
+  if (!s.track) legenStep(A, s, dt);   // Zweirad legt sich in die Kurve (fahrgefuehl.js, wie im Spiel)
   if (A.beacon) { const t = performance.now() / 1000 * 6, on = Math.sin(t) > 0; A.beacon[0].emissiveIntensity = 0.2 + 2.4 * (on ? 1 : 0); A.beacon[1].emissiveIntensity = 0.2 + 2.4 * (on ? 0 : 1); }   // Blinklicht beim Fahren (wie fahren.js)
   for (const w of A.wheels) { w.spin.rotation.x -= A.v * dt / w.r * (1 - (A.fold || 0)); if (w.front) w.piv.rotation.y = A.steer; }
-  setze();
+  federStep(A, s, dt, A.gier, typeof werkBoden === "function" ? (x, z, y) => werkBoden(x, z, y + 0.6) : null); setze();
   $speed.textContent = Math.round(Math.abs(A.v) * 3.6) + " km/h";
   folgeKamera(A, s, dt);
   if (A.turret) waffe(dt);
@@ -286,7 +292,7 @@ function waffe(dt) {   // wie schiessen.js: Turm zeigt in Blickrichtung, das Roh
     camera.up.set(0, 1, 0); camera.lookAt(camera.position.clone().add(d)); camera.rotateX(-Math.atan(0.28 * Math.tan(fov * Math.PI / 360))); }
   SCHUSS.cd = Math.max(0, SCHUSS.cd - dt);
   if ((down("Space") || SCHUSS.maus) && SCHUSS.cd === 0) {
-    SCHUSS.cd = SCHUSS.RELOAD; SCHUSS.schuesse++; SCHUSS.rueck = 1;
+    SCHUSS.cd = SCHUSS.RELOAD; SCHUSS.schuesse++; SCHUSS.rueck = 1; federStoss(A, 0, 0.3 * Math.cos(A.turret.rotation.y), -0.3 * Math.sin(A.turret.rotation.y));   // der Schuss schaukelt die Wanne
     A.gun.updateWorldMatrix(true, false); A.gun.getWorldPosition(vB); const mz = A.gun.localToWorld(new THREE.Vector3(0, 0, -(A.spec.muzzle || SCHUSS.MUZZLE))), dir = mz.clone().sub(vB).normalize();   // entlang des Rohrs
     const o = new THREE.Mesh(fxGeo, fxMat(0xffe2a0)); o.scale.set(0.12, 0.12, 0.5); o.position.copy(mz); o.lookAt(mz.clone().add(dir)); scene.add(o);
     SCHUSS.shells.push({ o, p: mz.clone(), dir, s: 0 });
@@ -346,7 +352,8 @@ function loop(t) {
       if (modus === "drive" && F.on) { if (istJet(F)) jetStep(dt); else flyStep(dt); $speed.textContent = speedEl.textContent; }
       else { if (modus === "spin") { F.h += dt * 0.5; if (istJet(F)) jetPose(F, dt); else batPose(F, dt); } controls.update(); }
     } else if (modus === "drive") fahren(dt);
-    else { if (modus === "spin" && !AKT.ort) { AKT.h += dt * 0.5; setze(); if (AKT.boot) AKT.g.position.y = AKT.unten; } controls.update(); }
+    else { if (AKT.fe) { AKT.v = 0; AKT.fe.v0 = 0; AKT.lean = AKT.leanv = 0; federStep(AKT, AKT.spec, dt); if (!AKT.fe.wach) federAus(AKT); setze(); }   // nach dem Fahren ausfedern
+      if (modus === "spin" && !AKT.ort) { AKT.h += dt * 0.5; setze(); if (AKT.boot) AKT.g.position.y = AKT.unten; } controls.update(); }
     px = F ? F.x : AKT.x; pz = F ? F.z : AKT.z; const py = F ? Math.max(0, F.y - 10) : 0;
     if (SCHAU) sunFollow(SCHAU.p, SCHAU.d); else sunFollow(new THREE.Vector3(px, py, pz), 100);   // in ganzen Schatten-Texeln (basis.js, gegen Flimmern beim schnellen Fahren)
   } else controls.update();

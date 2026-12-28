@@ -264,7 +264,7 @@ const WK_FLUG = { "The Bat": ["bat", "js/fahrzeuge/the-bat.js"], "The Bat 2": ["
   "Polizei-Helikopter": ["heli", "js/fahrzeuge/heli.js"], "Polizei-Helikopter 2": ["heli2", "js/fahrzeuge/polizeiheli2.js"], "Kampfhubschrauber": ["kampfheli", "js/fahrzeuge/militaer.js"], "Kampfhubschrauber 2": ["kampfheli2", "js/fahrzeuge/kampfheli2.js"], "Privathelikopter": ["privatheli", "js/fahrzeuge/privatheli.js"], "Kampfjet": ["jet", "js/fahrzeuge/jet.js"], "Kampfjet 2": ["jet2", "js/fahrzeuge/jet2.js"] };
 // Pakete, die erst bei Bedarf kommen: figur = Fahrer am Steuer, person = zu Fuss gehen mit Inventar, Handy, Waffen und Spielfenstern, batman = als Batman 2 oder Bruce Wayne 2 laufen
 const WK_PAKETE = {
-  figur: ["js/spieler/figur.js", "js/spieler/sitzen.js"],
+  figur: ["js/spieler/figur.js", "js/spieler/batman2.js", "js/spieler/sitzen.js"],
   person: ["js/gotham/bankautomat.js", "js/gotham/wertsachen.js", "js/gotham/tresor.js", "js/gotham/spielautomat-modell.js", "js/ui/laptop.js", "werkstatt/person.js", "js/ui/inventar.js", "js/ui/konto.js", "js/ui/roulette.js", "js/ui/jetons.js", "js/ui/spielautomat.js", "js/ui/koffer.js", "js/ui/muell.js", "js/ui/nachtsicht.js", "js/ui/casino-spiele.js", "js/ui/handy.js", "js/gotham/gotham-parkautos.js", "js/ui/dating.js", "js/ui/kalender.js", "js/ui/vorschau.js", "js/ui/akte.js",
     "js/spieler/figur.js", "js/spieler/sitzen.js", "js/spieler/skateboard.js", "js/spieler/fidget.js", "js/spieler/zigaretten.js", "js/spieler/gleiten.js", "js/ui/usb.js", "gotham/daten.js", "werkstatt/gotham-shim.js", "js/ui/geraeusche.js", "werkstatt/item-shim.js", "js/spieler/waffenmodelle.js", "js/spieler/waffen.js", "js/spieler/schusswaffen.js"],
   batman: ["js/spieler/batman2.js", "werkstatt/batman-ich.js"]

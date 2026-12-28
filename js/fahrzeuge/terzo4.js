@@ -312,4 +312,5 @@ function* buildTerzo4T(farbe = 0x3a4145) {
 const buildTerzo4 = mbStuecke(buildTerzo4T);
 // Masse aus den Fotos, Massstab Laenge 4,80 m; Fahrwerte, Ton und Panzerung wie beim ersten Terzo
 const SPEC_TERZO4 = { ...SPEC_TERZO, name: "Lamborghini Terzo Millennio 4", wheels: [[-0.8905, -1.4165], [0.8905, -1.4165], [-0.90, 1.4165], [0.90, 1.4165]], wb: 2.833, track: 1.79, pts: [-1.65, 0, 1.65], seat: [-0.31, 0.855, -0.02], bodyH: 1.02, msg: SPEC_TERZO.msg.replace(/^[^:]+:/, "Lamborghini Terzo Millennio 4:") };
+SPEC_TERZO4.feder = { weg: 0.03, roll: 0.034, nick: 0.013 };   // eine Kante liegt nur 2 cm ueber dem Boden: straffer federn (fahrgefuehl.js)
 ENG_PROFILES[SPEC_TERZO4.name] = ENG_PROFILES[SPEC_TERZO.name]; ARMOR[SPEC_TERZO4.name] = ARMOR[SPEC_TERZO.name] ?? 2;

@@ -1,4 +1,5 @@
 // Batverse – Boxer-Streetfighter, Version 2 (Nicolas 2026-12-26: "alle restlichen fahrzeuge eine 2te version"). Klassisches Skript nach modellbau.js, modelle.js, rolls2.js (Bausatz kb2...) und motorrad2.js, nur in der Werkstatt geladen (werkstatt/index.html).
+// Vorgaenger des BMW R 1300 Titan (titan.js, Nicolas 2026-12-28): im Katalog Fassung 2 von "titan", im Spiel weiter die feine Fassung des Boxer-Streetfighters (nahfern.js).
 // Gleicher Vertrag wie die anderen Modelle: buildStreetfighter2() -> { g, wheels }, Werte in SPEC_STREETFIGHTER2. Der bisherige bleibt unveraendert.
 // Umriss wie der bisherige (2,39 m lang, 1,11 m hoch, Radstand 1,633 m, beide Raeder r 0,3795), ohne Logos und Schriftzuege: hoher Tank in Carbon mit weissen Schraegstreifen, Sitz in der Mulde, kurzer Heckhoecker, schmale Lampenmaske mit zwei Lichtstreifen,
 // weisse Seitenteile unter dem Tank, luftgekuehlter Boxer mit knapp vorstehenden Zylindern (von oben schmal), Auspuff nur links mit einem Endtopf (zwei Rohre in einem Gehaeuse), Kardanschwinge rechts, Fachwerk-Strebe links, blaue Gabel, Hinterrad blau, Vorderrad schwarz, kein Kotfluegel vorne.

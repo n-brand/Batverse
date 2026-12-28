@@ -2,6 +2,7 @@
 // concept2.js (c2Mat), flamme2.js und motorton.js. Flacher Dragster-Umbau eines Boxers: Hinterrad frei weit hinten, Tankruecken als hoechster Buckel, tiefe Sitzmulde, kurzes spitzes Heck, Schnipsel-Karbon mit weissen
 // Streifen, blaue Gabel und Hinterfelge, Endtopf schraeg unter dem Heck, Lachgasflasche (Leertaste halten = Nitro, Flamme am Endtopf). Echte Groesse: 2,17 m lang, Radstand 1,533 m, Raeder r 0,30 und 0,337,
 // Tankruecken 0,896 m, Sitz 0,77 m. Ohne Marken: statt des Emblems eine glatte Kappe, Reifen und Zangen neutral beschriftet.
+// Vorgaenger (Nicolas 2026-12-28: "boxer streetfighter waren vorgaengerversionen vom bmw r 1300 titan"): buildStreetfighter (modelle.js) = Fassung 1, buildStreetfighter2 (streetfighter2.js) = Fassung 2, im Katalog unter "titan"
 // buildTitan() -> { g, wheels, jetM, flame }, Werte in SPEC_TITAN. Koordinaten: f = vorne (z = -f), y = hoch, x = rechts, Nullpunkt am Boden in der Mitte zwischen den Raedern
 "use strict";
 

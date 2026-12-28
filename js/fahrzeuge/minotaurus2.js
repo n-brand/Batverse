@@ -83,7 +83,7 @@ function* buildMinotaurus2T() { yield* tu2HautT(); yield;
   const oben = (x, z) => { const a = Math.abs(x), f = -z; if (a > 1.46 || f > 1.8 || f < -1.9) return -1; let h = a > 0.95 ? 0.95 : f > 1.25 ? 1.12 - (f - 1.25) * 0.4 : 1.12; if (a < 0.78 && f > 1.53) h = 1.08; if (a < 0.11 && f > 1.53 && f < 1.75) h = 1.24; if (x > -0.84 && x < -0.44 && f > 0.83 && f < 1.34) h = 1.34; if (a < 0.67 && f < -0.7 && f > -1.6) h = 1.36; if (Math.hypot(x - 0.44, f + 1.4) < 0.12) h = 1.46; if (Math.hypot(x + 0.735, f + 1.44) < 0.14) h = 2.22; if (Math.hypot(x - 0.735, f + 1.47) < 0.08) h = 1.4; return h; };
   const roh = Array.from({ length: 360 }, (_, a) => { const w = a * Math.PI / 180, sn = Math.sin(w), cs = Math.cos(w), px = -0.55 * sn, pz = -0.15 - 0.55 * cs; for (let p = -0.14; p < 1; p += 0.01) { let ok = true; for (let t = 0.3; t <= 2.3 && ok; t += 0.06) for (const q of [-0.09, 0, 0.09]) if (1.48 + Math.sin(p) * t - 0.1 < oben(px - sn * Math.cos(p) * t + cs * q, pz - cs * Math.cos(p) * t - sn * q)) { ok = false; break; } if (ok) return p; } return 1; }); yield;
   const N6 = Array.from({ length: 15 }, (_, i) => i - 7), hoch = roh.map((_, a) => Math.max(...N6.map(d => roh[(a + d + 360) % 360]))), gunMin = Float32Array.from(hoch, (_, a) => N6.reduce((s, d) => s + hoch[(a + d + 360) % 360], 0) / 15);
-  g.name = "Minotaurus 2"; return { g, wheels, turret, gun, gunMin };
+  g.name = "Minotaurus 2"; return { g, wheels, turret, gun, gunMin, amBoden: [kette] };
 }
 const buildMinotaurus2 = mbStuecke(buildMinotaurus2T);
 // Werte wie der bisherige (Turm, Rohr, Muendung und Zieloptik liegen an gleicher Stelle)

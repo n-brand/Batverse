@@ -113,7 +113,7 @@ function vehKohle(g, an) { if (!!g.userData.kohle === an) return; g.userData.koh
   g.traverse(o => { if (!o.isMesh) return; if (an) { o.userData.mat0 = o.material; o.material = Array.isArray(o.material) ? o.material.map(burn) : burn(o.material); } else if (o.userData.mat0) { o.material = o.userData.mat0; delete o.userData.mat0; } }); }
 function vehDestroy(v) {
   if (v.on && v.leave) { v.leave(); if (typeof fahrerWeg === "function") fahrerWeg(); if (walking && !ghost) { player.pos.set(v.x + Math.cos(v.h) * 2.2, v.y + 0.5, v.z - Math.sin(v.h) * 2.2); player.vy = 0; } }   // wer darin sitzt, steht daneben (vorher fuhr das brennende Wrack weiter)
-  v.dead = true; v.boomT = clock.elapsedTime; v.wreckRoll = (Math.random() - 0.5) * 0.25; v.wreckPitch = (Math.random() - 0.5) * 0.12;
+  if (v.fe) federAus(v); v.dead = true; v.boomT = clock.elapsedTime; v.wreckRoll = (Math.random() - 0.5) * 0.25; v.wreckPitch = (Math.random() - 0.5) * 0.12;
   fxBoom(new THREE.Vector3(v.x, v.y + (JETS.includes(v) ? 0 : bodyHOf(v) * 0.6), v.z), true); toast(vehName(v) + " zerstört");
   vehKohle(v.g, true);
   SHOT.fires.push({ v, t0: clock.elapsedTime, cones: [0, 1, 2].map(i => { const c = fxAddMesh(fxCone, fxAdd(i ? 0xff6a10 : 0xffc040), new THREE.Vector3(), 1); return c; }), puff: 0 });
@@ -171,7 +171,8 @@ function shotsStep(dt) {
       SHOT.shells.push({ o: shell, p: mz.clone(), dir, s: 0, from: C });
       SHOT.fx.push({ o: fxAddMesh(fxGeo, fxAdd(0xffc070), mz, 0.6), t0: now, life: 0.12, grow: 4, fade: true });   // Muendungsblitz
       for (let i = 0; i < 3; i++) SHOT.fx.push({ o: fxAddMesh(fxGeo, fxSmoke(0x8a8780), mz.clone().addScaledVector(dir, 0.6 + i * 0.7), 0.4), t0: now, life: 1.6, grow: 2.2, fade: true, vy: 0.8 });
-      SHOT.recoil = 1; shotSound(0.6, 0.9); if (AUTO_UNZOOM && SHOT.zoomT > 1) SHOT.unzoom = 0.35;   // TEST Auto-Rauszoomen
+      SHOT.recoil = 1; federStoss(C, 0, 0.3 * Math.cos(C.turret.rotation.y), -0.3 * Math.sin(C.turret.rotation.y)); shotSound(0.6, 0.9);   // der Schuss schaukelt die Wanne
+      if (AUTO_UNZOOM && SHOT.zoomT > 1) SHOT.unzoom = 0.35;   // TEST Auto-Rauszoomen
     }
     gunMark(C);
     if (C.gun.userData.z0 === undefined) C.gun.userData.z0 = C.gun.position.z;

@@ -217,6 +217,7 @@ function buildBatpod() {
   return { g, wheels };
 }
 
+// Erste Fassung des heutigen BMW R 1300 Titan (Nicolas 2026-12-28; zweite: streetfighter2.js, neueste: titan.js), im Katalog unter "titan"
 // ---- Boxer-Streetfighter (Nicolas 2026-11-10, Fotos Seite/schraeg; stilisiert, ohne Logos und Schriftzuege): Umriss nach dem Seitenfoto
 // (1 px = 1,6 mm, Radstand 1,52 m): hoher flacher Tank in Carbon mit weissen Schraegstreifen, vorne schraeg abfallend, kleine Lampenmaske, flacher Sitz,
 // kurzes hohes Heck, Boxermotor mit Zylindern seitlich heraus, zwei Endtoepfe links schraeg nach oben, blaue Gabel, dickes Hinterrad mit blauer
@@ -1469,9 +1470,9 @@ const SPEC_BATPOD = { name: "Batpod", wheels: [[0, -1.18], [0, 1.18]], wb: 2.36,
 function addVehicle(spec, built, x, z, y, h, label = spec.name, color = 0x16181b) {
   const lazy = typeof built === "function" ? built : null; if (lazy) built = { g: new THREE.Group(), wheels: [] };
   built.g.userData.dynamic = true; built.g.userData.noLift = true; scene.add(built.g);
-  const C = { spec, g: built.g, wheels: built.wheels, jetM: built.jetM || null, flame: built.flame || null, beacon: built.beacon || null, monitor: built.monitor || null, dumpG: built.dump || null, towed: null, towBy: null, turret: built.turret || null, gun: built.gun || null, gunMin: built.gunMin || null, wheelGlow: built.wheelGlow || null, folds: built.folds || null, glowM: built.glowM || null, fold: 0, elev: 0, x, z, y, h, v: 0, vy: 0, air: false, wet: false, on: false, view: 0, steer: 0, jet: 0, lean: 0,
+  const C = { spec, g: built.g, wheels: built.wheels, jetM: built.jetM || null, flame: built.flame || null, beacon: built.beacon || null, monitor: built.monitor || null, dumpG: built.dump || null, towed: null, towBy: null, turret: built.turret || null, gun: built.gun || null, gunMin: built.gunMin || null, wheelGlow: built.wheelGlow || null, folds: built.folds || null, glowM: built.glowM || null, amBoden: built.amBoden || null, fold: 0, elev: 0, x, z, y, h, v: 0, vy: 0, air: false, wet: false, on: false, view: 0, steer: 0, jet: 0, lean: 0,
     pitch: 0, roll: 0, circ: null, safe: null, safeT: 0, msgT: 0, settled: false, spun: false, home: { x, z, y, h }, idx: VEH.length, label, color };
-  C.leave = () => { if (C.on) { C.on = false; C.v = 0; scheibenAus(C, false); speedEl.hidden = true; engineStop(); if (C.slip) { C.h += C.slip; C.slip = 0; }   // aus dem Drift: steht so, wie man es sieht
+  C.leave = () => { if (C.on) { C.on = false; C.v = 0; if (C.fe) C.fe.v0 = 0; scheibenAus(C, false); speedEl.hidden = true; engineStop(); if (C.slip) { C.h += C.slip; C.slip = 0; }   // aus dem Drift: steht so, wie man es sieht
     if (C.flying) Object.assign(C, { flying: false, hoverWant: false, fold: 0, lowT: 0, roll: 0, pitch: 0, settled: false }); } };   // DeLorean im Flug verlassen: Raeder unten, sinkt auf den Boden
   C.lazy = lazy; VEH.push(C); return C;
 }
@@ -1480,7 +1481,7 @@ function vehReal(C) {
   if (!C || !C.lazy) return C; const b = C.lazy(); C.lazy = null;
   b.g.userData.dynamic = true; b.g.userData.noLift = true; b.g.position.copy(C.g.position); b.g.quaternion.copy(C.g.quaternion); b.g.visible = C.g.visible;
   scene.remove(C.g); scene.add(b.g); C.g = b.g; C.wheels = b.wheels;
-  for (const [k, f] of [["jetM", "jetM"], ["flame", "flame"], ["beacon", "beacon"], ["monitor", "monitor"], ["dumpG", "dump"], ["turret", "turret"], ["gun", "gun"], ["gunMin", "gunMin"], ["wheelGlow", "wheelGlow"], ["folds", "folds"], ["glowM", "glowM"]]) C[k] = b[f] || null;
+  for (const [k, f] of [["jetM", "jetM"], ["flame", "flame"], ["beacon", "beacon"], ["monitor", "monitor"], ["dumpG", "dump"], ["turret", "turret"], ["gun", "gun"], ["gunMin", "gunMin"], ["wheelGlow", "wheelGlow"], ["folds", "folds"], ["glowM", "glowM"], ["amBoden", "amBoden"]]) C[k] = b[f] || null;
   return C;
 }// ===================== Kurvenphysik (Nicolas 2026-11-12, alle Bodenfahrzeuge; gilt im Spiel (fahren.js) und in der Werkstatt) =====================
 // 1 Haftgrenze: Querbeschleunigung hoechstens spec.mu x g (Vorgabe Auto 1,5, Zweirad 2,0, Panzer 1,0; spielerisch, echte Werte waeren 0,9 / 1,0 / 0,5); zu eng gelenkt ->

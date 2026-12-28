@@ -210,7 +210,7 @@ function* buildRocket3T(farbe = 0x101113) {
     yield* scheibe(W, -0.086, -1, 0.113, 0.15, 6, 0.052); yield; W.put(gummi, D([[0.0044, 0], [0.0044, 0.026], [0.003, 0.03], [0, 0.03]], "z", 8), 0.05, 0, 0.17, 0, 0.6); W.fertig(wh.spin, m => m !== alu); } yield;
 
   // ==== Seitenstaender links als eigene Gruppe: im Stand ausgeklappt, im Fahren eingeklappt ====
-  const staender = new THREE.Group(), sK = kb2Sammler(), sA = [0.09, 0.205, -0.13], sE = [0.02, 0.012, -0.275], sD = [sE[2] - sA[2], sE[1] - sA[1], -(sE[0] - sA[0])], sl = Math.hypot(...sD), rel = ([f, y, x]) => [f - sA[0], y - sA[1], x - sA[2]]; staender.position.set(sA[2], sA[1], -sA[0]); S.put(schwarz, E([[0.05, 0.17], [0.13, 0.17], [0.125, 0.235], [0.06, 0.235]], -0.148, -0.105, 0.004, 0.008));
+  const staender = new THREE.Group(), sK = kb2Sammler(), sA = [0.09, 0.205, -0.13], sE = [0.02, 0.012, -0.275], sD = [sE[2] - sA[2], sE[1] - sA[1], -(sE[0] - sA[0])], sl = Math.hypot(...sD), rel = ([f, y, x]) => [f - sA[0], y - sA[1], x - sA[2]]; staender.userData.staender = 1; staender.position.set(sA[2], sA[1], -sA[0]); S.put(schwarz, E([[0.05, 0.17], [0.13, 0.17], [0.125, 0.235], [0.06, 0.235]], -0.148, -0.105, 0.004, 0.008));
   sK.put(schwarz, kb2Achse(D([[0, -0.014], [0.015, -0.012], [0.015, 0.022], [0.0105, 0.034], [0.0095, sl - 0.014], [0, sl - 0.014]], "y", 12), [0, 0, 0], sD)); { const p = rel(sE), q = rel([sE[0] + 0.045, 0.06, sE[2] + 0.02]); sK.put(schwarz, Q(0.052, 0.008, 0.07, 0.003), p[2] - 0.006, p[1] - 0.007, -p[0]); sK.put(schwarz, rk3Rohr([[p[0] + 0.012, 0.062 - sA[1], p[2] + 0.034, 0.0055], [...q.slice(0, 2), q[2] + 0.005], [q[0] + 0.02, q[1] + 0.022, q[2] - 0.002]], 8, 7)); } sK.put(alu, D([[0, -0.016], [0.008, -0.016], [0.008, 0.016], [0, 0.016]], "x", 10)); g.add(staender); yield;
 
   // ==== Anzeige und Staender nach dem Tempo (Drehung des Vorderrads, gilt in Spiel und Werkstatt), Netze je Werkstoff, Licht ====
@@ -225,7 +225,7 @@ function* buildRocket3T(farbe = 0x101113) {
   return { g, wheels: [wv, wh], licht };
 }
 const buildRocket3 = mbStuecke(buildRocket3T);
-const SPEC_ROCKET3 = { name: "Triumph Rocket 3", wheels: [[0, -0.8385], [0, 0.8385]], wb: 1.677, track: 0, pts: [-0.7, 0.7], R: 0.48, circR: 0.5, enter: 2.6,
+const SPEC_ROCKET3 = { name: "Triumph Rocket 3", staender: 0.13, wheels: [[0, -0.8385], [0, 0.8385]], wb: 1.677, track: 0, pts: [-0.7, 0.7], R: 0.48, circR: 0.5, enter: 2.6,
   maxN: 36, maxF: 61.4, acc: 15.5, steer: 0.48, jump: false, boost: false, grade: 45, camD: 5.4, camH: 1, seat: [0, 1.47, 0.27], bodyH: 1.75, bike: true,
   exits: [[-1.05, 0], [1.05, 0], [-1.15, 0.65], [1.15, 0.65], [0, -2], [0, 2]],
   msg: "Triumph Rocket 3: W/S Gas/Bremse, A/D lenken, V Kamera, R zurücksetzen, L Autoaufzug, Shift absteigen" };

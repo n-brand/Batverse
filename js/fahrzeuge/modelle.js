@@ -60,6 +60,14 @@ function roundTireGeo(r, w, seg = 24) {
   prof.push(new THREE.Vector2(r * 0.6, hw - 0.01));
   return new THREE.LatheGeometry(prof, Math.max(16, seg)).rotateZ(Math.PI / 2);
 }
+// ---- Abgestellte Motorraeder lehnen auf dem Seitenstaender (Nicolas 2026-12-28: "sollen sie leicht in die seite geneigt sein auf der das abstell bein ist - ausnahmen sind moderne motoraeder welche kein abstellbein
+// haben und die die ganz dicke reifen haben zb nashorn rabe und batpod"): spec.staender = Schraeglage nach links in rad, ohne Angabe steht es gerade. Der Staender ist eine Gruppe mit userData.staender
+// (1 = klappt das Modell selbst, 2 = einfacher von hier, klappt in fahrgefuehl.js). bikeStand kuerzt ihn einmal so, dass sein Fuss bei dieser Schraeglage auf dem Boden steht
+const parkLage = sp => sp && sp.bike && sp.staender || 0;
+function bikeStand(g, sp) { if (g.userData.stand !== undefined) return g.userData.stand; let S = null; g.traverse(o => { if (!S && o.userData.staender) S = o; }); g.userData.stand = S; const w = parkLage(sp); if (!S || !w) return S; S.updateMatrix(); const v = new THREE.Vector3(), M = new THREE.Matrix4(); let y = 9, x = 0; S.traverse(o => { if (!o.isMesh) return; M.identity(); for (let q = o; q !== S.parent; q = q.parent) { q.updateMatrix(); M.premultiply(q.matrix); } const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); if (v.y < y) { y = v.y; x = v.x; } } });
+  const k = g.scale.y || 1, ziel = (0.002 + Math.abs(x * k) * Math.tan(w) - 0.006) / k; S.scale.y = Math.max(0.6, Math.min(1.25, (S.position.y - ziel) / (S.position.y - y))); return S; }
+// Einfacher Seitenstaender: Gelenk p = [x, y, z] links am Rahmen, Fuss weit m neben der Mitte und vor m weiter vorne
+function bikeStaender(g, p, weit, mat, vor = -0.09) { const S = new THREE.Group(), a = new THREE.Vector3(), b = new THREE.Vector3(-weit - p[0], 0.02 - p[1], vor), l = b.length(), st = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0115, l, 10).translate(0, l / 2, 0), mat), fu = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.008, 0.075), mat); st.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().normalize()); fu.position.copy(b).add(a.set(-0.012, -0.006, 0)); for (const o of [st, fu]) { o.castShadow = true; S.add(o); } S.position.set(...p); S.userData.staender = 2; g.add(S); return S; }
 // Rad: Reifen (+ Stollen) als ein Netz, Felge extra; piv lenkt (Vorderrad), spin dreht
 function addWheel(g, x, z, r, w, front, tireM, rimM, lugs = 0, seg = 16) {
   const piv = new THREE.Group(); piv.position.set(x, r, z); g.add(piv);
@@ -153,6 +161,7 @@ function buildBike(col) {
   meshIn(g, new THREE.CylinderGeometry(0.018, 0.018, 0.3, 8).rotateZ(Math.PI / 2), chrome, 0, 0.32, 0.72); meshIn(g, new THREE.CylinderGeometry(0.018, 0.018, 0.24, 8).rotateZ(Math.PI / 2), chrome, 0, 0.31, -0.72);   // Achsen
   mergeStatic(g);
   const wheels = [addWheel(g, 0, -0.72, 0.31, 0.12, true, tireM, rimM, 0, 20), addWheel(g, 0, 0.72, 0.32, 0.18, false, tireM, rimM, 0, 20)];
+  bikeStaender(g, [-0.13, 0.3, 0.04], 0.3, black);
   return { g, wheels };
 }
 // ---- Batpod (Nicolas 2026-11-08, nach Fotos): zwei gleich grosse, sehr breite Stollenraeder weit auseinander, Schwingen links und rechts
@@ -281,6 +290,7 @@ function buildStreetfighter() {
     F.add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 16).rotateZ(Math.PI / 2), rimC)); } }
   for (const w of wheels) { w.spin.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 10).rotateZ(Math.PI / 2), black)); radBuendeln(w.spin); w.r *= SF_K; }   // Achse; r wie das vergroesserte Rad (drehte sonst 15 % zu schnell)
   g.scale.setScalar(SF_K);                                                                                                   // alles 15 % groesser (Nicolas: neben dem Spectre zu klein)
+  bikeStaender(g, [-0.13, 0.24, 0.02], 0.27, new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.6, metalness: 0.4 }));
   return { g, wheels };
 }
 // Quader quer zur Fahrtrichtung zwischen zwei x-Werten in beliebiger Reihenfolge (fuer Teile mit sd * ..., sonst negative Breite = unsichtbar)
@@ -449,7 +459,7 @@ function buildNachtfalke(col = 0x0f1012) {
 const SPEC_NACHTFALKE = { name: "Nachtfalke", wheels: [[-0.8, -1.6], [0.8, -1.6], [-0.84, 1.55], [0.84, 1.55]], wb: 3.15, track: 1.66, pts: [-1.75, 0, 1.75], R: 1.0, circR: 0.95, enter: 3.8,
   maxN: 34, maxF: 44.4, acc: 15, steer: 0.66, jump: false, boost: true, grade: 38, camD: 8.5, camH: 1.1, seat: [-0.4, 1.15, 0.15], bodyH: 1.4, bike: false,
   exits: [[-1.9, -0.2], [1.9, -0.2], [-1.9, 1.3], [1.9, 1.3], [0, -3.8], [0, 3.8]],
-  msg: "Nachtfalke: W/S Gas/Bremse, A/D lenken, Leertaste halten = Nitro, V Kamera, R zurücksetzen, L Autoaufzug, Shift aussteigen" };
+  anzeige: "Nachtfalke (Auto)", msg: "Nachtfalke (Auto): W/S Gas/Bremse, A/D lenken, Leertaste halten = Nitro, V Kamera, R zurücksetzen, L Autoaufzug, Shift aussteigen" };
 // ---- Aventador LP 700-4 Coupe (Nicolas 2026-11-09, stilisiert, ohne Logos; Masse und Linien nach Seiten- und Draufsicht): Karosserie als Loft
 // aus Querschnitten (von oben spitz zulaufende Nase, breite Hueften, eckige Radlaeufe), Glaskanzel mit langer, flacher Frontscheibe, Dach,
 // Motorabdeckung mit Lamellen, Y-Scheinwerfer, Seiten- und Schulterhutzen, Y-Rueckleuchten, Gitter mit sechseckigem Endrohr, Diffusor.
@@ -1453,11 +1463,11 @@ const SPEC_ROLLS = { name: "Rolls-Royce", wheels: [[-0.86, -1.78], [0.86, -1.78]
   maxN: 30, maxF: 36.1, acc: 10, steer: 0.62, jump: false, grade: 35, camD: 9.5, camH: 1.2, seat: [-0.45, 1.32, 0.1], bodyH: 1.8, bike: false,
   exits: [[-1.9, -0.2], [1.9, -0.2], [-1.9, 1.3], [1.9, 1.3], [0, -4.0], [0, 4.0]],
   msg: "Rolls-Royce: W/S Gas/Bremse, A/D lenken, V Kamera, R zurücksetzen, L Autoaufzug, Shift aussteigen" };
-const SPEC_BIKE = { name: "Motorrad", wheels: [[0, -0.72], [0, 0.72]], wb: 1.44, track: 0, pts: [-0.55, 0.55], R: 0.42, circR: 0.4, enter: 2.5,
+const SPEC_BIKE = { name: "Motorrad", staender: 0.13, wheels: [[0, -0.72], [0, 0.72]], wb: 1.44, track: 0, pts: [-0.55, 0.55], R: 0.42, circR: 0.4, enter: 2.5,
   maxN: 32, maxF: 38.9, acc: 13, steer: 0.6, jump: false, grade: 45, camD: 5.5, camH: 1.0, seat: [0, 1.42, 0.25], bodyH: 1.7, bike: true,
   exits: [[-1.0, 0], [1.0, 0], [-1.1, 0.6], [1.1, 0.6], [0, -1.8], [0, 1.8]],
   msg: "Motorrad: W/S Gas/Bremse, A/D lenken, V Kamera, R zurücksetzen, L Autoaufzug, Shift absteigen" };
-const SPEC_STREETFIGHTER = { name: "Boxer-Streetfighter", wheels: [[0, -0.66 * SF_K], [0, 0.76 * SF_K]], wb: 1.42 * SF_K, track: 0, pts: [-0.7, 0.7], R: 0.46, circR: 0.45, enter: 2.6,
+const SPEC_STREETFIGHTER = { name: "Boxer-Streetfighter", staender: 0.13, wheels: [[0, -0.66 * SF_K], [0, 0.76 * SF_K]], wb: 1.42 * SF_K, track: 0, pts: [-0.7, 0.7], R: 0.46, circR: 0.45, enter: 2.6,
   maxN: 34, maxF: 50, acc: 16, steer: 0.6, jump: false, grade: 45, camD: 5.5, camH: 1.0, seat: [0, 1.42, 0.41], bodyH: 1.75, bike: true,
   exits: [[-1.0, 0], [1.0, 0], [-1.1, 0.6], [1.1, 0.6], [0, -1.9], [0, 1.9]],
   msg: "Boxer-Streetfighter: W/S Gas/Bremse, A/D lenken, V Kamera, R zurücksetzen, L Autoaufzug, Shift absteigen" };

@@ -6,6 +6,8 @@
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path");
 const WURZEL = path.resolve(__dirname, ".."), BILDER = path.join(WURZEL, "katalog", "bilder"), DATEN = path.join(WURZEL, "katalog", "daten.js"), PORT = +process.env.PORT || 4205;
+// Windows sperrt eine eben geschriebene Datei manchmal kurz (Virenscanner, Suche): dann warten und nochmal, nicht aufgeben und vor allem nicht mit leeren Daten weiterschreiben
+const nochmal = async f => { for (let v = 0; ; v++) try { return f(); } catch (e) { if (v > 11 || !/^(UNKNOWN|EBUSY|EPERM|EACCES)$/.test(e.code || "")) throw e; await new Promise(r => setTimeout(r, 150)); } };
 const ART = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".md": "text/plain; charset=utf-8", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary" };
 const lesen = (q, max) => new Promise((ok, nein) => { const T = []; let n = 0; q.on("data", d => { n += d.length; if (n > max) { nein(new Error("zu gross")); q.destroy(); } else T.push(d); }); q.on("end", () => ok(Buffer.concat(T))); q.on("error", nein); });
 let tot = 0;
@@ -15,10 +17,10 @@ http.createServer(async (q, a) => {
   try {
     if (q.method === "POST") {
       const h = q.headers.origin; if (h && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(h)) return ende(403, "nur vom eigenen Rechner");
-      if (u.pathname === "/foto") { const n = u.searchParams.get("name") || ""; if (!/^[a-z0-9-]{1,60}\.(webp|jpg)$/.test(n)) return ende(400, "Name"); const d = await lesen(q, 4e6); fs.mkdirSync(BILDER, { recursive: true }); fs.writeFileSync(path.join(BILDER, n), d); return ende(200, String(d.length)); }
-      if (u.pathname === "/masse") { const neu = JSON.parse((await lesen(q, 1e6)).toString("utf8")); let alt = {}; try { alt = JSON.parse(fs.readFileSync(DATEN, "utf8").replace(/^[\s\S]*?= /, "").replace(/;\s*$/, "")); } catch (e) {}
+      if (u.pathname === "/foto") { const n = u.searchParams.get("name") || ""; if (!/^[a-z0-9-]{1,60}\.(webp|jpg)$/.test(n)) return ende(400, "Name"); const d = await lesen(q, 4e6); fs.mkdirSync(BILDER, { recursive: true }); await nochmal(() => fs.writeFileSync(path.join(BILDER, n), d)); return ende(200, String(d.length)); }
+      if (u.pathname === "/masse") { const neu = JSON.parse((await lesen(q, 1e6)).toString("utf8")); const alt = fs.existsSync(DATEN) ? JSON.parse((await nochmal(() => fs.readFileSync(DATEN, "utf8"))).replace(/^[\s\S]*?= /, "").replace(/;\s*$/, "")) : {};
         for (const [k, v] of Object.entries(neu)) if (/^[a-z0-9-]{1,60}$/.test(k)) alt[k] = v; const Z = Object.keys(alt).sort().map(k => "  " + JSON.stringify(k) + ": " + JSON.stringify(alt[k]));
-        fs.writeFileSync(DATEN, "// Fahrzeugkatalog: am Modell gemessene Masse und Anzahl Fotos, geschrieben vom Showroom (tools/fotoserver.js), nicht von Hand aendern\nconst KATALOG_DATEN = {\n" + Z.join(",\n") + "\n};\n"); return ende(200, String(Z.length)); }
+        await nochmal(() => fs.writeFileSync(DATEN, "// Fahrzeugkatalog: am Modell gemessene Masse und Anzahl Fotos, geschrieben vom Showroom (tools/fotoserver.js), nicht von Hand aendern\nconst KATALOG_DATEN = {\n" + Z.join(",\n") + "\n};\n")); return ende(200, String(Z.length)); }
       if (u.pathname === "/netz") { tot = Date.now() + Math.min(300, +u.searchParams.get("aus") || 0) * 1000; return ende(200, "aus"); }
       return ende(404, "unbekannt");
     }

@@ -223,20 +223,20 @@ function summonVehicle(v) {
     for (const lz of v.spec.pts) { const q = { x: v.x + lz * s, z: v.z + lz * c }, qx = q.x, qz = q.z; carPush(q, v.y, v.spec.R); if (Math.hypot(q.x - qx, q.z - qz) > 0.05) { ok = false; break; } }
     if (!ok) continue;
     const surf = waterAt(v.x, v.z); if (surf !== null && v.y < surf - 0.3) continue;
-    Object.assign(v, { v: 0, vy: 0, air: false, wet: false, settled: false, steer: 0, lean: 0, pitch: gr.pitch, roll: gr.roll, safe: { x: v.x, z: v.z, y: v.y, h: v.h } });
+    Object.assign(v, { v: 0, vy: 0, air: false, wet: false, settled: false, steer: 0, lean: parkLage(v.spec), pitch: gr.pitch, roll: gr.roll, safe: { x: v.x, z: v.z, y: v.y, h: v.h } });
     carCircles(true); carPose(0); v.g.visible = true;
     CAR = prev;
     toast(v.label + " steht vor dir (" + (typeof touch !== "undefined" && touch ? "Tippen" : "Rechtsklick") + ": einsteigen)");
     return true;
   }
   Object.assign(v, saved); CAR = prev;
-  toast("Hier ist kein Platz für " + v.spec.name);
+  toast("Hier ist kein Platz für " + (v.spec.anzeige || v.spec.name));
   return false;
 }
 function carReset() {
   const s = CAR.safe || CAR.home;
   Object.assign(CAR, { x: s.x, z: s.z, y: s.y, h: s.h, v: 0, vy: 0, air: false, wet: false, lean: 0, leanv: 0 }); federAus(CAR); player.yaw = s.h; if (CAR.flying) Object.assign(CAR, { flying: false, hoverWant: false, fold: 0, lowT: 0, roll: 0, pitch: 0 });   // DeLorean im Flug: Raeder wieder unten (Review 2026-12-24)
-  toast(CAR.spec.name + " zurückgesetzt");
+  toast((CAR.spec.anzeige || CAR.spec.name) + " zurückgesetzt");
 }
 // DeLorean schwebt (Nicolas 2026-11-12): Leertaste beim Fahren (oder im Stand) klappt die Raeder in einer fluessigen Animation (1 s) flach ein, ohne
 // zu bremsen; dabei hebt er im gleichen Takt sanft ab (Schwebehoehe 0,6 m waechst mit dem Einklappen). Im Flug: W/S vor/zurueck (bis 30 m/s), A/D drehen,
@@ -392,7 +392,7 @@ function carStep(dt) {
   if (sp.bike) legenStep(C, sp, dt);   // Motorrad legt sich in die Kurve (fahrgefuehl.js)
   // Wasser: Teich, See, Meer
   const surf = waterAt(C.x, C.z), wet = surf !== null && C.y < surf - 0.6;
-  if (wet && !C.wet) toast(sp.name + " steckt im Wasser – R setzt zurück");
+  if (wet && !C.wet) toast((sp.anzeige || sp.name) + " steckt im Wasser – R setzt zurück");
   C.wet = wet;
   if (wet) C.v *= Math.pow(0.15, dt);
   // steht es trotzdem lange sehr steil (Raupen ab 80, sonst ab 60 Grad), zurueck an den letzten sicheren Punkt
@@ -471,7 +471,7 @@ function carFrame(dt) {
       const c = Math.cos(w), s = Math.sin(w), dx = v.x - tt.position.x, dz = v.z - tt.position.z;
       v.x = tt.position.x + dx * c + dz * s; v.z = tt.position.z - dx * s + dz * c; v.h += w; if (v.on) player.yaw += w;
     }
-    if (v.fe && !v.on) { if (v.towBy || v.windeBy || v.windeFall || v.dead) federAus(v); else { v.v = 0; v.lean = v.leanv = 0; federStep(v, v.spec, dt); CAR = v; carPose(0); if (!v.fe.wach) federAus(v); } }   // nach dem Aussteigen ausfedern
+    if (v.fe && !v.on) { if (v.towBy || v.windeBy || v.windeFall || v.dead) federAus(v); else { v.v = 0; const ruhig = abstellen(v, v.spec, dt); federStep(v, v.spec, dt); CAR = v; carPose(0); if (!v.fe.wach && ruhig) federAus(v); } }   // nach dem Aussteigen ausfedern
     if (v.on || v.towBy || v.windeBy || v.windeFall) continue;   // am Haken (Abschleppwagen) bzw. an der Seilwinde des Cougar (militaer.js)                                         // am Haken: Lage kommt aus towStep
     if (areaPending(v.x, v.z)) { const P = walking ? player.pos : camera.position; if (Math.hypot(P.x - v.x, P.z - v.z) < 80) areaEnsure(v.x, v.z); else continue; }   // Bereich noch nicht gebaut (kern/bereiche.js): warten, nah sofort bauen
     if (v.warten && v.warten()) continue;                                 // steht auf einem Deck, das noch gebaut wird (gekaufte Autos, ui/handy.js)
@@ -488,7 +488,7 @@ function carFrame(dt) {
       else if (gr.y < v.y) { v.settled = false; v.y = Math.max(gr.y, v.y - 9 * dt); }
       else v.settled = true;
     }
-    v.v = 0; v.lean = v.leanv = 0; carCircles(true); carPose(dt);
+    v.v = 0; if (!v.fe) { v.lean = parkLage(v.spec); v.leanv = 0; } carCircles(true); carPose(dt);
   }
   CAR = active || prev;
   if (active) {

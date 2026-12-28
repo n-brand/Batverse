@@ -1,7 +1,7 @@
 // Showroom: welche Dateien ein Fahrzeug bzw. ein Raum braucht (d = Nummern in dateien, in dieser Reihenfolge laden), f = Baufunktion, a = ihre Werte, s = SPEC. Erzeugt von tools/showroom-teile.js, nicht von Hand aendern
 "use strict";
-const TEILE = { immer: ["js/kern/basis.js","showroom/raeume.js"], dateien: [ "js/gotham/geraete-bau.js", "js/fahrzeuge/modellbau.js", "js/kern/oberflaechen.js", "js/fahrzeuge/modelle.js", "js/fahrzeuge/fahrgefuehl.js", "werkstatt/flug-shim.js", "js/fahrzeuge/boote-bau.js", "js/fahrzeuge/flamme2.js", "js/fahrzeuge/spectre2.js", "js/fahrzeuge/panzer2.js", "js/fahrzeuge/the-bat.js", "js/fahrzeuge/heli.js", "js/fahrzeuge/militaer.js", "js/fahrzeuge/jet.js", "js/fahrzeuge/jet2.js", "js/fahrzeuge/tumbler2.js", "js/fahrzeuge/tumbler3.js", "js/fahrzeuge/batpod2.js", "js/fahrzeuge/guerteltier.js", "js/fahrzeuge/hornisse.js", "js/fahrzeuge/nachtfalke2.js", "js/fahrzeuge/motorrad2.js", "js/fahrzeuge/rolls2.js", "js/fahrzeuge/concept2.js", "js/fahrzeuge/aventador2.js", "js/fahrzeuge/terzo2.js", "js/fahrzeuge/delorean2.js", "js/fahrzeuge/gklasse2.js", "js/fahrzeuge/streetfighter2.js", "js/fahrzeuge/bmw-i8.js", "js/fahrzeuge/mclaren-artura.js", "js/fahrzeuge/lykan.js", "js/fahrzeuge/aventador3.js", "js/fahrzeuge/revuelto.js", "js/fahrzeuge/lykan2.js", "js/fahrzeuge/terzo3.js", "js/fahrzeuge/terzo4.js", "js/fahrzeuge/titan.js", "js/fahrzeuge/sterrato.js", "js/fahrzeuge/urus.js", "js/fahrzeuge/artura2.js", "js/fahrzeuge/centodieci.js", "js/fahrzeuge/revuelto2.js", "js/fahrzeuge/bmw-i8-2.js", "js/fahrzeuge/steinbock.js", "js/fahrzeuge/the-bat2.js", "js/fahrzeuge/cougar2.js", "js/fahrzeuge/schulheli2.js", "js/fahrzeuge/privatheli.js", "js/fahrzeuge/polizei2.js", "js/fahrzeuge/polizeiwagen2.js", "js/fahrzeuge/polizeimotorrad2.js", "js/fahrzeuge/polizeiheli2.js", "js/fahrzeuge/feuerwehr2.js", "js/fahrzeuge/feuerwehrkran2.js", "js/fahrzeuge/nutzfahrzeuge2.js", "js/fahrzeuge/bus2.js", "js/fahrzeuge/kipper2.js", "js/fahrzeuge/piranha2.js", "js/fahrzeuge/duro2.js", "js/fahrzeuge/minotaurus2.js", "js/fahrzeuge/kampfheli2.js", "js/fahrzeuge/polizei-pickup3.js", "js/fahrzeuge/polizei-van3.js", "js/fahrzeuge/geldtransporter3.js", "js/fahrzeuge/abschleppwagen3.js", "js/fahrzeuge/limousine.js", "js/fahrzeuge/cullinan.js", "js/fahrzeuge/geldtransporter4.js", "js/fahrzeuge/f150.js", "js/fahrzeuge/raptor6x6.js", "js/fahrzeuge/revuelto-polizei.js", "js/fahrzeuge/rotmilan.js", "js/fahrzeuge/axolotl.js", "js/fahrzeuge/rabe.js", "js/fahrzeuge/rocket3.js", "js/fahrzeuge/honda-v4.js", "js/fahrzeuge/nashorn.js", "js/fahrzeuge/boote2.js", "js/fahrzeuge/yacht.js", "js/gelaende/wald2.js", "showroom/raum-wald.js", "showroom/raum-wald-leicht.js" ],
-  raum: { wald: [1, 2, 5, 80, 81], waldLeicht: [5, 82] },
+const TEILE = { immer: ["js/kern/basis.js","showroom/raeume.js"], dateien: [ "js/gotham/geraete-bau.js", "js/fahrzeuge/modellbau.js", "js/kern/oberflaechen.js", "js/fahrzeuge/modelle.js", "js/fahrzeuge/fahrgefuehl.js", "werkstatt/flug-shim.js", "js/fahrzeuge/boote-bau.js", "js/fahrzeuge/flamme2.js", "js/fahrzeuge/spectre2.js", "js/fahrzeuge/panzer2.js", "js/fahrzeuge/the-bat.js", "js/fahrzeuge/heli.js", "js/fahrzeuge/militaer.js", "js/fahrzeuge/jet.js", "js/fahrzeuge/jet2.js", "js/fahrzeuge/tumbler2.js", "js/fahrzeuge/tumbler3.js", "js/fahrzeuge/batpod2.js", "js/fahrzeuge/guerteltier.js", "js/fahrzeuge/hornisse.js", "js/fahrzeuge/nachtfalke2.js", "js/fahrzeuge/motorrad2.js", "js/fahrzeuge/rolls2.js", "js/fahrzeuge/concept2.js", "js/fahrzeuge/aventador2.js", "js/fahrzeuge/terzo2.js", "js/fahrzeuge/delorean2.js", "js/fahrzeuge/gklasse2.js", "js/fahrzeuge/streetfighter2.js", "js/fahrzeuge/bmw-i8.js", "js/fahrzeuge/mclaren-artura.js", "js/fahrzeuge/lykan.js", "js/fahrzeuge/aventador3.js", "js/fahrzeuge/revuelto.js", "js/fahrzeuge/lykan2.js", "js/fahrzeuge/terzo3.js", "js/fahrzeuge/terzo4.js", "js/fahrzeuge/titan.js", "js/fahrzeuge/sterrato.js", "js/fahrzeuge/urus.js", "js/fahrzeuge/artura2.js", "js/fahrzeuge/centodieci.js", "js/fahrzeuge/revuelto2.js", "js/fahrzeuge/bmw-i8-2.js", "js/fahrzeuge/steinbock.js", "js/fahrzeuge/the-bat2.js", "js/fahrzeuge/cougar2.js", "js/fahrzeuge/schulheli2.js", "js/fahrzeuge/privatheli.js", "js/fahrzeuge/polizei2.js", "js/fahrzeuge/polizeiwagen2.js", "js/fahrzeuge/polizeimotorrad2.js", "js/fahrzeuge/polizeiheli2.js", "js/fahrzeuge/feuerwehr2.js", "js/fahrzeuge/feuerwehrkran2.js", "js/fahrzeuge/nutzfahrzeuge2.js", "js/fahrzeuge/bus2.js", "js/fahrzeuge/kipper2.js", "js/fahrzeuge/piranha2.js", "js/fahrzeuge/duro2.js", "js/fahrzeuge/minotaurus2.js", "js/fahrzeuge/kampfheli2.js", "js/fahrzeuge/polizei-pickup3.js", "js/fahrzeuge/polizei-van3.js", "js/fahrzeuge/geldtransporter3.js", "js/fahrzeuge/abschleppwagen3.js", "js/fahrzeuge/limousine.js", "js/fahrzeuge/cullinan.js", "js/fahrzeuge/geldtransporter4.js", "js/fahrzeuge/f150.js", "js/fahrzeuge/raptor6x6.js", "js/fahrzeuge/revuelto-polizei.js", "js/fahrzeuge/revuelto-batman.js", "js/fahrzeuge/rotmilan.js", "js/fahrzeuge/axolotl.js", "js/fahrzeuge/rabe.js", "js/fahrzeuge/rocket3.js", "js/fahrzeuge/honda-v4.js", "js/fahrzeuge/nashorn.js", "js/fahrzeuge/boote2.js", "js/fahrzeuge/yacht.js", "js/gelaende/wald2.js", "showroom/raum-wald.js", "showroom/raum-wald-leicht.js" ],
+  raum: { wald: [1, 2, 5, 81, 82], waldLeicht: [5, 83] },
   fahrzeug: {
     "Tumbler": { d: [3, 5], f: () => buildTumbler, a: [0x16181b, 0x0d0e10], s: () => SPEC_TUMBLER },
     "Tumbler 2": { d: [1, 2, 3, 5, 7, 15], f: () => buildTumbler2, a: [], s: () => SPEC_TUMBLER2 },
@@ -13,6 +13,7 @@ const TEILE = { immer: ["js/kern/basis.js","showroom/raeume.js"], dateien: [ "js
     "The Bat": { d: [3, 4, 5, 10], f: () => buildTheBat, a: [] },
     "The Bat 2": { d: [1, 2, 3, 4, 5, 10, 11, 45], f: () => buildTheBat2, a: [] },
     "Gürteltier": { d: [1, 2, 3, 4, 5, 7, 18], f: () => buildGuerteltier, a: [], s: () => SPEC_GUERTELTIER },
+    "Batman Revuelto": { d: [1, 3, 4, 5, 7, 22, 23, 24, 32, 33, 42, 72], f: () => buildRevueltoBatman, a: [], s: () => SPEC_REVUELTO_BATMAN },
     "Hornisse": { d: [1, 3, 4, 5, 19], f: () => buildHornisse, a: [], s: () => SPEC_HORNISSE },
     "Aventador LP 700-4": { d: [3, 5], f: () => buildAventador, a: [], s: () => SPEC_AVENTADOR },
     "Aventador LP 700-4 2": { d: [1, 3, 5, 22, 23, 24], f: () => buildAventador2, a: [], s: () => SPEC_AVENTADOR2 },
@@ -56,12 +57,12 @@ const TEILE = { immer: ["js/kern/basis.js","showroom/raeume.js"], dateien: [ "js
     "Boxer-Streetfighter": { d: [3, 5], f: () => buildStreetfighter, a: [], s: () => SPEC_STREETFIGHTER },
     "Boxer-Streetfighter 2": { d: [1, 3, 5, 22, 23, 28], f: () => buildStreetfighter2, a: [], s: () => SPEC_STREETFIGHTER2 },
     "BMW R 1300 Titan": { d: [1, 3, 5, 7, 22, 23, 37], f: () => buildTitan, a: [], s: () => SPEC_TITAN },
-    "Nashorn": { d: [1, 2, 3, 5, 22, 23, 77], f: () => buildNashorn, a: [], s: () => SPEC_NASHORN },
-    "Rotmilan": { d: [1, 3, 5, 22, 23, 72], f: () => buildRotmilan, a: [], s: () => SPEC_ROTMILAN },
-    "Axolotl": { d: [1, 2, 3, 4, 5, 22, 23, 73], f: () => buildAxolotl, a: [], s: () => SPEC_AXOLOTL },
-    "Triumph Rocket 3": { d: [1, 3, 5, 22, 23, 75], f: () => buildRocket3, a: [], s: () => SPEC_ROCKET3 },
-    "Honda V4 Concept": { d: [1, 2, 3, 5, 22, 23, 76], f: () => buildHondaV4, a: [], s: () => SPEC_HONDA_V4 },
-    "Rabe": { d: [1, 3, 5, 22, 23, 74], f: () => buildRabe, a: [], s: () => SPEC_RABE },
+    "Nashorn": { d: [1, 2, 3, 5, 22, 23, 78], f: () => buildNashorn, a: [], s: () => SPEC_NASHORN },
+    "Rotmilan": { d: [1, 3, 5, 22, 23, 73], f: () => buildRotmilan, a: [], s: () => SPEC_ROTMILAN },
+    "Axolotl": { d: [1, 2, 3, 4, 5, 22, 23, 74], f: () => buildAxolotl, a: [], s: () => SPEC_AXOLOTL },
+    "Triumph Rocket 3": { d: [1, 3, 5, 22, 23, 76], f: () => buildRocket3, a: [], s: () => SPEC_ROCKET3 },
+    "Honda V4 Concept": { d: [1, 2, 3, 5, 22, 23, 77], f: () => buildHondaV4, a: [], s: () => SPEC_HONDA_V4 },
+    "Rabe": { d: [1, 3, 5, 22, 23, 75], f: () => buildRabe, a: [], s: () => SPEC_RABE },
     "Steinbock": { d: [1, 3, 4, 5, 22, 44], f: () => buildSteinbock, a: [], s: () => SPEC_STEINBOCK },
     "Gotham Police": { d: [3, 5], f: () => buildPolice, a: [], s: () => SPEC_POLICE },
     "Gotham Police 2": { d: [1, 3, 5, 22, 23, 24, 49], f: () => buildPolice2, a: [], s: () => SPEC_POLICE2 },
@@ -119,11 +120,11 @@ const TEILE = { immer: ["js/kern/basis.js","showroom/raeume.js"], dateien: [ "js
     "Schulungshelikopter": { d: [1, 2, 3, 4, 5, 10, 11, 12, 46], f: () => buildSchulHeli, a: [1] },
     "Schulungshelikopter 2": { d: [1, 2, 3, 4, 5, 10, 11, 12, 46, 47], f: () => buildSchulheli2, a: [1] },
     "Privathelikopter": { d: [1, 2, 3, 4, 5, 10, 11, 12, 46, 48], f: () => buildPrivatheli, a: [1] },
-    "Wayne Yacht": { d: [1, 3, 5, 22, 79], f: () => buildYacht, a: [] },
+    "Wayne Yacht": { d: [1, 3, 5, 22, 80], f: () => buildYacht, a: [] },
     "Schnellboot": { d: [3, 5, 6], f: () => bauSchnellboot, a: [] },
-    "Schnellboot 2": { d: [1, 2, 3, 5, 22, 78], f: () => buildSchnellboot2, a: [] },
+    "Schnellboot 2": { d: [1, 2, 3, 5, 22, 79], f: () => buildSchnellboot2, a: [] },
     "Boot": { d: [3, 5, 6], f: () => bauBoot, a: [] },
-    "Boot 2": { d: [1, 2, 3, 5, 22, 78], f: () => buildBoot2, a: [] },
+    "Boot 2": { d: [1, 2, 3, 5, 22, 79], f: () => buildBoot2, a: [] },
     "U-Boot": { d: [3, 5, 6], f: () => bauUBoot, a: [] },
-    "U-Boot 2": { d: [1, 2, 3, 5, 22, 78], f: () => buildUBoot2, a: [] }
+    "U-Boot 2": { d: [1, 2, 3, 5, 22, 79], f: () => buildUBoot2, a: [] }
   } };

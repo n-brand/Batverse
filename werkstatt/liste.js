@@ -70,7 +70,7 @@ const WK_DATEIEN = [
   "js/fahrzeuge/geldtransporter4.js",
   "js/fahrzeuge/f150.js",
   "js/fahrzeuge/raptor6x6.js",
-  "js/fahrzeuge/revuelto-polizei.js",
+  "js/fahrzeuge/revuelto-polizei.js", "js/fahrzeuge/revuelto-batman.js",
   "js/fahrzeuge/rotmilan.js",
   "js/fahrzeuge/axolotl.js",
   "js/fahrzeuge/rabe.js",
@@ -135,6 +135,8 @@ const WK_DATEIEN = [
   "werkstatt/casino-real.js",
   "werkstatt/figuren-neu.js",
   "js/gelaende/wald2.js",
+  "js/gelaende/fels2.js",
+  "js/gelaende/klippe2.js",
   "js/gotham/strasse2.js",
   "js/gotham/ubahn2.js",
   "js/haus/manor2.js",
@@ -180,6 +182,7 @@ const WK_FAHRZEUGE = [
   { spec: SPEC_REVUELTO, bau: () => buildRevuelto() },
   { spec: SPEC_REVUELTO2, bau: () => buildRevuelto2() },
   { spec: SPEC_REVUELTO_POLIZEI, bau: () => buildRevueltoPolizei() },
+  { spec: SPEC_REVUELTO_BATMAN, bau: () => buildRevueltoBatman() },
   { spec: SPEC_STERRATO, bau: () => buildSterrato() },
   { spec: SPEC_STERRATO2, bau: () => buildSterrato2() },
   { spec: SPEC_URUS, bau: () => buildUrus() },
@@ -262,7 +265,7 @@ const WK_FAHRZEUGE = [
 // Name im Katalog -> Schluessel in FLUG (werkstatt.js) und die Datei, die das Geraet anlegt
 const WK_FLUG = { "The Bat": ["bat", "js/fahrzeuge/the-bat.js"], "The Bat 2": ["bat2", "js/fahrzeuge/the-bat2.js"], "Cougar": ["cougar", "js/fahrzeuge/militaer.js"], "Cougar 2": ["cougar2", "js/fahrzeuge/cougar2.js"], "Schulungshelikopter": ["schulheli", "js/fahrzeuge/militaer.js"], "Schulungshelikopter 2": ["schulheli2", "js/fahrzeuge/schulheli2.js"],
   "Polizei-Helikopter": ["heli", "js/fahrzeuge/heli.js"], "Polizei-Helikopter 2": ["heli2", "js/fahrzeuge/polizeiheli2.js"], "Kampfhubschrauber": ["kampfheli", "js/fahrzeuge/militaer.js"], "Kampfhubschrauber 2": ["kampfheli2", "js/fahrzeuge/kampfheli2.js"], "Privathelikopter": ["privatheli", "js/fahrzeuge/privatheli.js"], "Kampfjet": ["jet", "js/fahrzeuge/jet.js"], "Kampfjet 2": ["jet2", "js/fahrzeuge/jet2.js"] };
-// Pakete, die erst bei Bedarf kommen: figur = Fahrer am Steuer, person = zu Fuss gehen mit Inventar, Handy, Waffen und Spielfenstern, batman = als Batman 2 oder Bruce Wayne 2 laufen
+// Pakete, die erst bei Bedarf kommen: figur = Fahrer am Steuer, person = zu Fuss gehen mit Inventar, Handy, Waffen und Spielfenstern, batman = die neuste Figur dazu (batman-ich.js)
 const WK_PAKETE = {
   figur: ["js/spieler/figur.js", "js/spieler/batman2.js", "js/spieler/sitzen.js"],
   person: ["js/gotham/bankautomat.js", "js/gotham/wertsachen.js", "js/gotham/tresor.js", "js/gotham/spielautomat-modell.js", "js/ui/laptop.js", "werkstatt/person.js", "js/ui/inventar.js", "js/ui/konto.js", "js/ui/roulette.js", "js/ui/jetons.js", "js/ui/spielautomat.js", "js/ui/koffer.js", "js/ui/muell.js", "js/ui/nachtsicht.js", "js/ui/casino-spiele.js", "js/ui/handy.js", "js/gotham/gotham-parkautos.js", "js/ui/dating.js", "js/ui/kalender.js", "js/ui/vorschau.js", "js/ui/akte.js",

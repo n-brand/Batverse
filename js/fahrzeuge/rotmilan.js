@@ -228,7 +228,7 @@ function* buildRotmilanT(farbe = 0xb8101a) {
   return { g, wheels: [wv, wh], licht, staender };
 }
 const buildRotmilan = mbStuecke(buildRotmilanT);
-const SPEC_ROTMILAN = { name: "Rotmilan", wheels: [[0, -0.773], [0, 0.773]], wb: 1.546, track: 0, pts: [-0.65, 0.65], R: 0.46, circR: 0.45, enter: 2.6,
+const SPEC_ROTMILAN = { name: "Rotmilan", staender: 0.13, wheels: [[0, -0.773], [0, 0.773]], wb: 1.546, track: 0, pts: [-0.65, 0.65], R: 0.46, circR: 0.45, enter: 2.6,
   maxN: 38, maxF: 64, acc: 20, steer: 0.36, jump: false, boost: false, grade: 45, camD: 5.2, camH: 0.95, seat: [0, 1.46, 0.14], bodyH: 1.65, bike: true,
   exits: [[-1.0, 0], [1.0, 0], [-1.1, 0.6], [1.1, 0.6], [0, -1.9], [0, 1.9]],
   msg: "Rotmilan: W/S Gas/Bremse, A/D lenken, V Kamera, R zurücksetzen, L Autoaufzug, Shift absteigen" };

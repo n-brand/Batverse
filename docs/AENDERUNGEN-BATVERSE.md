@@ -4,6 +4,21 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Klippe 2, zwei Höhleneingänge, Batman Revuelto, Motorräder auf dem Ständer, Auswahl der Werkstatt** (Nicolas 2026-12-28: "in der werkstatt klippe v2 machen also einen teil der klippe mit wasser und oben gras - und dann noch höhleneingang v2 beim wasserfall - und noch höhleneingan v2 beim meer"; Stand 2026-12-29).
+  - *Klippe 2* (`js/gelaende/klippe2.js`): 64 m Steilküste mit geschichtetem Fels, Felsnadel, Brandung mit Schaum und Gischt, Wiese mit Pfad und Möwen. Zu Fuss kann man über die Kante springen.
+  - *Höhleneingang Wasserfall 2*: Bach mit Steinen, freier Fall über 22 m in einem Stück, Rinnsale, Teich, Farn und Moos. Dahinter die Grotte mit Tropfsteinen, Pfütze, blauem Licht und Fledermäusen. **Befahrbar** ("Hier fahren"): Der Vorhang teilt sich, durch die flache Furt geht es auf dem Kiesweg ins Tal.
+  - *Höhleneingang Meer 2*: Der Wassertunnel biegt nach rechts ab und wird zur Halle mit Felssims, Steg, Stahltor und schwachem Licht. Zu Fuss watet man hinein und steigt über Trittsteine auf den Sims.
+  - *Fels und Wasser* (`js/gelaende/fels2.js`): Bausteine für weitere Orte (Wand, Höhle, Brocken, Wasser, Wasserfall, Gischt). Im Inneren fehlt das Himmelslicht wirklich, dort leuchten nur die Lampen.
+  - *Batman Revuelto* (`js/fahrzeuge/revuelto-batman.js`, nach einem Bild): Panzerplatten von Schwarz bis Grau, Kanzel auf dem Dach, innen weiss und schwarz, Nitrodüse im Heck, Heckblatt ab 90 km/h, Licht schaltbar. Umriss im Mittel 0,7 cm neben dem Bild; Front, Heck und Draufsicht sind frei gestaltet, dazu gab es keine Vorlage.
+  - *Motorräder* lehnen abgestellt 7,4° auf dem Seitenständer (Spiel, Werkstatt, Showroom, Katalogfotos). Beim Aufsteigen richten sie sich auf, der Ständer klappt ein. Batpod, Nashorn, Rabe und Hornisse stehen gerade.
+  - *Auswahl der Werkstatt*: zwei Listen "Fahrzeuge und Tiere" und "Modelle", nur mit den neusten Fassungen, ältere über "Version". Die Bedienung ist unten eingeklappt.
+  - *Tiernamen* tragen überall die Art dahinter: Rabe (Motorrad), Gürteltier (Auto), Nachtfalke (Auto), The Bat (Fluggerät) ...
+  - *Schatten im Showroom*: Das Gegenlicht wanderte mit der Kamera mit, jetzt steht alles Licht fest. Der Drehteller der Werkstatt dreht die Kamera statt das Modell.
+  - *Zu Fuss in der Werkstatt* läuft man immer als neuster Bruce, mit Batsuit als neuster Batman.
+  - *Serpentinen* sind in der Werkstatt wieder befahrbar (seit dem Umbau ging das nicht).
+  - *Fotoserver*: Sperrt Windows die Datendatei kurz, wartet er und versucht es nochmal. Vorher brach er ab und hätte im schlimmsten Fall alle Masse im Katalog verloren. Motorräder werden aufrecht gemessen.
+  - *Geprüft*: alle drei Orte von allen Seiten, Wasserfall mit dem Motorrad durchfahren, Klippe und Meereshöhle zu Fuss. Im Spiel lädt alles ohne Fehler; Motorrad aufsteigen, Kurve, absteigen. Batman Revuelto gefahren mit Nitro. Schatten im Showroom aus vier Richtungen gemessen.
+  - *Nicht geprüft*: Handy, Nacht, Ton; die neuen Orte auf schwachen Rechnern (je 600 bis 700 Tausend Dreiecke).
 - **Fahrgefühl: Fliehkraft, Federung und Kamera in der Kurve** (Nicolas 2026-12-28: "da soll die kamera perspektive leicht in die richtung mitdrehen in die man steuert", "ich will beim steuern die zentrifugalkraft sehen können - reifen sollen bumper haben also so wackeln abfedern können", "auch bei boot und flugzeug").
   - *Autos*: Die Karosserie hängt an einer gedachten Feder über den Rädern. In der Kurve drückt die Fliehkraft sie nach aussen (flache Sportwagen 3,4°, Rolls-Royce 4,8°, Löschfahrzeug 6,4°), beim Bremsen taucht die Nase ein, beim Gasgeben das Heck. Bordsteine, Gras und Landungen federn nach, jedes Rad folgt einzeln dem Boden. Die Räder bleiben dabei am Boden, auch die Ketten der Panzer; ein Panzerschuss schaukelt die Wanne. Beim Einsteigen sackt es links kurz ein.
   - *Motorräder*: legen sich bis 42° in die Kurve (mit sehr breiten Reifen etwas weniger), der Fahrer geht mit.

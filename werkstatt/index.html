@@ -16,6 +16,7 @@
     #ui a { color: var(--muted); text-decoration: none; }
     #ui a:hover { color: var(--text); }
     #ui label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+    select.leer { color: var(--muted); }
     select { width: 100%; font: inherit; color: var(--text); background: #11141a; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
     .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
     .row button { flex: 1 1 auto; font: inherit; font-weight: 700; font-size: 13px; color: var(--text); background: transparent; border: 2px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
@@ -25,7 +26,8 @@
     #info table { width: 100%; border-collapse: collapse; }
     #info td { padding: 2px 0; border-bottom: 1px solid #ffffff10; }
     #info td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-    #keys { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    #keys { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+    #keys summary { cursor: pointer; font-weight: 700; color: var(--text); } #keys p { margin: 8px 0 0; }
     #keys b { color: var(--text); }
     .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
     #info .note button { font: inherit; font-weight: 700; color: var(--text); background: transparent; border: 2px solid var(--line); border-radius: 999px; padding: 3px 10px; margin-right: 4px; cursor: pointer; }
@@ -71,9 +73,11 @@
   <div id="ui">
     <div class="nav"><a href="../">← Batverse</a><a href="../spiel.html">Spiel</a><a href="../gotham/umsetzung.html">Umsetzungsplan</a></div>
     <h1>Werkstatt</h1>
-    <div class="note">Immer genau ein Objekt auf einer flachen Platte (ein Feld = 1 m). Beim Fahren kommen Platten dazu.</div>
-    <label for="pick">Objekt</label>
+    <label for="pick">Fahrzeuge und Tiere</label>
     <select id="pick"></select>
+    <label for="pick2">Modelle</label>
+    <select id="pick2"></select>
+    <div id="fassung" hidden><label for="ver">Version</label><select id="ver"></select></div>
     <div class="row" role="group" aria-label="Ansicht">
       <button id="m-orbit" aria-pressed="true">1 Ansehen</button>
       <button id="m-drive" aria-pressed="false">2 Fahren</button>
@@ -82,7 +86,7 @@
       <button id="m-geist" aria-pressed="false">5 Geist</button>
     </div>
     <div id="info"></div>
-    <div id="keys"><b>Tasten 1-5:</b> Ansehen, Fahren, Drehteller, Person, Geist (auch G). <b>Geist:</b> Linksklick fängt die Maus, WASD fliegen, Leertaste hoch, C runter, Shift schneller, Esc zurück. <b>M</b> Ton an/aus. <b>Fahren:</b> Linksklick fängt die Maus (Blick drehen), nochmal Linksklick oder Esc gibt sie frei; W/S Gas/Bremse, A/D lenken, Leertaste Sprung (Tumbler, Batpod u. a., ab 50 km/h) bzw. Nitro (Nachtfalke), sonst Handbremse (Panzer: schießen, auch Linksklick bei gefangener Maus, Mausrad Zoom; Löschfahrzeug: Wasser spritzen), V Fahrersicht, R zurück zum Start. <b>Ansehen:</b> ziehen = drehen, Mausrad = Zoom. <b>O</b> Licht an/aus. <b>T</b> (als Person) Liste aller Objekte. Hubschrauber, Jet und The Bat fliegen wie im Spiel.</div>
+    <details id="keys"><summary>Bedienung</summary><p>Immer genau ein Objekt auf einer flachen Platte (ein Feld = 1 m). Beim Fahren kommen Platten dazu.</p><p><b>Tasten 1-5:</b> Ansehen, Fahren, Drehteller, Person, Geist (auch G).</p><p><b>Geist:</b> Linksklick fängt die Maus, WASD fliegen, Leertaste hoch, C runter, Shift schneller, Esc zurück. <b>M</b> Ton an/aus.</p><p><b>Fahren:</b> Linksklick fängt die Maus (Blick drehen), nochmal Linksklick oder Esc gibt sie frei; W/S Gas/Bremse, A/D lenken, Leertaste Sprung (Tumbler, Batpod u. a., ab 50 km/h) bzw. Nitro (Nachtfalke), sonst Handbremse (Panzer: schiessen, auch Linksklick bei gefangener Maus, Mausrad Zoom; Löschfahrzeug: Wasser spritzen), V Fahrersicht, R zurück zum Start.</p><p><b>Ansehen:</b> ziehen = drehen, Mausrad = Zoom. <b>O</b> Licht an/aus. <b>T</b> (als Person) Liste aller Objekte. Hubschrauber, Jet und The Bat fliegen wie im Spiel.</p></details>
   </div>
   <div id="speed" hidden>0 km/h</div>
   <div id="nitro" hidden><span>NITRO</span><i><b></b></i></div>
@@ -127,6 +131,7 @@
       "werkstatt/geraete.js",
       "werkstatt/teile.js",
       "werkstatt/werkstatt.js",
+      "werkstatt/fahrorte.js",
       "js/kern/kontext.js",
       "werkstatt/zeichnen.js",
       "werkstatt/geist.js"

@@ -28,6 +28,7 @@ const SITZE = {
   "Lamborghini Revuelto": sitzAuto(-0.36, 0.405, 0.077, 0.72, 0.49, [0.661, -0.427, 0.16], [0.235, -0.591]),
   "Lamborghini Revuelto 2": sitzAuto(-0.36, 0.341, -0.038, 0.78, 0.46, [0.715, -0.4, 0.16], [0.235, -0.72]),
   "Gotham Police Revuelto": sitzAuto(-0.36, 0.341, -0.038, 0.78, 0.46, [0.715, -0.4, 0.16], [0.235, -0.72]),
+  "Batman Revuelto": sitzAuto(-0.36, 0.341, -0.038, 0.78, 0.46, [0.715, -0.4, 0.16], [0.235, -0.72]),
   "Lamborghini Terzo Millennio 2": sitzAuto(-0.3, 0.42, -0.006, 0.6, 0.43, [0.668, -0.515, 0.166], [0.217, -0.531]),
   "Lamborghini Terzo Millennio 3": sitzAuto(-0.33, 0.348, -0.348, 0.72, 0.49, [0.62, -0.66, 0.15], [0.2, -0.923]),
   "Lamborghini Terzo Millennio 4": sitzAuto(-0.325, 0.351, -0.15, 0.665, 0.5, [0.605, -0.555, 0.163], [0.2, -0.74]),

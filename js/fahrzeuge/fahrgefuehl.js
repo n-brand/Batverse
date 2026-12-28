@@ -46,8 +46,11 @@ function fgReifen(C) { if (C.fgW === C.wheels) return C.fgB; let b = 0, r = 0.32
 // Zweirad: Schraeglage aus der Fliehkraft, bis 41 Grad, mit sehr breiten Reifen weniger
 function legenStep(C, sp, dt) { if (!(dt > 0)) return; const b = fgReifen(C)[2]; feder(C, "lean", GEFUEHL.legen * Math.max(0.5, 0.74 - 0.7 * Math.max(0, b - 0.1)) * Math.tanh((C.v || 0) * (C.gier || 0) / 14), 7.5, 0.8, dt); }
 
+// Abgestellt: Zweirad sinkt auf den Seitenstaender (parkLage, modelle.js). Rueckgabe true, wenn es ruhig steht
+function abstellen(C, sp, dt) { const z = parkLage(sp); if (!sp.bike) { C.lean = C.leanv = 0; return true; } feder(C, "lean", z, 5.5, 0.7, dt); return Math.abs(C.lean - z) < 0.001 && Math.abs(C.leanv) < 0.008; }
 // Lage setzen: h = Richtung (mit Driftwinkel), roll = Querneigung des Bodens bzw. Schraeglage des Zweirads
 function federPose(C, h, roll) { const g = C.g, sp = C.spec, F = C.fe; g.position.set(C.x, C.y || 0, C.z); g.rotation.set(C.pitch || 0, h, roll || 0, "YXZ");
+  if (sp.bike && sp.staender) { const S = bikeStand(g, sp); if (S && S.userData.staender === 2) S.rotation.x = -1.35 * clamp01(Math.abs((roll || 0) - sp.staender) / sp.staender - 0.05); }   // einfacher Staender klappt hoch, sobald es aufgerichtet ist
   if (sp.bike && roll) { const [a, q] = fgReifen(C); g.position.y += a * Math.abs(Math.sin(roll)) + q * (1 - Math.cos(roll)); }
   if (!F || !F.W) return; const k = g.scale.y || 1, W = F.W; let { y, p, r } = F;
   if (!sp.bike) { const eck = Math.abs(r) * W.quer + Math.abs(p) * W.laengs - y; if (eck > W.tief) { const f = W.tief / eck; p *= f; r *= f; if (y < 0) y *= f; } }   // Kurve, Bremsen und Bodenwelle zusammen: keine Ecke der Karosserie sinkt tiefer als W.tief (sonst schleift sie)

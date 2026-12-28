@@ -214,3 +214,6 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 
 80. **Soll der BMW R 1300 Titan im Spiel den Boxer-Streetfighter ablösen?** Er ist seit heute dessen neuste Fassung. Betroffen wären Platz 4 in der Garage und der Handy-Shop.
    - *Bis dahin:* im Spiel fährt der Boxer-Streetfighter weiter.
+
+81. **Sollen Klippe 2 und die beiden Höhleneingänge 2 ins Spiel?** Sie sind als einzelne Stücke für die Werkstatt gebaut. Im Spiel müssten sie an das Gelände, die Strasse hinter dem Wasserfall und den Wassertunnel angepasst werden; am einfachsten zuerst der Wasserfall.
+    - *Bis dahin:* nur in der Werkstatt, im Spiel bleibt alles, wie es ist.

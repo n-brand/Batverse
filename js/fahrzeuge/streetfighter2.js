@@ -118,6 +118,7 @@ function* buildStreetfighter2T() {
   // ---- Zusammenfassen; Anzeige misst das Tempo an der Drehung des Vorderrads (gilt in Spiel und Werkstatt) ----
   const klein = new Set([alu, stahl, licht, rot, blink, schirm]), wirft = m => !klein.has(m); S.fertig(g, wirft); yield; for (const o of L.fertig(vorn, wirft)) if (o.material === schirm) { const T0 = { r: 0, t: 0, v: 0, s: "" }; o.onBeforeRender = () => { const t = performance.now(), dt = (t - T0.t) / 1000, r = wv.spin.rotation.x; if (dt < 0.1) return; const v = dt < 0.6 ? Math.abs(r - T0.r) * RAD / dt : 0; T0.v += (Math.min(80, v) - T0.v) * Math.min(1, dt * 6); T0.r = r; T0.t = t;
     const k = Math.round(T0.v * 3.6), G = [0, 52, 84, 116, 146, 172, 400], n = k < 2 ? 0 : G.findIndex(q => k < q), dz = n ? 0.28 + 0.6 * clamp01((k - G[n - 1] * 0.55) / (Math.min(G[n], 200) - G[n - 1] * 0.55)) : 0.12, s = k + "|" + n + "|" + Math.round(dz * 42); if (s !== T0.s) { T0.s = s; male(k < 2 ? 0 : k, dz, n || "N"); } }; }
+  bikeStaender(g, [-0.125, 0.23, 0.03], 0.29, new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.55, metalness: 0.45 }));   // Seitenstaender (modelle.js)
   return { g, wheels: [wv, wh] };
 }
 const buildStreetfighter2 = mbStuecke(buildStreetfighter2T);

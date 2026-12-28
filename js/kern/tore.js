@@ -58,7 +58,7 @@ function parkInBay(b) {
   toast(b.y != null ? "Eingeparkt (" + b.name + ")" : "Eingeparkt auf Platz " + b.n);
 }
 function enterVehicle(v) { if (v && v.lazy) vehReal(v); const ok = v && v.isShip ? useShip(v) : BOATS.includes(v) ? useBoat(v) : FLYS.includes(v) ? ((FLY = v), useFly()) : JETS.includes(v) ? ((JET = v), useJet()) : useCar(v); if (!ok) toast("Näher hingehen zum Einsteigen"); }
-const vehName = v => v.isShip ? v.label : BOATS.includes(v) ? v.name : FLYS.includes(v) ? v.name : JETS.includes(v) ? v.name : v.label.replace(/ \(.*\)$/, "");
+const vehName = v => v.isShip ? v.label : BOATS.includes(v) ? v.name : FLYS.includes(v) ? v.name : JETS.includes(v) ? v.name : v.label.replace(/ \([^()]*\)$/, "");
 let aimedVeh = null;
 function toggleGate(t) {
   if (!t) return;

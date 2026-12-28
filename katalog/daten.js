@@ -120,6 +120,7 @@ const KATALOG_DATEN = {
   "tumbler-v1": {"l":4.62,"b":2.81,"h":1.66,"kmh":110,"acc":14,"rad":2.84,"tri":3090,"fotos":4,"stand":"2026-12-27"},
   "tumbler-v2": {"l":4.64,"b":2.8,"h":1.67,"kmh":110,"acc":14,"rad":2.84,"tri":98711,"fotos":4,"stand":"2026-12-27"},
   "tumbler-v3": {"l":4.62,"b":2.84,"h":1.48,"kmh":110,"acc":14,"rad":3.68,"tri":78783,"fotos":4,"stand":"2026-12-27"},
+  "tumbler-v4": {"l":4.62,"b":2.84,"h":1.53,"kmh":110,"acc":14,"rad":3.68,"tri":124005,"fotos":4,"stand":"2026-12-28"},
   "uboot-v1": {"l":16.3,"b":3.6,"h":4.79,"kmh":36,"acc":null,"rad":null,"tri":3336,"fotos":4,"stand":"2026-12-27"},
   "uboot-v2": {"l":16.46,"b":3.46,"h":5.82,"kmh":36,"acc":null,"rad":null,"tri":68562,"fotos":4,"stand":"2026-12-27"},
   "urus-v1": {"l":5.12,"b":2.25,"h":1.64,"kmh":305,"acc":11,"rad":3,"tri":107898,"fotos":4,"stand":"2026-12-27"},

@@ -224,8 +224,11 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 83. **Soll das neue Autohaus Prestige Motors auch ins Spiel, und sollen die sechs Autos dort zu kaufen sein?** Dann bräuchten sie Preise im Handy-Shop, und in der Halle müssten sie wie die übrigen feinen Fahrzeuge nur in der Nähe geladen werden.
     - *Bis dahin:* nur in der Werkstatt, auf den Schildern steht "Preis auf Anfrage".
 
-84. **Welche der neuen Modelle sollen ins Spiel?** Berg auf die Kane Range, Strand auf Corsair Island, Hebebühne 2 und Basaltrechner in die Höhle, Füchse und Bären in den Wald. Berg und Strand müssten dafür in Stücken je Kachel geladen werden.
+84. **Welche der neuen Modelle sollen ins Spiel?** Berg auf die Kane Range, Strand auf Corsair Island, Hebebühne 2 und Basaltrechner in die Höhle, Füchse, Bären und Biber in den Wald, der Schneewald oben an den Berg. Berg und Strand müssten dafür in Stücken je Kachel geladen werden.
     - *Bis dahin:* nur in der Werkstatt, im Spiel bleibt alles wie es ist.
 
 85. **Soll der Tumbler 5 im Spiel den Tumbler 4 ablösen, und soll der Werfer dort auch schiessen?**
     - *Bis dahin:* Werfer nur zum Aus- und Einfahren in Werkstatt und Showroom, im Spiel fährt der Tumbler 4.
+
+86. **Haustüren kleiner, Bäume im Spiel grösser?** Beim Nachmessen (2026-12-29) waren die Eingänge der Häuser 2,6 bis 3,4 m hoch, echt sind meist 2,1 bis 2,5 m; das liegt an den hohen Stockwerken (4,7 m, deine Regel). Die einfachen Bäume im Spiel sind 6 bis 20 m hoch, neben Wayne Manor dürften sie ein Drittel höher sein.
+    - *Bis dahin:* Häuser und Bäume im Spiel bleiben, wie sie sind.

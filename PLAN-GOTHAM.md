@@ -319,6 +319,13 @@ Gotham Marina (nur ein kleiner Bootshafen mit 4 Stegen neben dem heutigen Contai
 | N116 | **Hebebühne 2** der Batcave ("ein neues modell der hebebühne aus der batcave") | fertig 2026-12-29: Werkstatt, `js/hoehle/hebebuehne2.js`; noch nicht im Spiel |
 | N117 | **Batcomputer 2** ("ein neues modell des batcomputers"), eigenes Design | fertig 2026-12-29: Werkstatt als "Basaltrechner", `js/hoehle/basaltrechner.js`; noch nicht im Spiel |
 | N118 | **Tumbler mit ausfahrbarem Raketenwerfer** ("nimm das momentane modell als ausgangslage und verändere die farben nicht - struktur des daches sollte auch möglichst gleich bleiben - die waffe ausfahren möchte ich in der werkstatt und im showroom können"), Werfer in eigener Form | fertig 2026-12-29: Werkstatt, Katalog und Showroom, `js/fahrzeuge/tumbler5.js` |
+| N119 | **Schneewald** ("mach ein schneewald modell") | fertig 2026-12-29: Werkstatt (Modelle), `js/gelaende/schneewald.js`; noch nicht im Spiel |
+| N120 | **Palmen bei den Baumarten** ("füge die palmen bei den baumarten hinzu") | fertig 2026-12-29: Werkstatt, `js/gelaende/palme.js`, dabei auf echte Grösse gebracht (9 bis 13 m) |
+| N121 | **Biberteich** ("ein modell mit Bibern und einem biberdamm, fluss und bäume abgenagte bäume etc - in die tier liste neu rein") | fertig 2026-12-29: Werkstatt (Tiere), `js/tiere/biber.js`; noch nicht im Spiel |
+| N122 | **Alle Tiere und Gehege grösser**, Gazellen wie ausgewachsene ("pass nochmal die tierdimensionen und tiergehege dimensionen an - bei allen tieren") | fertig 2026-12-29: `wkTier(k, bau)` in `werkstatt/orte.js`, Masse im Änderungsprotokoll |
+| N123 | **Grössen von Bäumen, Häusern und Fahrzeugen prüfen** | geprüft 2026-12-29: Fahrzeuge und Bäume stimmen, Palmen vergrössert, Haustüren eher gross (OFFENE-FRAGEN 86) |
+| N124 | **BMW 7er Limousine** mit ausklappbarem Bildschirm vom Dach, die zwei Ringe der Niere leuchten mit dem Licht | in Arbeit seit 2026-12-29, `js/fahrzeuge/bmw7.js`; Vorlagen in `karten/planung/bmw-7er/` (nur lokal, bis es fertig ist) |
+| N125 | **BMW M4** mit nach unten verlängertem Kühlergrill, Kofferraum zum Öffnen und Schliessen | in Arbeit seit 2026-12-29, `js/fahrzeuge/bmw-m4.js`; Vorlagen in `karten/planung/bmw-m4/` (nur lokal, bis es fertig ist) |
 
 ## Nicht Teil von Wayne Manor
 

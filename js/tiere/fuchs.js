@@ -1,6 +1,7 @@
 // Batverse – Fuchshuegel (Nicolas 2026-12-29: "mach unter werkstatt tiere - bitte einen huegel mit baeumen und dann einen fuchsbau mit fuechsen").
 // Klassisches Skript nach tiere/vierbeiner.js (Skelett, Bewegung, Fell), kern/feldnetz.js, gelaende/wald2.js und gelaende/fels2.js. Beim Laden wird nichts gebaut. Meter, Blick nach -z.
 //   FUCHS.ort(wer) -> der ganze Huegel fuer die Werkstatt: Baeume, Bau mit begehbarer Roehre und Kammer, Mutter, Ruede und fuenf Welpen; wer() = Ort der Person zu Fuss
+//   FUCHS.wesen(T, { L: { welt }, hind }) -> ein Fuchs mit eigenem Gang fuer andere Orte (hin, halt, schau, sprung, ende)
 //   FUCHS.bau({ welpe }) -> { g, haltung(dt, z), K, B }: Rotfuchs, 40 cm Schulterhoehe; Haltungen (pose) liegen, sitzen, schlafen (eingerollt), lauern. Welpe = kleiner, grosser Kopf
 "use strict";
 const FUCHS = (() => {
@@ -80,7 +81,7 @@ const FUCHS = (() => {
   const R = { mitte: [0, 0.32, 0], atem: [0, 0.285, -0.02], lende: [0, 0.362, 0.06], becken: [0, 0.362, 0.15], brust1: [0, 0.36, -0.035], brust2: [0, 0.36, -0.11], hals1: [0, 0.345, -0.182], hals2: [0, 0.394, -0.227] }, KNOCHEN = () => einmal("knochen", () => knochenTier({ R, G, kopf: KO(), ohr: OHR, zunge: [-20, 56], schwanz: S }));
   const D = () => einmal("D", () => ({ name: "Fuchs", feld: feldEin, ecke: [-0.5627, -0.0417, -0.4483], q: 0.0022, n0: 512, eps: 0.0011, gross: 0.42, zelle, schalenZelle, knochen: KNOCHEN(), gew: gewTier({ G, s: 0.42, wirbel: [["brust2", -0.11, 0.045], ["brust1", -0.035, 0.045], ["mitte", 0.06, 0.045], ["lende", 0.15, 0.045]], hals: { ab: [0.345, -0.182], zu: [0.445, -0.272], r: 0.035 }, kopf: KO(), nacken: 17, schwanz: S, mitte: 0, oben: 0.39 }),
     farbe, lang, strich, klein, kopf: KO(), iris: [186, 118, 34], schlitz: 1, lidFarbe: [120, 60, 28], lagen: 6, wenig: 4, stoff: { kachel: 0.095, kontrast: 1.7, dichte: 0.036, spitze: 0.12, spitzeFarbe: 0xf0d0a0, steh: 0.66, lehn: 1.05 }, kugel: [0, 0.28, 0.08, 0.75] }));
-  const bau = ({ welpe = false } = {}) => stellen(D(), ART(), welpe ? { gross: 0.52, kopf: 1.24, ton: [0.86, 0.86, 0.94], wenig: true } : {});
+  const bau = ({ welpe = false, gross = 1 } = {}) => stellen(D(), ART(), welpe ? { gross: 0.52 * gross, kopf: 1.24, ton: [0.86, 0.86, 0.94], wenig: true } : { gross });
 
   // ---------- Huegel und Bau ----------
   // Bau: Eingang im Hang, davor ein Vorplatz aus festgetretener Erde, dahinter die Roehre W (Mitte der Roehre) bis in die Kammer. Der Fels- und Erdkoerper am Eingang ist ein eigenes Netz aus einem Abstandsfeld, die Roehre ist wirklich hohl
@@ -199,9 +200,9 @@ const FUCHS = (() => {
   function ort(wer = () => null) { const g = new THREE.Group(), D = landschaft(); D.g.name = "Huegel"; g.add(D.g); const F = familie(D, wer), licht = new THREE.PointLight(0xffd9a6, 0, 3.2, 1.6); licht.position.set(KAMMER[0] - 0.1, KAMMER[1] + 0.26, KAMMER[2] + 0.15); g.add(licht);
     const { DUNKEL } = VIERBEINER, dunkel = an => { DUNKEL[0].set(EX, HOF + 0.2, EZ + 0.1, an ? 0.75 : 0.01); DUNKEL[1].set(0.12, 0, -0.993, an ? 1.35 : 99); if (!an) DUNKEL[0].y = -99; }; dunkel(true); let innen = null;
     // Blick in den Bau: Kamera in der Kammer mit warmem Licht, noch einmal druecken = zurueck
-    const hinein = () => { if (innen) { camera.position.copy(innen.p); controls.target.copy(innen.t); controls.minDistance = innen.m; camera.near = innen.n; innen = null; licht.intensity = 0; dunkel(true); } else { innen = { p: camera.position.clone(), t: controls.target.clone(), m: controls.minDistance, n: camera.near }; controls.minDistance = 0.05; camera.near = 0.03; camera.position.set(KAMMER[0] - 0.42, KAMMER[1] + 0.13, KAMMER[2] + 0.42); controls.target.set(KAMMER[0] + 0.02, KAMMER[1] - 0.24, KAMMER[2] - 0.02); licht.intensity = 1.15; dunkel(false); } camera.updateProjectionMatrix(); controls.update(); };
+    const hinein = () => { if (innen) { camera.position.copy(innen.p); controls.target.copy(innen.t); controls.minDistance = innen.m; camera.near = innen.n; innen = null; licht.intensity = 0; dunkel(true); } else { innen = { p: camera.position.clone(), t: controls.target.clone(), m: controls.minDistance, n: camera.near }; controls.minDistance = 0.05; camera.near = 0.03; const k = g.scale.x; camera.position.set(KAMMER[0] - 0.42, KAMMER[1] + 0.13, KAMMER[2] + 0.42).multiplyScalar(k); controls.target.set(KAMMER[0] + 0.02, KAMMER[1] - 0.24, KAMMER[2] - 0.02).multiplyScalar(k); licht.intensity = 1.15 * k * k; licht.distance = 3.2 * k; dunkel(false); } camera.updateProjectionMatrix(); controls.update(); };
     for (let i = 0; i < 90; i++) F.schritt(1 / 30);
     return { g, schritt: dt => { D.schritt(camera); F.schritt(dt); }, boden: D.L.boden, F, sicht: { ziel: [-0.9, 1.7, 2.2], breite: 9.5, von: [0.16, 0.2, 1], licht: 30 }, fuss: { x: 1.8, y: D.L.welt(1.8, 13), z: 13, yaw: 0.2 }, mitte: [0, 0], platte: true, knoepfe: [{ t: "In den Bau schauen", tu: hinein }], text: "Eine Fuchsfamilie: Die Mutter ruht am Bau, die Welpen spielen, der Rüde fängt Mäuse. Wer zu Fuss zu nahe kommt, sieht sie im Bau verschwinden." }; }
 
-  return { bau, ort };
+  return { bau, ort, wesen };
 })();

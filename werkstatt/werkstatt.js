@@ -32,7 +32,7 @@ const note = t => "<div class=\"note\">" + t + "</div>", masse = s => `<tr><td>L
 // Alles aus dem Speicher der Grafikkarte: Netze, Bilder (ausser den gemeinsamen Spiegelungen) und Materialien. Gemeinsam benutzte Vorlagen legt three.js beim naechsten Gebrauch selbst wieder an
 function wegwerfen(g) { const M = new Set(), T = new Set(); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [].concat(o.material || [])) M.add(m); if (o.isLight && o.shadow && o.shadow.map) o.shadow.dispose(); });
   for (const m of M) { for (const k in m) if (m[k] && m[k].isTexture && k !== "envMap" && !m[k].isRenderTargetTexture) T.add(m[k]); m.dispose(); } for (const t of T) t.dispose(); }
-function weg() { $nitro.hidden = true; world.userData.car.leave(); if (typeof fahrerWeg === "function") fahrerWeg(); if (!AKT) return; engineStop(true); scene.remove(AKT.g); wegwerfen(AKT.g); AKT = null; WK_SCHRITT = null; gates.length = 0; }
+function weg() { innenAus(); $nitro.hidden = true; world.userData.car.leave(); if (typeof fahrerWeg === "function") fahrerWeg(); if (!AKT) return; engineStop(true); scene.remove(AKT.g); wegwerfen(AKT.g); AKT = null; WK_SCHRITT = null; gates.length = 0; }
 const WAHL = { nr: 0, name: "", laeuft: null };
 const wkFinde = n => OBJEKTE.find(o => o.name === n) || (n && OBJEKTE.find(o => o.name.startsWith(n + " ("))) || null;   // "Rabe" findet auch "Rabe (Motorrad)"
 // Objekt zeigen: alten Inhalt weg, Dateien holen, bauen, Infotafel, Kamera. Nach einem Ort laedt die Seite neu (dann ist auch dessen Speicher ganz frei)
@@ -51,7 +51,7 @@ function kameraAuf(x, y, z, s) { controls.target.set(x, y, z); camera.position.s
 function autoMachen(O) { const r = O.bau(), b = r.isObject3D ? { g: r } : r, s = O.spec ? O.spec() : {}; schatten(b.g); scene.add(b.g); b.g.rotation.set(0, 0, 0); b.g.position.set(0, 0, 0); b.g.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(b.g), size = box.getSize(new THREE.Vector3()), boot = O.art === "boot";
   const A0 = { m: O, g: b.g, boot, unten: boot ? -box.min.y : 0, wheels: b.wheels || [], spec: s, x: START.x, z: START.z, h: START.h, v: 0, steer: 0, size, lean: parkLage(s), turret: b.turret && b.gun ? b.turret : null, gun: b.gun, gunMin: b.gunMin, beacon: b.beacon || null, monitor: b.monitor || null, dumpG: b.dump || null,
-    y: 0, vy: 0, air: false, pitch: 0, roll: 0, wheelGlow: b.wheelGlow || null, folds: b.folds || null, glowM: b.glowM || null, amBoden: b.amBoden || null, fold: 0, hoverWant: false, flying: false, hPrev: false, jetM: b.jetM || null, flame: b.flame || null, jet: 0, boostE: 1, boostT: 0, boostOn: false, spPrev: false, licht: b.licht || null, tueren: b.tueren || null, tuerAuf: false, tuerK: 0, waffe: b.waffe || null, waffeAn: false, waffeK: 0 };   // Sprung/Nitro wie im Spiel
+    y: 0, vy: 0, air: false, pitch: 0, roll: 0, wheelGlow: b.wheelGlow || null, folds: b.folds || null, glowM: b.glowM || null, amBoden: b.amBoden || null, fold: 0, hoverWant: false, flying: false, hPrev: false, jetM: b.jetM || null, flame: b.flame || null, jet: 0, boostE: 1, boostT: 0, boostOn: false, spPrev: false, licht: b.licht || null, tueren: b.tueren || null, tuerAuf: false, tuerK: 0, extras: extrasVon(b), innen: b.innen || null };   // Sprung/Nitro wie im Spiel
   if (A0.gun) A0.gun.userData.z0 = A0.gun.position.z;
   A0.foldPose = () => { const A = AKT; if (!A.folds) return; const f = A.fold, e = f * f * (3 - 2 * f); for (const q of A.folds) q.g.rotation.z = -q.sd * Math.PI / 2 * e; if (A.glowM) A.glowM.opacity = e * (0.55 + 0.2 * Math.sin(performance.now() / 1000 * 9)); };
   return [A0, b]; }
@@ -62,7 +62,7 @@ function autoZeigen(O) { const [A, b] = autoMachen(O), s = A.spec, size = A.size
   else $info.innerHTML = `<table>
     ${masse(size)}
     <tr><td>Radstand</td><td>${fmt(s.wb)} m</td></tr><tr><td>Spur</td><td>${s.track ? fmt(s.track) + " m" : "Zweirad"}</td></tr>
-    <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${b.licht ? `<div class="note"><button type="button" data-licht>Licht aus</button></div>` : ""}${b.tueren ? `<div class="note"><button type="button" data-tuer>Türen öffnen</button> Zu Fuss gehen sie auf, wenn du daneben stehst.</div>` : ""}${b.waffe ? `<div class="note"><button type="button" data-waffe>Raketenwerfer ausfahren</button></div>` : ""}` + sitzNote(s.name);   // offene Punkte je Modell
+    <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${b.licht ? `<div class="note"><button type="button" data-licht>Licht aus</button></div>` : ""}${b.tueren ? `<div class="note"><button type="button" data-tuer>Türen öffnen</button> Zu Fuss gehen sie auf, wenn du daneben stehst.</div>` : ""}${Object.keys(AKT.extras).map(n => `<div class="note"><button type="button" data-extra="${n}">${EXTRAS[n][0]}</button></div>`).join("")}${b.innen ? `<div class="note"><button type="button" data-innen>Innen ansehen</button></div>` : ""}` + sitzNote(s.name);   // offene Punkte je Modell
   kameraAuf(AKT.x, size.y * 0.45, AKT.z, size); }
 // Hubschrauber, Jet, The Bat: nur das gewaehlte Geraet steht da (die Dateien legen beim Laden auch ihre Geschwister an, die bleiben draussen)
 function flugZeigen(O) { const F = FLUG[O.flug](), jet = istJet(F); fremdesWeg(F); if (!F.g.parent) scene.add(F.g); F.g.visible = true; schatten(F.g);
@@ -93,9 +93,17 @@ function tuerStep(dt) { const A = AKT; if (!A || !A.tueren) return; let s = A.tu
   if (A.tuerK === s) return; A.tuerK = s > A.tuerK ? Math.min(1, A.tuerK + dt / 1.5) : Math.max(0, A.tuerK - dt / 1.2); A.tueren(A.tuerK * A.tuerK * (3 - 2 * A.tuerK)); }
 // Licht an und aus (Nicolas 2026-12-27, Revuelto 2: "licht kann an und aus sein"): Baufunktion liefert licht(k), k = 1 an, 0 aus
 $info.addEventListener("click", e => { const b = e.target.closest?.("[data-licht]"); if (!b || !AKT || !AKT.licht) return; AKT.lichtAus = !AKT.lichtAus; AKT.licht(AKT.lichtAus ? 0 : 1); b.textContent = AKT.lichtAus ? "Licht an" : "Licht aus"; });
-// Raketenwerfer (Tumbler 5): der Bauplan liefert waffe(k), k = 0 im Dach .. 1 ausgefahren; Knopf in der Infotafel, geht auch im Fahren
-function waffeStep(dt) { const A = AKT; if (!A || !A.waffe) return; const z = A.waffeAn ? 1 : 0; if (A.waffeK === z) return; A.waffeK = z > A.waffeK ? Math.min(1, A.waffeK + dt / 2.6) : Math.max(0, A.waffeK - dt / 2.2); A.waffe(A.waffeK); }
-$info.addEventListener("click", e => { const b = e.target.closest?.("[data-waffe]"); if (!b || !AKT || !AKT.waffe) return; AKT.waffeAn = !AKT.waffeAn; b.textContent = AKT.waffeAn ? "Raketenwerfer einfahren" : "Raketenwerfer ausfahren"; });
+// Bewegliche Extras: der Bauplan liefert waffe(k) (Raketenwerfer, Tumbler 5), schirm(k) (Bildschirm im Dachhimmel, BMW 7er) oder kofferraum(k) (BMW M4), k = 0 zu .. 1 offen. Knopf in der Infotafel, geht auch im Fahren;
+// [Text auf, Text zu, Sekunden auf, zu, nur im Stand]: der Kofferraum schliesst beim Losfahren von selbst. Zu Fuss: hinter dem Auto Rechtsklick oder F (person.js)
+const EXTRAS = { waffe: ["Raketenwerfer ausfahren", "Raketenwerfer einfahren", 2.6, 2.2], schirm: ["Dachbildschirm ausklappen", "Dachbildschirm einklappen", 2.6, 2.2], kofferraum: ["Kofferraum öffnen", "Kofferraum schliessen", 1.6, 1.4, true] };
+const extrasVon = b => Object.fromEntries(Object.keys(EXTRAS).filter(n => b[n]).map(n => [n, { f: b[n], an: false, k: 0 }]));
+function extraStep(dt) { const A = AKT; if (!A || !A.extras) return; for (const n in A.extras) { const X = A.extras[n], [, , auf, zu, steht] = EXTRAS[n]; if (steht && X.an && modus === "drive") extraSchalten(n, false); const z = X.an ? 1 : 0; if (X.k === z) continue; X.k = z > X.k ? Math.min(1, X.k + dt / auf) : Math.max(0, X.k - dt / zu); X.f(X.k); } }
+function extraSchalten(n, an) { const X = AKT && AKT.extras && AKT.extras[n]; if (!X) return; if (EXTRAS[n][4] && modus === "drive" && an !== false) { toast("Im Fahren bleibt der Kofferraum zu"); return; } X.an = an ?? !X.an; const b = $info.querySelector(`[data-extra="${n}"]`); if (b) b.textContent = EXTRAS[n][X.an ? 1 : 0]; }
+$info.addEventListener("click", e => { const b = e.target.closest?.("[data-extra]"); if (b) extraSchalten(b.dataset.extra); });
+// Blick in den Innenraum: der Bauplan nennt innen = [[Auge x, y, z], [Ziel x, y, z]] in Fahrzeugkoordinaten; nochmal = zurueck
+let INNEN = null;
+function innenAus() { if (!INNEN) return; controls.minDistance = INNEN.m; camera.near = INNEN.n; INNEN = null; const b = $info.querySelector("[data-innen]"); if (b) b.textContent = "Innen ansehen"; }
+$info.addEventListener("click", e => { const b = e.target.closest?.("[data-innen]"), A = AKT; if (!b || !A || !A.innen) return; if (modus !== "orbit") setModus("orbit"); if (INNEN && INNEN.A === A) { camera.position.copy(INNEN.p); controls.target.copy(INNEN.t); innenAus(); } else { INNEN = { A, p: camera.position.clone(), t: controls.target.clone(), m: controls.minDistance, n: camera.near }; A.g.updateMatrixWorld(true); controls.minDistance = 0.05; camera.near = 0.03; camera.position.copy(A.g.localToWorld(new THREE.Vector3(...A.innen[0]))); controls.target.copy(A.g.localToWorld(new THREE.Vector3(...A.innen[1]))); b.textContent = "Aussen ansehen"; } camera.updateProjectionMatrix(); controls.update(); });
 $info.addEventListener("click", e => { const b = e.target.closest?.("[data-tuer]"); if (!b || !AKT || !AKT.tueren) return; if (modus === "drive") { toast("Im Fahren bleiben die Türen zu"); return; } AKT.tuerAuf = !AKT.tuerAuf; b.textContent = AKT.tuerAuf ? "Türen schliessen" : "Türen öffnen"; });
 // Ton wie im Spiel (Nicolas 2026-11-12: in der Werkstatt sollen alle Sounds gehen): Motorton aus motorton.js (Profil nach spec.name), an beim Fahren,
 // aus beim Ansehen/Drehteller und beim Modellwechsel; Jet und The Bat starten ihren Ton selbst (jet.js / the-bat.js). M = Ton an/aus, Lautstaerke wie im Spiel.
@@ -128,7 +136,7 @@ let setModus = m => {   // let: person.js haengt das Aussteigen als Person an
   if (modus === "drive" && m !== "drive" && AKT) { if (AKT.aufOrt) ortZurueck(); else if (AKT.ort) rittEnde(); }   // Auto wieder weg, Tier laeuft wieder von selbst (fahrorte.js)
   if (m === "drive" && AKT && (AKT.boot || (AKT.ort && !AKT.ort.tier))) { if (AKT.ort && AKT.ort.fahrt) ortFahrt(); else toast(AKT.boot ? "Boote fährt man im Spiel" : "Hier gibt es nichts zu fahren"); return; }
   if (m === "drive") paket("figur");   // am Steuer sitzt jemand (figur.js, sitzen.js)
-  const war = modus; modus = m; if (m !== "orbit" && !(AKT && AKT.ort)) schauLicht(null);
+  const war = modus; modus = m; if (m !== "orbit") innenAus(); if (m !== "orbit" && !(AKT && AKT.ort)) schauLicht(null);
   if (AKT && AKT.g && !AKT.flug) scheibenAus(AKT, false);   // Scheiben nach der Fahrersicht wieder da (modelle.js)
   if (AKT && AKT.flug && war === "drive" && m !== "drive") world.userData.car.leave(); for (const [id, k] of [["m-orbit", "orbit"], ["m-drive", "drive"], ["m-spin", "spin"], ["m-person", "person"], ["m-geist", "geist"]]) $(id)?.setAttribute("aria-pressed", String(m === k));
   if (war === "person" && m !== "person" && typeof personEnd === "function") personEnd(); if (war === "geist" && m !== "geist" && typeof geistEnd === "function") geistEnd(); walking = m === "drive" || m === "person";   // Person-Modus (person.js)
@@ -377,7 +385,7 @@ function loop(t) {
     const rt = AKT.ort && modus === "drive"; px = F ? F.x : rt ? RITT.x : AKT.x; pz = F ? F.z : rt ? RITT.z : AKT.z; const py = F ? Math.max(0, F.y - 10) : 0;
     if (SCHAU) sunFollow(SCHAU.p, SCHAU.d); else sunFollow(new THREE.Vector3(px, py, pz), 100);   // in ganzen Schatten-Texeln (basis.js, gegen Flimmern beim schnellen Fahren)
   } else controls.update();
-  plattenStep(px, pz, dt); tuerStep(dt); waffeStep(dt); schuesseStep(dt); wasserStep(dt, () => 0, () => false); if (WK_SCHRITT) WK_SCHRITT(dt);
+  plattenStep(px, pz, dt); tuerStep(dt); extraStep(dt); schuesseStep(dt); wasserStep(dt, () => 0, () => false); if (WK_SCHRITT) WK_SCHRITT(dt);
   renderer.render(scene, camera);
   if (typeof gunRender === "function") gunRender();
   if (typeof batHandRender === "function") batHandRender();   // Batarang in der Hand (../js/spieler/waffen.js)

@@ -326,6 +326,8 @@ Gotham Marina (nur ein kleiner Bootshafen mit 4 Stegen neben dem heutigen Contai
 | N123 | **Grössen von Bäumen, Häusern und Fahrzeugen prüfen** | geprüft 2026-12-29: Fahrzeuge und Bäume stimmen, Palmen vergrössert, Haustüren eher gross (OFFENE-FRAGEN 86) |
 | N124 | **BMW 7er Limousine** mit ausklappbarem Bildschirm vom Dach, die zwei Ringe der Niere leuchten mit dem Licht | in Arbeit seit 2026-12-29, `js/fahrzeuge/bmw7.js`; Vorlagen in `karten/planung/bmw-7er/` (nur lokal, bis es fertig ist) |
 | N125 | **BMW M4** mit nach unten verlängertem Kühlergrill, Kofferraum zum Öffnen und Schliessen | in Arbeit seit 2026-12-29, `js/fahrzeuge/bmw-m4.js`; Vorlagen in `karten/planung/bmw-m4/` (nur lokal, bis es fertig ist) |
+| N126 | **Batcave aus Basalt-Sechsecken**: Boden und Wandverkleidung der Höhle wie beim Basaltrechner ("beim basaltrechner gefallen mir die sechsecken als boden - vermerke dass die batcave mit denen gebaut werden soll als boden und auch als wandverkleidung") | vermerkt 2026-12-29, noch nicht begonnen; Bausatz dafür entsteht mit N127 |
+| N127 | **Basaltrechner 2**: Stuhl, Tisch und Tisch mit dem 3D-Modell kommen auch aus dem Boden, "aber realistisch" | Plan in `PLAN-BASALTRECHNER.md`, wartet auf Freigabe (2026-12-29) |
 
 ## Nicht Teil von Wayne Manor
 

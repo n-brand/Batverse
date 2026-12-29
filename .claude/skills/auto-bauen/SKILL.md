@@ -1,0 +1,50 @@
+---
+name: auto-bauen
+description: Use when im Batverse (oder in der Werkstatt von random) ein Fahrzeug neu gebaut, eine Fassung ersetzt oder ein bestehendes Auto geändert werden soll, bei "bau einen ...", "die Radläufe sind nicht rund", "da sieht man durch", "die Tür hat Fehler", "Kofferraum öffnen", "Licht an und aus", oder wenn Räder, Innenraum, Fugen, Türen oder Heckdeckel eines Autos anstehen.
+---
+
+# Auto bauen
+
+Haut aus wenigen grossen Splineflächen durch gemessene Punkte, alles andere wird daraus geschnitten. So laufen Spiegelungen über jede Fuge. Vorbilder: `js/fahrzeuge/bmw7.js` und `bmw-m4.js` (neu), `cullinan.js` (Baukasten `cul...`).
+
+**Vorher lesen:** Regeln in `CLAUDE.md` (feine Fahrzeuge, Licht, Extras, Radhaus, Katalog). **Nachher:** Skill `fotos-machen`.
+
+## Aufbau
+
+- Fotos nach `karten/planung/<id>/` (in `.git/info/exclude`, Repo ist öffentlich). Masse aus den Fotos, Massstab = Radstand. f = vorne (z = -f), y ab Boden, x rechts, rechts bauen, links spiegeln.
+- Dateien: `<auto>.js` aussen, `<auto>-innen.js`, `<auto>-rad.js`. Jeder Name der obersten Ebene bekommt ein eigenes Kürzel (`m4...`), sonst "already been declared".
+- Baufunktion: `function* buildXT()` mit `yield` (kein Schritt über 15 ms), `const buildX = mbStuecke(buildXT)`, liefert `{ g, wheels, tueren(k), licht(k), kofferraum(k), schirm(k), innen: [Auge, Ziel] }`, dazu `SPEC_X`.
+- **Oberste Ebene ruft keine Funktion aus einer anderen Datei auf** (`culTab(...)` erst beim Bauen): Die Werkstatt lädt in Listenreihenfolge.
+
+| Wofür | Baustein |
+|---|---|
+| Flächen, Ausschnitte, Leisten | `culNetz`, `culSchnitt` + `culTeil`, `culLeiste`, `culBlatt` (`cullinan.js`) |
+| Schächte, Kanten, Böden | `av2Wand`, `av2Boden` (`aventador2.js`), `av3Boden` (`aventador3.js`) |
+| Sammler, Wulst, Quader, Prisma | `kb2Auto`, `kb2Wulst` (`rolls2.js`), `mbQuader`, `mbPrisma` (`modellbau.js`) |
+| Material | `av3Mat(mbUmgebung())`, Lack mit `userData.lack` |
+| Räder | `addWheel` + eigene Felge, Vorbild `bmw-m4-rad.js` |
+| Kofferraum innen | `kofferT(A, W, M)` aus `kofferraum.js`, Deckel wie in `bmw7.js` |
+
+## Prüfpunkte (alle schon einmal falsch gewesen)
+
+1. **Radlauf:** Kreis um die Radmitte, aus Winkeln gerechnet (Beispiele: `rundB` in `urus.js`, `kreis` in `lykan2.js`). Blech, Verkleidung und Radhaus nehmen dieselben Punkte. Unterkante davor und dahinter gerade auf einer Höhe.
+2. **Fuge:** Beide Teile an derselben Linie schneiden, die Fläche läuft 2 cm unter das Nachbarteil. Durch enge Ecken eigene Rasterlinien legen.
+3. **Falte oder Kante im Blech:** Abstand mit Vorzeichen rechnen, Raster halb so fein wie der Übergang, sonst Zacken und helle Flecken.
+4. **Rest an gemeinsamer Kante:** Ein Ausschnitt, der genau auf der Fensterkante endet, lässt einen Hauch Blech mit tiefem Rand stehen. Bedingung dort 1 cm zurücknehmen.
+5. **Türen:** Stirnfläche vom Blech bis zur Verkleidung schliessen. Vorne und hinten dieselbe Vorlage. Haut und Rahmen `DoubleSide` mit `shadowSide: BackSide`.
+6. **Durchblicke:** hinter jedes Gitter nach 1 cm schwarzer Grund; Stirnwand unter der Frontscheibe; keine Wand quer durch den Kofferraum.
+7. **Schächte matt**, glänzendes Schwarz spiegelt im Studio weiss.
+8. **Beide Seiten:** Lampen, Leuchten und Schrift links nachsehen (Schrift nicht gespiegelt). Uhren zeigen dieselbe Zeit.
+9. **Linien enden wie auf dem Foto**, nicht an der nächsten Kante.
+
+## Eintragen
+
+`werkstatt/liste.js` (`WK_DATEIEN` vor dem Auto, `WK_FAHRZEUGE`), `js/spieler/sitzen.js` (`SITZE`: Kissen, Lehne, Dach mit Strahlen messen), `katalog/liste.js` (Felder stehen oben in der Datei, Nachbarzeile als Muster), dann `node tools/showroom-teile.js`, Katalogbilder, `node tools/offline-liste.js`. Doku: `docs/AENDERUNGEN-BATVERSE.md`, `PLAN-GOTHAM.md`. Ins Spiel nur auf Wunsch: `nahTypen()` und `NAH_DATEIEN` in `js/fahrzeuge/nahfern.js`.
+
+## Vor "fertig"
+
+Sätze `rund`, `raeder`, `front`, `heck`, `tueren`, `kofferraum`, `innen`, `fahrer`, `licht` ansehen; fahren (`setModus("drive")`, `FOTO.taste("KeyW")`, `FOTO.bilder(200)`), Kofferraum zu Fuss mit F, `FOTO.fehler` leer.
+
+## Mehrere Helfer
+
+Aussen, innen, Räder getrennt, je Datei nur einer. Nach jedem Teil ins Repo speichern: Wer an seine Längengrenze kommt, hinterlässt sonst nichts.

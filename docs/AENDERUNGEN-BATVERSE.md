@@ -4,6 +4,15 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Lykan, Urus und M4 ausgebessert, drei Anleitungen fürs Bauen** (Nicolas 2026-12-29), alles auf der aktuellen Fassung.
+  - *Radausschnitte rund* ("beim lamborghini urus sind die radausparungen nicht rund - und beim lykan hypersport auch"): beide jetzt Kreise um die Radmitte, Verkleidung und Radhaus folgen derselben Linie.
+  - *Lykan vorne*: Unterkante gerade. Der schwarze Schlitz neben dem Scheinwerfer läuft spitz aus und endet über der Stossstange, darunter gehen Bug und Kotflügel in Rot ineinander über ("der schwarze strich der eigentlich nicht so tief gehen sollte").
+  - *Lykan hinten*: Hinter den Gittern liegt schwarzer Grund, die goldene Technik ist weg ("will ich nicht durchschauen können").
+  - *Spoiler*: Der Heckflügel des Lykan fährt ab 80 km/h aus und unter 50 km/h wieder ein (vorher ab 90). Er ist nur noch das flache Blatt hinter der Linie, die Nicolas eingezeichnet hat, und hebt sich hinten 7 cm (zuerst 23 cm mit dem ganzen Deckel); zwei Stützen, darunter eine Mulde in Wagenfarbe. Neuer Knopf "Spoiler" in Werkstatt und Showroom, auch für Revuelto und Aventador.
+  - *BMW M4*: In der offenen Tür schwebte ein dunkler Streifen auf Höhe der Fensterkante, das war ein Rest vom Ausschneiden des Dachholms.
+  - *Anleitungen* ("leg dir gerne einen skill fürs foto machen an ... die skills bitte auch ins repo tun"): `.claude/skills/fotos-machen` mit dem Werkzeug `foto.js` (fertige Ansichten rundum, Radläufe, Türen, Kofferraum, innen, Fahrer, Licht), `auto-bauen` und `modell-bauen` mit den Prüfpunkten aus den bisherigen Fehlern.
+  - *Geprüft*: beide Autos rundum, Türen offen, Spoiler aus und ein, Katalogbilder neu. *Nicht geprüft*: Handy, Nacht.
+
 - **BMW 7er und BMW M4** (Nicolas 2026-12-29), Werkstatt, Katalog und Showroom, noch nicht im Spiel.
   - *BMW 7er* ("bau eine BMW 7er Limousine - mit ausklappbarem bildschirm vom dach - die 2 ringe vorne leuchten auch - gehören zum licht dazu"): 5,39 m lang, zweifarbig, alle Flächen aus den Fotos zurückgerechnet. Beide Nierenringe leuchten mit dem Licht. Im Fond senkt sich der Bildschirm an zwei Armen aus dem Dach und klappt herunter, das Bild geht erst unten an. Helles gestepptes Leder, Anzeigeband, vier Türen.
   - *BMW M4* ("BMW M4 mit nach unten erweitert getunten Kühlergrill ... probier bei dem speziell auch mal den kofferaum öffenbar und verschliessbar zu machen"): lange Niere mit rotem Rand, gelbes Tagfahrlicht, Karbondach und Karbonlippe, vier Endrohre, Doppelspeichenräder mit blank gedrehten Kanten (vorne 19, hinten 20 Zoll), Schalensitze in Blau und Gelb.

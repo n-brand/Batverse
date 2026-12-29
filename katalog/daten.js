@@ -51,7 +51,7 @@ const KATALOG_DATEN = {
   "kampfjet-v2": {"l":19.46,"b":13.99,"h":4.99,"kmh":null,"acc":null,"rad":null,"tri":20148,"fotos":4,"stand":"2026-12-27"},
   "limousine-v1": {"l":7.09,"b":2.29,"h":1.51,"kmh":220,"acc":8,"rad":4.75,"tri":116728,"fotos":4,"stand":"2026-12-27"},
   "lykan-v1": {"l":4.49,"b":2.11,"h":1.17,"kmh":248,"acc":13.5,"rad":2.63,"tri":93927,"fotos":4,"stand":"2026-12-27"},
-  "lykan-v2": {"l":4.45,"b":2.18,"h":1.17,"kmh":248,"acc":13.5,"rad":2.63,"tri":80332,"fotos":4,"stand":"2026-12-27"},
+  "lykan-v2": {"l":4.45,"b":2.18,"h":1.17,"kmh":248,"acc":13.5,"rad":2.63,"tri":76760,"fotos":4,"stand":"2026-12-29"},
   "minotaurus-v1": {"l":5.05,"b":2.93,"h":2.8,"kmh":79,"acc":7,"rad":2.6,"tri":14160,"fotos":4,"stand":"2026-12-27"},
   "minotaurus-v2": {"l":5.01,"b":2.98,"h":2.79,"kmh":79,"acc":7,"rad":2.6,"tri":81658,"fotos":4,"stand":"2026-12-27"},
   "motorrad-v1": {"l":2.16,"b":0.76,"h":1.05,"kmh":140,"acc":13,"rad":1.44,"tri":1980,"fotos":4,"stand":"2026-12-28"},
@@ -126,6 +126,6 @@ const KATALOG_DATEN = {
   "tumbler-v5": {"l":4.62,"b":2.84,"h":1.53,"kmh":110,"acc":14,"rad":3.68,"tri":142217,"fotos":4,"stand":"2026-12-29"},
   "uboot-v1": {"l":16.3,"b":3.6,"h":4.79,"kmh":36,"acc":null,"rad":null,"tri":3336,"fotos":4,"stand":"2026-12-27"},
   "uboot-v2": {"l":16.46,"b":3.46,"h":5.82,"kmh":36,"acc":null,"rad":null,"tri":68562,"fotos":4,"stand":"2026-12-27"},
-  "urus-v1": {"l":5.12,"b":2.25,"h":1.64,"kmh":305,"acc":11,"rad":3,"tri":107898,"fotos":4,"stand":"2026-12-27"},
+  "urus-v1": {"l":5.12,"b":2.25,"h":1.63,"kmh":305,"acc":11,"rad":3,"tri":110342,"fotos":4,"stand":"2026-12-29"},
   "yacht-v1": {"l":54.06,"b":9.86,"h":17.65,"kmh":44,"acc":null,"rad":null,"tri":133883,"fotos":4,"stand":"2026-12-27"}
 };

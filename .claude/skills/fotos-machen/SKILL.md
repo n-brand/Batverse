@@ -1,0 +1,54 @@
+---
+name: fotos-machen
+description: Use when ein Fahrzeug, Ort, Tier oder Gerät aus Werkstatt, Showroom oder Katalog angesehen, geprüft, mit einem Foto verglichen oder Nicolas gezeigt werden soll, bei "mach ein Bild", "zeig mal", "schau nochmal beim ...", "das ist nicht rund", vor jedem "fertig" an einem 3D-Modell und für neue Katalogbilder.
+---
+
+# Fotos machen
+
+Ein Aufruf rechnet mehrere Ansichten auf **eine** Tafel, ein Screenshot zeigt sie. Nie einzeln knipsen, nie nach dem Code urteilen: erst ansehen, dann "fertig" sagen.
+
+## Prüfen und zeigen (Werkstatt)
+
+1. Testserver starten: `batverse-w1` (Port 4201). Auf 4186 schaut Nicolas selbst, dort nichts umblättern.
+2. Seite öffnen, Name wie in der Liste (mit Nummer der Fassung). Nach jeder Codeänderung neu öffnen:
+   `window.location.assign("http://localhost:4201/werkstatt/?" + Date.now() + "#BMW%20M4")`
+3. In **einem** Eval warten, Werkzeug laden, Tafel rechnen, danach Screenshot:
+
+```js
+(async () => { const t = performance.now(); while (performance.now() - t < 20000 && !(typeof AKT !== "undefined" && AKT)) await new Promise(r => setTimeout(r, 200));
+  await import("/.claude/skills/fotos-machen/foto.js?" + Date.now()); return await FOTO.auto("BMW M4", "raeder"); })()
+```
+
+| Satz für `FOTO.auto(name, satz)` | darauf achten |
+|---|---|
+| `rund` (Vorgabe) | Linie, Proportionen, beide Seiten gleich |
+| `raeder` | Radlauf ein Kreis um die Radmitte, Unterkanten gerade, nichts steht vor |
+| `front`, `heck` | Fugen gleich breit, hinter Gittern schwarz, Linien enden wie auf dem Foto |
+| `tueren` | Stirnflächen geschlossen, keine schwebenden Streifen, Türen innen gleich |
+| `kofferraum`, `waffe` | Deckel und Arme stossen nirgends an, Lampen auf beiden Seiten |
+| `innen` | kein Blick in den Motorraum, Uhr und Schrift lesbar, Spiegelschrift links |
+| `fahrer`, `licht` | Hände am Lenkrad, Kopf unter dem Dach; an und aus |
+
+`licht` und `tueren` in der Rückgabe sagen nur, ob das Fahrzeug sie hat.
+
+Eigene Blicke: `FOTO.tafel(name, [[x, y, z, zielx, ziely, zielz, winkel, { tueren: 1, licht: 0, extra: { schirm: 1 } }], ...])`. Vorne ist z negativ, rechts x positiv. Orte und Tiere: `FOTO.ort("Biberteich")`. Vorlage daneben: `FOTO.neben("/karten/planung/x/01.jpg", name, blick)`. Alles Weitere steht oben in `foto.js`.
+
+**Unklares Teil im Bild?** Strahl durch den Bildpunkt schicken (`THREE.Raycaster`), Material und Lage geben die Stelle im Code.
+
+## Katalogbilder
+
+Nur nach Änderungen an der neusten Fassung oder bei neuen Fahrzeugen: Server `batverse-foto` starten, `http://localhost:4205/showroom/` öffnen, `SHOW.fotografieren(["bmw-m4-v1"])` (id aus `katalog/liste.js` + `-v` + Fassung). Bilder und Masse landen in `katalog/`; danach `node tools/offline-liste.js`.
+
+## Zeigen
+
+Datei des Screenshots schicken (Pfad steht in seiner Ausgabe hinter `source:`), dazu ein Satz, was man sieht. Vorlagenbilder nie ins Repo (öffentlich), nur lokal über `.git/info/exclude`.
+
+## Wenn etwas klemmt
+
+| Meldung | Ursache |
+|---|---|
+| `AKT is not defined`, leere Listen | Seite lädt noch oder ein Abruf ging unter: neu öffnen |
+| `fehlt in der Werkstatt` | Name falsch, oder `node tools/showroom-teile.js` nach neuem Eintrag vergessen |
+| `Von einem Ort aus ...` | Werkstatt lädt beim Wechsel neu: Seite selbst mit `#Name` öffnen |
+| Altes Aussehen | Seite nicht neu geöffnet; Klassen und Konstanten bleiben sonst geladen |
+| Eval bricht ab | Grenze 30 s: Ansichten aufteilen |

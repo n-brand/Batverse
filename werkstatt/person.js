@@ -21,15 +21,15 @@ function personStep(dt) {
   const P = PERSON, busy = personBusy();
   let mx = 0, mz = 0; if (!busy) { if (keys.has("KeyW") || keys.has("ArrowUp")) mz += 1; if (keys.has("KeyS") || keys.has("ArrowDown")) mz -= 1; if (keys.has("KeyD") || keys.has("ArrowRight")) mx += 1; if (keys.has("KeyA") || keys.has("ArrowLeft")) mx -= 1; }
   const skate = typeof SKATE !== "undefined" && SKATE.on; if (skate) { skateSpeed(dt); mx = 0; mz = SKATE.v > 0.05 ? 1 : 0; }   // Skateboard (../js/spieler/skateboard.js)
-  const sp = skate ? Math.max(0.01, SKATE.v) : (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 9 : 4.6) * (P.schnell || 1), l = Math.hypot(mx, mz) || 1, s = Math.sin(P.yaw), c = Math.cos(P.yaw);
+  const sp = skate ? Math.max(0.01, SKATE.v) : keys.has("ShiftLeft") || keys.has("ShiftRight") ? 9 : 4.6, l = Math.hypot(mx, mz) || 1, s = Math.sin(P.yaw), c = Math.cos(P.yaw);
   const wx0 = P.pos.x, wz0 = P.pos.z; P.pos.x += (-s * mz + c * mx) / l * sp * dt; P.pos.z += (-c * mz - s * mx) / l * sp * dt;
   for (const b of personBoxes()) if (P.pos.y < b.max.y && b.containsPoint(new THREE.Vector3(P.pos.x, Math.max(b.min.y, P.pos.y + 0.5), P.pos.z))) {   // aus dem Modell hinausschieben (kuerzeste Richtung)
     const d = [[P.pos.x - b.min.x, -1, 0], [b.max.x - P.pos.x, 1, 0], [P.pos.z - b.min.z, 0, -1], [b.max.z - P.pos.z, 0, 1]].sort((u, v) => u[0] - v[0])[0]; P.pos.x += d[1] * (d[0] + 0.001); P.pos.z += d[2] * (d[0] + 0.001); }
   if (typeof personPush === "function") personPush(P.pos);              // Gotham-Gebaeude seitlich (item-shim.js)
   let wb = 0; if (typeof werkBoden === "function") { werkStoss(P.pos, 0.3, P.pos.y + 0.4, P.pos.y + 1.7); wb = werkBoden(P.pos.x, P.pos.z, P.pos.y + 0.6); if (wb > P.pos.y + 0.75) { P.pos.x = wx0; P.pos.z = wz0; wb = werkBoden(wx0, wz0, P.pos.y + 0.6); } }   // Serpentinen: Boden, Mauern, steile Felsen
   const pl = Math.max(0, wb, typeof personGround === "function" ? personGround(P.pos.x, P.pos.z, P.pos.y) : 0);   // Platte, Daecher der Gotham-Gebaeude
-  if (keys.has("Space") && P.ground && !busy) { P.vy = 6.4 * (P.sprung || 1); P.ground = false; }   // Tempo, Sprung, Schwerkraft und Augenhoehe wie im Spiel (laufen.js RUN, JUMP, GRAVITY, EYE); schnell und sprung: Hulk (batman-ich.js)
-  P.vy -= 22 * dt; if (typeof gleitUpdate === "function" && !P.sprung) gleitUpdate(dt, P, P.ground, pl, q => personPush(q)); P.pos.y += P.vy * dt; if (P.pos.y <= pl || (wb > 0 && P.ground && P.vy <= 0 && P.pos.y - pl < 0.4)) { P.pos.y = pl; P.vy = 0; P.ground = true; } else P.ground = false;   // von Kanten fallen zaehlt als Luft (Gleitumhang)
+  if (keys.has("Space") && P.ground && !busy) { P.vy = 6.4; P.ground = false; }   // Tempo, Sprung, Schwerkraft und Augenhoehe wie im Spiel (laufen.js RUN, JUMP, GRAVITY, EYE)
+  P.vy -= 22 * dt; if (typeof gleitUpdate === "function") gleitUpdate(dt, P, P.ground, pl, q => personPush(q)); P.pos.y += P.vy * dt; if (P.pos.y <= pl || (wb > 0 && P.ground && P.vy <= 0 && P.pos.y - pl < 0.4)) { P.pos.y = pl; P.vy = 0; P.ground = true; } else P.ground = false;   // von Kanten fallen zaehlt als Luft (Gleitumhang)
   camera.position.set(P.pos.x, P.pos.y + P.EYE, P.pos.z); camera.rotation.set(P.pitch, P.yaw, 0, "YXZ"); if (skate) skatePose(dt); else if (typeof dpStep === "function") dpStep(dt, P, P.ground);   // Third Person auf dem Brett bzw. zu Fuss (Taste V)
   sunFollow(P.pos, 100);
   if (typeof weaponsStep === "function") weaponsStep(dt);                 // Batarang, Rauchbombe, Greifhaken (../js/spieler/waffen.js)

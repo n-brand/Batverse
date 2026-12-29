@@ -1,5 +1,5 @@
-// Batverse – Feldnetz: weiche Koerper aus Muskeln und Knochen, aus einem Abstandsfeld wird EIN glattes Netz. Herausgeloest aus tiere/tiger.js (Nicolas 2026-12-29: "kannst du 2 neue figuren machen hulk und she hulk"),
-// gemeinsam fuer den Tiger, Hulk und She-Hulk. Klassisches Skript nach kern/basis.js und fahrzeuge/modellbau.js (mbSanft). Beim Laden wird nichts gebaut. Masse in Metern.
+// Batverse – Feldnetz: weiche Koerper aus Muskeln und Knochen, aus einem Abstandsfeld wird EIN glattes Netz. Herausgeloest aus tiere/tiger.js,
+// gemeinsam fuer die Tiere (Tiger, Fuchs, Baer). Klassisches Skript nach kern/basis.js und fahrzeuge/modellbau.js (mbSanft). Beim Laden wird nichts gebaut. Masse in Metern.
 //   Koerper   kap(a, b, r0, r1, k, q) Kapsel von a nach b mit zwei Halbmessern (q = Breite in x) | ell(mitte, radien, k, M) Ellipsoid, M dreht | walze([[z, oben, unten, breit, schief], ...], k) Rumpf entlang z
 //             gruppe(k, L) mehrere als einer | ab(e) zieht e ab statt es anzufuegen. k = Weite des weichen Uebergangs zu dem, was davor in der Liste steht
 //             Das Feld ist spiegelgleich (es wird mit |x| gefragt): nur die rechte Seite x > 0 beschreiben, links entsteht von selbst

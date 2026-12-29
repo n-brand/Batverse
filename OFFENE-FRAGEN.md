@@ -223,3 +223,9 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 
 83. **Soll das neue Autohaus Prestige Motors auch ins Spiel, und sollen die sechs Autos dort zu kaufen sein?** Dann bräuchten sie Preise im Handy-Shop, und in der Halle müssten sie wie die übrigen feinen Fahrzeuge nur in der Nähe geladen werden.
     - *Bis dahin:* nur in der Werkstatt, auf den Schildern steht "Preis auf Anfrage".
+
+84. **Welche der neuen Modelle sollen ins Spiel?** Berg auf die Kane Range, Strand auf Corsair Island, Hebebühne 2 und Basaltrechner in die Höhle, Füchse und Bären in den Wald. Berg und Strand müssten dafür in Stücken je Kachel geladen werden.
+    - *Bis dahin:* nur in der Werkstatt, im Spiel bleibt alles wie es ist.
+
+85. **Soll der Tumbler 5 im Spiel den Tumbler 4 ablösen, und soll der Werfer dort auch schiessen?**
+    - *Bis dahin:* Werfer nur zum Aus- und Einfahren in Werkstatt und Showroom, im Spiel fährt der Tumbler 4.

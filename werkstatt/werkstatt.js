@@ -51,7 +51,7 @@ function kameraAuf(x, y, z, s) { controls.target.set(x, y, z); camera.position.s
 function autoMachen(O) { const r = O.bau(), b = r.isObject3D ? { g: r } : r, s = O.spec ? O.spec() : {}; schatten(b.g); scene.add(b.g); b.g.rotation.set(0, 0, 0); b.g.position.set(0, 0, 0); b.g.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(b.g), size = box.getSize(new THREE.Vector3()), boot = O.art === "boot";
   const A0 = { m: O, g: b.g, boot, unten: boot ? -box.min.y : 0, wheels: b.wheels || [], spec: s, x: START.x, z: START.z, h: START.h, v: 0, steer: 0, size, lean: parkLage(s), turret: b.turret && b.gun ? b.turret : null, gun: b.gun, gunMin: b.gunMin, beacon: b.beacon || null, monitor: b.monitor || null, dumpG: b.dump || null,
-    y: 0, vy: 0, air: false, pitch: 0, roll: 0, wheelGlow: b.wheelGlow || null, folds: b.folds || null, glowM: b.glowM || null, amBoden: b.amBoden || null, fold: 0, hoverWant: false, flying: false, hPrev: false, jetM: b.jetM || null, flame: b.flame || null, jet: 0, boostE: 1, boostT: 0, boostOn: false, spPrev: false, licht: b.licht || null, tueren: b.tueren || null, tuerAuf: false, tuerK: 0 };   // Sprung/Nitro wie im Spiel
+    y: 0, vy: 0, air: false, pitch: 0, roll: 0, wheelGlow: b.wheelGlow || null, folds: b.folds || null, glowM: b.glowM || null, amBoden: b.amBoden || null, fold: 0, hoverWant: false, flying: false, hPrev: false, jetM: b.jetM || null, flame: b.flame || null, jet: 0, boostE: 1, boostT: 0, boostOn: false, spPrev: false, licht: b.licht || null, tueren: b.tueren || null, tuerAuf: false, tuerK: 0, waffe: b.waffe || null, waffeAn: false, waffeK: 0 };   // Sprung/Nitro wie im Spiel
   if (A0.gun) A0.gun.userData.z0 = A0.gun.position.z;
   A0.foldPose = () => { const A = AKT; if (!A.folds) return; const f = A.fold, e = f * f * (3 - 2 * f); for (const q of A.folds) q.g.rotation.z = -q.sd * Math.PI / 2 * e; if (A.glowM) A.glowM.opacity = e * (0.55 + 0.2 * Math.sin(performance.now() / 1000 * 9)); };
   return [A0, b]; }
@@ -62,7 +62,7 @@ function autoZeigen(O) { const [A, b] = autoMachen(O), s = A.spec, size = A.size
   else $info.innerHTML = `<table>
     ${masse(size)}
     <tr><td>Radstand</td><td>${fmt(s.wb)} m</td></tr><tr><td>Spur</td><td>${s.track ? fmt(s.track) + " m" : "Zweirad"}</td></tr>
-    <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${b.licht ? `<div class="note"><button type="button" data-licht>Licht aus</button></div>` : ""}${b.tueren ? `<div class="note"><button type="button" data-tuer>Türen öffnen</button> Zu Fuss gehen sie auf, wenn du daneben stehst.</div>` : ""}` + sitzNote(s.name);   // offene Punkte je Modell
+    <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${b.licht ? `<div class="note"><button type="button" data-licht>Licht aus</button></div>` : ""}${b.tueren ? `<div class="note"><button type="button" data-tuer>Türen öffnen</button> Zu Fuss gehen sie auf, wenn du daneben stehst.</div>` : ""}${b.waffe ? `<div class="note"><button type="button" data-waffe>Raketenwerfer ausfahren</button></div>` : ""}` + sitzNote(s.name);   // offene Punkte je Modell
   kameraAuf(AKT.x, size.y * 0.45, AKT.z, size); }
 // Hubschrauber, Jet, The Bat: nur das gewaehlte Geraet steht da (die Dateien legen beim Laden auch ihre Geschwister an, die bleiben draussen)
 function flugZeigen(O) { const F = FLUG[O.flug](), jet = istJet(F); fremdesWeg(F); if (!F.g.parent) scene.add(F.g); F.g.visible = true; schatten(F.g);
@@ -79,7 +79,7 @@ async function ortZeigen(O) { const D = await O.bau(); if (!D.g.parent) scene.ad
   T.addScaledVector(new THREE.Vector3(v.z, 0, -v.x).normalize(), -0.414 * d * feld / innerHeight); if (!feld) T.y += 0.19 * d;   // so weit weg, dass "breite" Meter rechts neben dem Bedienfeld Platz haben; am Handy liegt es oben
   if (O.art === "ort") schauLicht(new THREE.Vector3(...S.ziel), S.licht || Math.max(14, Math.min(90, S.breite * 0.62))); controls.target.copy(T); camera.position.copy(T).addScaledVector(v, Math.max(1.6, d)); controls.update();
   $info.innerHTML = `<table>${masse(size)}<tr><td>Netze</td><td>${Z.netze}</td></tr><tr><td>Dreiecke</td><td>${Z.dreiecke >= 1e4 ? Math.round(Z.dreiecke / 1000) + " Tsd." : Z.dreiecke}</td></tr></table>` + note((D.text || "") + " <button type=\"button\" data-fuss>Zu Fuss hin</button>" + (D.fahrt || D.tier ? " <button type=\"button\" data-fahrt>" + (D.tier ? "Reiten" : "Hier fahren") + "</button>" : "") + (D.knoepfe || []).map((k, i) => ` <button type="button" data-knopf="${i}">${k.t}</button>`).join("")) + ortWahl(D); }
-// Knopfreihen eines Orts (Hulk: Farbe, Kleidung): D.wahl = [{ name, L: [Texte], f: [Farbpunkte] oder leer, nr() = gewaehlt, nimm(k) }], D.knoepfe = [{ t, tu() }]
+// Knopfreihen eines Orts: D.wahl = [{ name, L: [Texte], f: [Farbpunkte] oder leer, nr() = gewaehlt, nimm(k) }], D.knoepfe = [{ t, tu() }]
 const ortWahl = D => (D.wahl || []).map((q, i) => `<div class="wahl"><b>${q.name}</b><div role="group" aria-label="${q.name}">${q.L.map((t, k) => `<button type="button" data-wahl="${i}" data-nr="${k}" aria-pressed="${k === q.nr()}">${q.f ? `<i style="background:${q.f[k]}"></i>` : ""}${t}</button>`).join("")}</div></div>`).join("");
 $info.addEventListener("click", e => { const D = AKT && AKT.ort, b = e.target.closest?.("[data-wahl], [data-knopf]"); if (!D || !b) return; if (b.dataset.knopf) return D.knoepfe[+b.dataset.knopf].tu(); const q = D.wahl[+b.dataset.wahl]; q.nimm(+b.dataset.nr); for (const c of b.parentNode.children) c.setAttribute("aria-pressed", String(+c.dataset.nr === q.nr())); });
 $info.addEventListener("click", e => { if (e.target.closest?.("[data-fuss]")) setModus("person"); if (e.target.closest?.("[data-fahrt]") && AKT && AKT.ort) setModus("drive"); });
@@ -93,6 +93,9 @@ function tuerStep(dt) { const A = AKT; if (!A || !A.tueren) return; let s = A.tu
   if (A.tuerK === s) return; A.tuerK = s > A.tuerK ? Math.min(1, A.tuerK + dt / 1.5) : Math.max(0, A.tuerK - dt / 1.2); A.tueren(A.tuerK * A.tuerK * (3 - 2 * A.tuerK)); }
 // Licht an und aus (Nicolas 2026-12-27, Revuelto 2: "licht kann an und aus sein"): Baufunktion liefert licht(k), k = 1 an, 0 aus
 $info.addEventListener("click", e => { const b = e.target.closest?.("[data-licht]"); if (!b || !AKT || !AKT.licht) return; AKT.lichtAus = !AKT.lichtAus; AKT.licht(AKT.lichtAus ? 0 : 1); b.textContent = AKT.lichtAus ? "Licht an" : "Licht aus"; });
+// Raketenwerfer (Tumbler 5): der Bauplan liefert waffe(k), k = 0 im Dach .. 1 ausgefahren; Knopf in der Infotafel, geht auch im Fahren
+function waffeStep(dt) { const A = AKT; if (!A || !A.waffe) return; const z = A.waffeAn ? 1 : 0; if (A.waffeK === z) return; A.waffeK = z > A.waffeK ? Math.min(1, A.waffeK + dt / 2.6) : Math.max(0, A.waffeK - dt / 2.2); A.waffe(A.waffeK); }
+$info.addEventListener("click", e => { const b = e.target.closest?.("[data-waffe]"); if (!b || !AKT || !AKT.waffe) return; AKT.waffeAn = !AKT.waffeAn; b.textContent = AKT.waffeAn ? "Raketenwerfer einfahren" : "Raketenwerfer ausfahren"; });
 $info.addEventListener("click", e => { const b = e.target.closest?.("[data-tuer]"); if (!b || !AKT || !AKT.tueren) return; if (modus === "drive") { toast("Im Fahren bleiben die Türen zu"); return; } AKT.tuerAuf = !AKT.tuerAuf; b.textContent = AKT.tuerAuf ? "Türen schliessen" : "Türen öffnen"; });
 // Ton wie im Spiel (Nicolas 2026-11-12: in der Werkstatt sollen alle Sounds gehen): Motorton aus motorton.js (Profil nach spec.name), an beim Fahren,
 // aus beim Ansehen/Drehteller und beim Modellwechsel; Jet und The Bat starten ihren Ton selbst (jet.js / the-bat.js). M = Ton an/aus, Lautstaerke wie im Spiel.
@@ -374,7 +377,7 @@ function loop(t) {
     const rt = AKT.ort && modus === "drive"; px = F ? F.x : rt ? RITT.x : AKT.x; pz = F ? F.z : rt ? RITT.z : AKT.z; const py = F ? Math.max(0, F.y - 10) : 0;
     if (SCHAU) sunFollow(SCHAU.p, SCHAU.d); else sunFollow(new THREE.Vector3(px, py, pz), 100);   // in ganzen Schatten-Texeln (basis.js, gegen Flimmern beim schnellen Fahren)
   } else controls.update();
-  plattenStep(px, pz, dt); tuerStep(dt); schuesseStep(dt); wasserStep(dt, () => 0, () => false); if (WK_SCHRITT) WK_SCHRITT(dt);
+  plattenStep(px, pz, dt); tuerStep(dt); waffeStep(dt); schuesseStep(dt); wasserStep(dt, () => 0, () => false); if (WK_SCHRITT) WK_SCHRITT(dt);
   renderer.render(scene, camera);
   if (typeof gunRender === "function") gunRender();
   if (typeof batHandRender === "function") batHandRender();   // Batarang in der Hand (../js/spieler/waffen.js)

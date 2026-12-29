@@ -22,7 +22,7 @@ Haut aus wenigen grossen Splineflächen durch gemessene Punkte, alles andere wir
 | Schächte, Kanten, Böden | `av2Wand`, `av2Boden` (`aventador2.js`), `av3Boden` (`aventador3.js`) |
 | Sammler, Wulst, Quader, Prisma | `kb2Auto`, `kb2Wulst` (`rolls2.js`), `mbQuader`, `mbPrisma` (`modellbau.js`) |
 | Material | `av3Mat(mbUmgebung())`, Lack mit `userData.lack` |
-| Räder | `addWheel` + eigene Felge, Vorbild `bmw-m4-rad.js` |
+| Räder und Reifen | Bausatz `rf...` aus `reifen.js`: `rfKit` (Fenster zeichnen, `platte`, `band`), `rfScheibe`, `rfZange`, `rfRad` hängt alles über `addWheel` an. Vorbilder `lykan2-rad.js` (gleiche Fenster), `centodieci-rad.js` (gedreht), `sf90-rad.js` (Klingen) |
 | Kofferraum innen | `kofferT(A, W, M)` aus `kofferraum.js`, Deckel wie in `bmw7.js` |
 
 ## Prüfpunkte (alle schon einmal falsch gewesen)
@@ -36,6 +36,9 @@ Haut aus wenigen grossen Splineflächen durch gemessene Punkte, alles andere wir
 7. **Schächte matt**, glänzendes Schwarz spiegelt im Studio weiss.
 8. **Beide Seiten:** Lampen, Leuchten und Schrift links nachsehen (Schrift nicht gespiegelt). Uhren zeigen dieselbe Zeit.
 9. **Linien enden wie auf dem Foto**, nicht an der nächsten Kante.
+10. **Unterboden:** vorne und hinten an der Unterkante der Schürze abschneiden, nie als Rechteck. Von hinten aus 1,5 m Höhe ansehen, sonst schauen Ecken heraus.
+11. **Zahlen:** `culNetz` braucht mindestens 4 x 4 Punkte, sonst entstehen ungültige Ecken; die Infotafel zeigt dann "Länge NaN m". Vor "fertig" einmal hinsehen.
+12. **Teil, das sich bewegt** (Spoiler, Haube): am Foto nachsehen, wo es wirklich anfängt und wie weit es geht, darunter eine geschlossene Mulde in Wagenfarbe.
 
 ## Eintragen
 

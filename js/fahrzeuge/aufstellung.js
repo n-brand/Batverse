@@ -35,10 +35,6 @@
   addVehicle(SPEC_TUMBLER, () => buildTumbler(0x0e0f12, 0x08090b), -47.5, 36.8, LY, 0, "Tumbler schwarz (Versteck hinter der Felswand)", 0x0e0f12);
   // Batpod (schwarz) in der Batcave vor dem Batcomputer, Front nach Osten Richtung Hoehle
   addVehicle(SPEC_BATPOD, () => buildBatpod(), -49.5, -13, LY, -Math.PI / 2, "Batpod (Batcave beim Batcomputer)", 0x111214);
-  // Concept Cars (Nicolas 2026-11-09) nebeneinander im noerdlichen Ausbau vor den Vitrinen, Front nach Sueden zur Halle
-  addVehicle(SPEC_GEMINI, () => buildGemini(), -45, -21.5, LY, Math.PI, "Gemini Concept GT (Batcave)", 0x161a22);
-  addVehicle(SPEC_CHATGPT, () => buildChatGPT(), -41, -21.5, LY, Math.PI, "ChatGPT GPT-6 Concept GT (Batcave)", 0xd7e0e8);
-  addVehicle(SPEC_DEEPSEEK, () => buildDeepSeek(), -37, -21.5, LY, Math.PI, "DeepSeek Concept Car (Batcave)", 0x0a1628);
   world.userData.vehicles = VEH;
   world.userData.car = { leave: () => VEH.forEach(v => v.leave()) };
 }

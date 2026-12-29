@@ -4,6 +4,21 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Räder und Reifen fein, Lykan innen neu** (Nicolas 2026-12-29: "Reifen und Interior vom Lykan noch anpassen - türen von innen auch", "beim urus die reifen auch noch detaillter bauen bitte", "reifen vom centodieci").
+  - *Reifen* (`js/fahrzeuge/reifen.js`, ein Bausatz für alle): Profil mit vier Längsrillen und Einschnitten, die über die Schulter laufen, erhabene Schrift und Rippen auf der Flanke, dazu gelochte Keramikscheiben, Bremszangen mit Schrauben und Schrift. Schrift neutral ("GOTHAM").
+  - *Felgen nach Fotos*: Lykan (Sechseckfenster, Zentralverschluss, roter Aufkleber), Urus (fünf Schlaufen mit gefrästem Rand, gelbe Zange), Centodieci (sieben geknickte Blöcke, Kamm am Rand), Ferrari SF90 und Aventador SVJ.
+  - *Lykan innen* (`js/fahrzeuge/lykan2-innen.js`): weisses und schwarzes Leder, Karbon, türkise Anzeige mit Tempo und Gang, blaues Ringmenü, sechseckige Luftdüsen, facettierte Chrominsel mit Wählhebel, Sitze mit Sechseckfeldern. Türen innen mit schwarzer Spange, zwei Lautsprechern, Griffmulde und gestepptem Leder. Das Licht lässt sich schalten.
+  - *BMW 7er und M4*: Der Unterboden folgt vorne und hinten der Unterkante der Schürzen ("beim bmw 7 müssen hinten noch die platten unten entfernt oder angepasst werden"), beim M4 schaute hinten aussen dieselbe Ecke heraus.
+
+- **Bugatti Centodieci: Türen, Innenraum, Licht** (Nicolas 2026-12-29: "centodieci - fehler in tür beheben, und tür und innenraum überarbeiten und anpassen", "die luftlöcher der tür müssen innen von der tür weitergehen", "beim centodieci will ich lichter auch an und ausstellen können").
+  - *Tür*: Die gezackte Kante kam vom Schnitt in der Seitenansicht, der am Gürtel Dreiecke übersprang; er läuft jetzt schräg von oben. Türpfosten, Stirnflächen und Schwelle sind geschlossen. Die fünf Luftlöcher bleiben bei offener Tür am Wagen stehen, die Tür trägt nur die Anläufe.
+  - *Innen* (`js/fahrzeuge/centodieci-innen.js`, nach vier Fotos): weisses Steppleder, dunkles Leder, runde Uhren unter der Hutze, vier Drehregler, langer Konsolenrücken, Schalensitze, Lichtbogen aus Chrom über das Dach, gesteppter Himmel. Türen innen mit ovalem Steppfeld und Griffbogen.
+  - *Licht* schaltbar (Scheinwerfer, Rückleuchten, Anzeigen, Lichtbogen), Knopf "Innen ansehen", neue Räder. Geprüft: Türen zu, halb, offen, Fahrer, Fahren, Licht. Nicht geprüft: Handy, Nacht.
+
+- **Terzo Millennio 4: Flügeltüren und neuer Innenraum** (Nicolas 2026-12-29: "bilder für terzo millenio auch ablegen, innenraum, türen anpassen"): Die Türen hängen jetzt am Mittelsteg des Dachs, nehmen Dachglas und Seitenscheibe mit und schwenken nach aussen oben (vorher Scherentüren). Innen Schalensitze mit Waben, orangen Streifen und Gurten, Karbonsteg mit orangen Rippen, V-Streben zum hellen Rahmen, Bügellenkrad mit Anzeige; Türen innen mit leuchtendem Y. Gilt auch im Spiel. Geprüft: rundum, Türen, Fahrer, Licht, Fahren, Bau im Spiel. Nicht geprüft: Nacht, Tür im Spiel zu Fuss.
+
+- **Drei Concept Cars nach random umgezogen** (Nicolas 2026-12-29: "dort nach random kommen die sachen die ich in batverse nicht brauche - nimm die 3 glaube ich concept cars nach random bitte und bei uns in batverse raus"): Gemini Concept GT, ChatGPT GPT-6 Concept GT und DeepSeek Concept Car stehen mit beiden Fassungen in `Web/random/sachen/werkstatt`, einer kleinen Werkstatt mit gleicher Bedienung. Hier sind sie aus Spiel (Batcave), Werkstatt, Katalog und Showroom entfernt. `js/fahrzeuge/concept2.js` enthält jetzt nur noch die Bausteine `c2...`, die andere Autos brauchen. Geprüft: Spiel lädt ohne Fehler, die feinen Fassungen bauen, Autohaus und Werkstatt laufen.
+
 - **Lykan, Urus und M4 ausgebessert, drei Anleitungen fürs Bauen** (Nicolas 2026-12-29), alles auf der aktuellen Fassung.
   - *Radausschnitte rund* ("beim lamborghini urus sind die radausparungen nicht rund - und beim lykan hypersport auch"): beide jetzt Kreise um die Radmitte, Verkleidung und Radhaus folgen derselben Linie.
   - *Lykan vorne*: Unterkante gerade. Der schwarze Schlitz neben dem Scheinwerfer läuft spitz aus und endet über der Stossstange, darunter gehen Bug und Kotflügel in Rot ineinander über ("der schwarze strich der eigentlich nicht so tief gehen sollte").

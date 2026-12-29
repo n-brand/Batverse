@@ -330,10 +330,16 @@ Gotham Marina (nur ein kleiner Bootshafen mit 4 Stegen neben dem heutigen Contai
 | N127 | **Basaltrechner 2**: Stuhl, Tisch und Tisch mit dem 3D-Modell kommen auch aus dem Boden, "aber realistisch" | fertig 2026-12-29: Werkstatt, `js/hoehle/basaltrechner2.js`, Plan in `PLAN-BASALTRECHNER.md`; noch nicht im Spiel |
 | N128 | **BMW 7er, Nachträge**: Uhr am Dachbildschirm in einer Zeile, hintere Türen innen wie die vorderen, Kofferraum aus dem M4 mit öffenbarem Deckel, Licht im Kofferraum auf beiden Seiten (auch beim M4) | fertig 2026-12-29, Baustein `js/fahrzeuge/kofferraum.js` |
 | N129 | **Radausschnitte rund**: Lamborghini Urus und Lykan HyperSport, beim Lykan dazu die Front unten gerade ("bitte anpassen auf aktueller version ohne neue"); schwarzer Schlitz kürzer, Heckgitter blickdicht, Spoiler ab 80 km/h mit Knopf, nur das hintere Blatt und 7 cm hoch | fertig 2026-12-29 |
-| N131 | **Lykan HyperSport: Räder, Reifen, Innenraum und Türen innen** nach acht Fotos (weisses und schwarzes Leder, Chrom, Karbon, blaue Anzeigen) | in Arbeit seit 2026-12-29; Vorlagen in `karten/planung/lykan/` (nur lokal, bis es fertig ist) |
+| N131 | **Lykan HyperSport: Räder, Reifen, Innenraum und Türen innen** nach acht Fotos (weisses und schwarzes Leder, Chrom, Karbon, blaue Anzeigen) | fertig 2026-12-29; Vorlagen in `karten/planung/lykan/` (nur lokal) |
 | N132 | **Skills im Repo**: Fotos machen, Auto bauen, Modell bauen | fertig 2026-12-29: `.claude/skills/` |
-| N133 | **Urus: Räder und Reifen genauer** ("beim urus die reifen auch noch detaillter bauen"): fünf Schlaufen mit gefrästem Rand, A-Streben, gelber Sattel, gelochte Scheibe, Reifen mit Profil und Schrift | in Arbeit seit 2026-12-29; Vorlage in `karten/planung/urus/` (nur lokal) |
-| N130 | **Werkstatt auch im Repo `random`** für alles, was das Batverse nicht braucht; die drei Concept Cars (Gemini, ChatGPT, DeepSeek) kommen dorthin und hier weg | in Arbeit seit 2026-12-29 |
+| N133 | **Urus: Räder und Reifen genauer** ("beim urus die reifen auch noch detaillter bauen"): fünf Schlaufen mit gefrästem Rand, A-Streben, gelber Sattel, gelochte Scheibe, Reifen mit Profil und Schrift | fertig 2026-12-29; Vorlage in `karten/planung/urus/` (nur lokal) |
+| N134 | **Bugatti Centodieci**: Fehler an der Tür (gezackte Kante, Loch vorne), Luftlöcher laufen hinter der Tür am Wagen weiter, Türen innen und Innenraum nach Fotos, Licht an und aus, Räder nach Foto | fertig 2026-12-29; Vorlagen in `karten/planung/centodieci/` (nur lokal) |
+| N135 | **Lamborghini Terzo Millennio 4**: Türen und Innenraum nach fünf Bildern (Flügeltüren am Dach, orange Gurte und Lichtlinien, V-Streben) | fertig 2026-12-29; Vorlagen in `karten/planung/terzo/` (nur lokal) |
+| N136 | **Ferrari SF90 Stradale** neu bauen, Kofferraum vorne zum Öffnen ("kofferaum ist hier vorne") | in Arbeit seit 2026-12-29 (Räder fertig); 18 Vorlagen in `karten/planung/ferrari-sf90/` (nur lokal) |
+| N137 | **Lamborghini Aventador SVJ Roadster** neu bauen (offen, Dach zum Aufsetzen) | in Arbeit seit 2026-12-29 (Räder fertig); 13 Vorlagen in `karten/planung/aventador-svj/` (nur lokal) |
+| N138 | **BMW 7er und M4**: Platten unter den Schürzen weg | fertig 2026-12-29 |
+| N139 | **Ferrari LaFerrari** neu bauen (Türen schwenken nach vorne oben und nehmen ein Stück Dach mit) | **noch nicht beginnen**, Nicolas 2026-12-29: "agenten nicht beginnen - ich will das in 3tagen erst machen", also frühestens am 2027-01-01 und erst auf sein Wort; 20 Vorlagen in `karten/planung/laferrari/` (nur lokal) |
+| N130 | **Werkstatt auch im Repo `random`** für alles, was das Batverse nicht braucht; die drei Concept Cars (Gemini, ChatGPT, DeepSeek) kommen dorthin und hier weg | fertig 2026-12-29: `Web/random/sachen/werkstatt`, Anleitung für weitere Fahrzeuge in der CLAUDE.md dort |
 
 ## Nicht Teil von Wayne Manor
 

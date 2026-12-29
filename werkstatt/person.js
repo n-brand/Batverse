@@ -77,7 +77,8 @@ const wkFahrbar = () => !!(AKT && AKT.g && !AKT.ort && !AKT.boot);
 // nahe genug zum Einsteigen? (Person steht in der um 1,8 m vergroesserten Box des Fahrzeugs)
 function wkNahFahrzeug() { if (modus !== "person" || !wkFahrbar()) return false; const b = new THREE.Box3().setFromObject(AKT.g).expandByScalar(1.8); return b.containsPoint(new THREE.Vector3(PERSON.pos.x, Math.max(b.min.y, Math.min(b.max.y, PERSON.pos.y + 1)), PERSON.pos.z)); }
 // Hinter dem Auto stehen: Rechtsklick oder F gilt dann dem Kofferraum statt dem Einsteigen (Nicolas 2026-12-29, BMW M4: "den kofferaum oeffenbar und verschliessbar")
-function wkHeck() { const A = AKT; if (modus !== "person" || !A || !A.extras || !A.extras.kofferraum) return false; const dx = PERSON.pos.x - A.x, dz = PERSON.pos.z - A.z, s = Math.sin(A.h), c = Math.cos(A.h), l = dx * s + dz * c - A.size.z / 2; return l > -0.6 && l < 1.8 && Math.abs(dx * c - dz * s) < A.size.x / 2; }
+// Steht die Person vor dem Kofferraum? Er liegt hinten, bei kofferVorne vorne
+function wkHeck() { const A = AKT; if (modus !== "person" || !A || !A.extras || !A.extras.kofferraum) return false; const dx = PERSON.pos.x - A.x, dz = PERSON.pos.z - A.z, s = Math.sin(A.h), c = Math.cos(A.h), l = (dx * s + dz * c) * (A.kofferVorne ? -1 : 1) - A.size.z / 2; return l > -0.6 && l < 1.8 && Math.abs(dx * c - dz * s) < A.size.x / 2; }
 function wkEinsteigen() { if (wkHeck()) return extraSchalten("kofferraum"); if (!wkNahFahrzeug()) { toast(wkFahrbar() ? "Zu weit weg vom Fahrzeug" : "Hier gibt es nichts zu fahren"); return; } WKP.zuFuss = true; setModus("drive"); toast("Eingestiegen – F oder E: aussteigen"); }
 // Aussteigen: statt Ansicht 1 wieder als Person neben das Fahrzeug
 { const sm = setModus; setModus = function (m) { if (WKP.zuFuss && modus === "drive" && m !== "drive") { WKP.zuFuss = false; if (m === "orbit") { WKP.hier = wkNeben(); return sm("person"); } } if (m !== "drive") WKP.zuFuss = false; return sm(m); }; }

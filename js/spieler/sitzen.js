@@ -40,16 +40,13 @@ const SITZE = {
   "BMW M4": sitzAuto(-0.37, 0.465, 0.09, 0.85, 0.36, [0.825, -0.35, 0.165], [0.33, -0.76]),
   "McLaren Artura Spider": sitzAuto(-0.345, 0.307, 0.181, 0.86, 0.24, [0.65, -0.439, 0.171], [0.22, -0.532]),
   "McLaren Artura Spider 2": sitzAuto(-0.365, 0.4, -0.185, 0.78, 0.42, [0.715, -0.565, 0.17], [0.225, -0.84]),
-  "Bugatti Centodieci": sitzAuto(-0.37, 0.358, -0.108, 0.785, 0.45, [0.665, -0.425, 0.165], [0.235, -0.79]),
+  "Bugatti Centodieci": sitzAuto(-0.37, 0.359, -0.108, 0.775, 0.45, [0.72, -0.45, 0.17], [0.235, -0.745]),
   "Lykan HyperSport": sitzAuto(-0.36, 0.365, 0.162, 0.73, 0.31, [0.755, -0.421, 0.173], [0.225, -0.491]),
   "Lykan HyperSport 2": sitzAuto(-0.36, 0.395, 0.03, 0.731, 0.42, [0.736, -0.405, 0.171], [0.205, -0.621]),
   "Lamborghini Huracán Sterrato": sitzAuto(-0.36, 0.44, -0.166, 0.726, 0.42, [0.802, -0.603, 0.166], [0.256, -0.812]),
   "Lamborghini Huracán Sterrato 2 (Heckflügel)": sitzAuto(-0.36, 0.44, -0.166, 0.726, 0.42, [0.802, -0.603, 0.166], [0.256, -0.812]),
   "Lamborghini Urus": sitzAuto(-0.37, 0.747, 0.074, 0.845, 0.35, [1.004, -0.505, 0.182], [0.344, -0.678]),
   "DeLorean (Zeitmaschine) 2": sitzAuto(-0.38, 0.436, -0.038, 0.68, 0.49, [0.816, -0.464, 0.166], [0.313, -0.68]),
-  "Gemini Concept GT 2": sitzAuto(-0.35, 0.445, 0.019, 0.695, 0.47, [0.779, -0.484, 0.166], [0.24, -0.625]),
-  "ChatGPT GPT-6 Concept GT 2": sitzAuto(0, 0.446, -0.081, 0.71, 0.47, [0.772, -0.584, 0.166], [0.24, -0.748]),
-  "DeepSeek Concept Car 2": sitzAuto(-0.34, 0.432, 0.343, 0.7, 0.49, [0.808, -0.155, 0.166], [0.24, -0.275]),
   "Gürteltier": sitzAuto(-0.36, 0.76, 0.013, 0.82, 0.36, [1.007, -0.451, 0.157], [0.546, -0.675]),
   // Polizei, Taxi, Feuerwehr, Nutzfahrzeuge
   "Gotham Police 2": sitzAuto(-0.4, 0.63, -0.043, 0.685, 0.24, [0.832, -0.43, 0.182], [0.313, -0.697]),
@@ -115,7 +112,7 @@ const SITZE = {
 };
 SITZE["Piranha I Sanitätsfahrzeug 2"] = SITZE["Panzerjäger 90 2"] = SITZE["Piranha I Kommandofahrzeug 2"];
 // einfache Fassungen mit schwarzen Scheiben und ohne Innenraum: niemand zu sehen
-for (const n of "Tumbler|Nachtfalke|Aventador LP 700-4|Rolls-Royce Spectre|Rolls-Royce|Mercedes-Benz G-Klasse|Gotham Police|Gotham Taxi|Gotham Police Van|Gotham Police Pickup|Piranha I Kommandofahrzeug|Piranha I Sanitätsfahrzeug|Panzerjäger 90|Duro IIIP|Minotaurus (Drohnenpanzer)|Gotham Secure (Geldtransporter)|Gotham Fire Engine|Gotham Fire Ladder|Gotham Fire Chief|Gotham Fire Crane|Gotham Towing|Gotham Transit|Gotham Construction|Panzer|Gemini Concept GT|ChatGPT GPT-6 Concept GT|DeepSeek Concept Car|Lamborghini Terzo Millennio|DeLorean (Zeitmaschine)".split("|")) SITZE[n] = null;
+for (const n of "Tumbler|Nachtfalke|Aventador LP 700-4|Rolls-Royce Spectre|Rolls-Royce|Mercedes-Benz G-Klasse|Gotham Police|Gotham Taxi|Gotham Police Van|Gotham Police Pickup|Piranha I Kommandofahrzeug|Piranha I Sanitätsfahrzeug|Panzerjäger 90|Duro IIIP|Minotaurus (Drohnenpanzer)|Gotham Secure (Geldtransporter)|Gotham Fire Engine|Gotham Fire Ladder|Gotham Fire Chief|Gotham Fire Crane|Gotham Towing|Gotham Transit|Gotham Construction|Panzer|Lamborghini Terzo Millennio|DeLorean (Zeitmaschine)".split("|")) SITZE[n] = null;
 
 // Haltung fuer das Fahrzeug C: im Spiel die der feinen Fassung, wenn sie gerade steht (nahfern.js), sonst die der einfachen; in der Werkstatt nach dem Namen des Modells
 function sitzVon(C) { const H = C.nah, n = (C.spec && C.spec.name) || C.name || ""; return SITZE[H && H.S ? H.typ.sitz : typeof NAH !== "undefined" ? n.replace(/ 2$/, "") : n]; }

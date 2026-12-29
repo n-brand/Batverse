@@ -324,10 +324,13 @@ Gotham Marina (nur ein kleiner Bootshafen mit 4 Stegen neben dem heutigen Contai
 | N121 | **Biberteich** ("ein modell mit Bibern und einem biberdamm, fluss und bäume abgenagte bäume etc - in die tier liste neu rein") | fertig 2026-12-29: Werkstatt (Tiere), `js/tiere/biber.js`; noch nicht im Spiel |
 | N122 | **Alle Tiere und Gehege grösser**, Gazellen wie ausgewachsene ("pass nochmal die tierdimensionen und tiergehege dimensionen an - bei allen tieren") | fertig 2026-12-29: `wkTier(k, bau)` in `werkstatt/orte.js`, Masse im Änderungsprotokoll |
 | N123 | **Grössen von Bäumen, Häusern und Fahrzeugen prüfen** | geprüft 2026-12-29: Fahrzeuge und Bäume stimmen, Palmen vergrössert, Haustüren eher gross (OFFENE-FRAGEN 86) |
-| N124 | **BMW 7er Limousine** mit ausklappbarem Bildschirm vom Dach, die zwei Ringe der Niere leuchten mit dem Licht | in Arbeit seit 2026-12-29, `js/fahrzeuge/bmw7.js`; Vorlagen in `karten/planung/bmw-7er/` (nur lokal, bis es fertig ist) |
-| N125 | **BMW M4** mit nach unten verlängertem Kühlergrill, Kofferraum zum Öffnen und Schliessen | in Arbeit seit 2026-12-29, `js/fahrzeuge/bmw-m4.js`; Vorlagen in `karten/planung/bmw-m4/` (nur lokal, bis es fertig ist) |
-| N126 | **Batcave aus Basalt-Sechsecken**: Boden und Wandverkleidung der Höhle wie beim Basaltrechner ("beim basaltrechner gefallen mir die sechsecken als boden - vermerke dass die batcave mit denen gebaut werden soll als boden und auch als wandverkleidung") | vermerkt 2026-12-29, noch nicht begonnen; Bausatz dafür entsteht mit N127 |
-| N127 | **Basaltrechner 2**: Stuhl, Tisch und Tisch mit dem 3D-Modell kommen auch aus dem Boden, "aber realistisch" | Plan in `PLAN-BASALTRECHNER.md`, wartet auf Freigabe (2026-12-29) |
+| N124 | **BMW 7er Limousine** mit ausklappbarem Bildschirm vom Dach, die zwei Ringe der Niere leuchten mit dem Licht | fertig 2026-12-29: `js/fahrzeuge/bmw7.js`, `bmw7-innen.js`; Werkstatt, Katalog, Showroom |
+| N125 | **BMW M4** mit nach unten verlängertem Kühlergrill, Kofferraum zum Öffnen und Schliessen | fertig 2026-12-29: `js/fahrzeuge/bmw-m4.js`, `bmw-m4-rad.js`, `bmw-m4-innen.js`; Werkstatt, Katalog, Showroom |
+| N126 | **Batcave aus Basalt-Sechsecken**: Boden und Wandverkleidung der Höhle wie beim Basaltrechner ("beim basaltrechner gefallen mir die sechsecken als boden - vermerke dass die batcave mit denen gebaut werden soll als boden und auch als wandverkleidung") | vermerkt 2026-12-29; Bausatz ist da (`js/hoehle/basaltboden.js`: Boden, Säulen, Wandverkleidung, Fugenlicht), Muster in der Werkstatt unter "Basaltplatten (Boden und Wand)"; die Batcave selbst noch nicht begonnen |
+| N127 | **Basaltrechner 2**: Stuhl, Tisch und Tisch mit dem 3D-Modell kommen auch aus dem Boden, "aber realistisch" | fertig 2026-12-29: Werkstatt, `js/hoehle/basaltrechner2.js`, Plan in `PLAN-BASALTRECHNER.md`; noch nicht im Spiel |
+| N128 | **BMW 7er, Nachträge**: Uhr am Dachbildschirm in einer Zeile, hintere Türen innen wie die vorderen, Kofferraum aus dem M4 mit öffenbarem Deckel, Licht im Kofferraum auf beiden Seiten (auch beim M4) | fertig 2026-12-29, Baustein `js/fahrzeuge/kofferraum.js` |
+| N129 | **Radausschnitte rund**: Lamborghini Urus und Lykan HyperSport, beim Lykan dazu die Front unten gerade ("bitte anpassen auf aktueller version ohne neue") | in Arbeit seit 2026-12-29 |
+| N130 | **Werkstatt auch im Repo `random`** für alles, was das Batverse nicht braucht; die drei Concept Cars (Gemini, ChatGPT, DeepSeek) kommen dorthin und hier weg | in Arbeit seit 2026-12-29 |
 
 ## Nicht Teil von Wayne Manor
 

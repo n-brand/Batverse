@@ -37,5 +37,5 @@ const BASALT = (() => {
     const schritt = dt => { t += dt; const puls = 0.85 + 0.15 * sin(t * 1.3); fuge.emissiveIntensity = (0.12 + 1.9 * st(0.12, 0.7, K)) * puls; minze.emissiveIntensity = 0.1 + 1.7 * st(0.55, 0.85, K); hm.uniforms.uT.value = t; holo.rotation.y = t * 0.12; if (K > 0.6) { dran = (dran + 1) % (TA.length * 2); const q = TA[dran % 2 ? 0 : 1 + (dran / 2 | 0) % 6]; q[4](q[0], q[1], q[2], t); q[3].needsUpdate = true; } }; for (const q of TA) { q[4](q[0], q[1], q[2], 1.3); q[3].needsUpdate = true; }
     return { g, an, schritt }; }
   function ort() { const D = bau(), g = new THREE.Group(); g.add(D.g); let k = 0, ziel = 1; return { g, D, schritt: dt => { if (k !== ziel) { k = ziel > k ? min(1, k + dt / 5) : max(0, k - dt / 3.4); D.an(k); } D.schritt(dt); }, boden: (x, z) => hypot(x, z) < 4.5 ? 0.14 : null, sicht: { ziel: [0, 1.75, -0.4], breite: 10.5, von: [0.3, 0.24, 1], licht: 9 }, fuss: { x: 0.8, y: 0.2, z: 5.6, yaw: 0.1 }, knoepfe: [{ t: "Ein- / Ausschalten", tu: () => { ziel = ziel ? 0 : 1; } }], text: "Eigener Entwurf für die Höhle: Basaltsäulen wachsen aus dem Boden, davor sieben Schirme und ein Gelände aus Licht." }; }
-  return { bau, ort };
+  return { bau, ort, SCHIRME };
 })();

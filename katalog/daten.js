@@ -9,6 +9,8 @@ const KATALOG_DATEN = {
   "batman-revuelto-v1": {"l":4.97,"b":2.09,"h":1.18,"kmh":349,"acc":18,"rad":2.78,"tri":81086,"fotos":4,"stand":"2026-12-28"},
   "batpod-v1": {"l":3.79,"b":1.23,"h":1.17,"kmh":150,"acc":15,"rad":2.36,"tri":5408,"fotos":4,"stand":"2026-12-27"},
   "batpod-v2": {"l":3.79,"b":1.26,"h":1.17,"kmh":150,"acc":15,"rad":2.36,"tri":77824,"fotos":4,"stand":"2026-12-27"},
+  "bmw-m4-v1": {"l":4.83,"b":2.08,"h":1.39,"kmh":302,"acc":12.5,"rad":2.86,"tri":203200,"fotos":4,"stand":"2026-12-29"},
+  "bmw7-v1": {"l":5.37,"b":2.16,"h":1.56,"kmh":248,"acc":10,"rad":3.22,"tri":152598,"fotos":5,"stand":"2026-12-29"},
   "boot-v1": {"l":6.62,"b":2.3,"h":1.75,"kmh":50,"acc":null,"rad":null,"tri":100,"fotos":4,"stand":"2026-12-27"},
   "boot-v2": {"l":6.59,"b":2.31,"h":3.35,"kmh":50,"acc":null,"rad":null,"tri":62460,"fotos":4,"stand":"2026-12-27"},
   "centodieci-v1": {"l":4.52,"b":2.11,"h":1.15,"kmh":380,"acc":14,"rad":2.71,"tri":112976,"fotos":4,"stand":"2026-12-27"},

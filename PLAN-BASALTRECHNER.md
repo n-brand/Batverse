@@ -1,7 +1,7 @@
 # Plan: Basaltrechner 2 (Höhlencomputer)
 
 Wunsch von Nicolas (2026-12-29): "kannst du hier den basaltrechner noch so anpassen dass der stuhl, der tisch, und der tisch mit dem 3d modell auch aus dem boden kommt - aber realistisch".
-**Stand: wartet auf Freigabe.** Fassung 1 bleibt in der Werkstatt als ältere Version wählbar.
+**Stand: freigegeben und gebaut am 2026-12-29** (`js/hoehle/basaltrechner2.js`, Werkstatt). Fassung 1 bleibt als ältere Version wählbar. Kleine Abweichung: Die Deckel über den Tastenfeldern gleiten nach hinten vom Tisch weg statt unter die Nachbarplatten, dort liegen die anderen Tastenfelder. Um den Kolben des Sessels schliesst sich eine eigene Messingplatte, sonst hätte die Steinplatte in der Mitte ein Loch.
 
 ## Grundsatz
 

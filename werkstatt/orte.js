@@ -1,6 +1,7 @@
 // Werkstatt – Orte, Haeuser und Figuren, jeder Eintrag genau ein Objekt (Umbau Nicolas 2026-12-28: "vergleichs platten mit alt und neu werden nicht benoetigt, ich will nur einzelne in der liste haben").
 // Beim Laden nur Namen und Bauplaene; gebaut wird erst beim Auswaehlen (ortZeigen in werkstatt.js). Neuer Ort = ein Eintrag in WK_ORTE, danach node tools/showroom-teile.js (rechnet aus, welche Dateien er braucht).
 //   w = Dateien, in denen der Bauplan steht (was die wiederum brauchen, findet das Werkzeug); bau() -> { g, schritt(dt), sicht: { ziel, breite, von, licht }, fuss: { x, y, z, yaw }, mitte, breit, platte: false = eigener Boden, text }
+//   tier: true = Liste "Tiere" (reiten, siehe fahrorte.js), figur: true = Liste "Figuren", sonst "Modelle"
 // Die Dateien der frueheren Vergleichsplaetze (manor-fassade.js, strasse-neu.js ...) melden sich weiter mit neuPlatz an (schau.js); hier wird davon nur der gewuenschte Teil gebaut und gezeigt.
 "use strict";
 let WK_SCHRITT = null;   // Bewegung des gezeigten Orts, je Bild aus der Schleife (werkstatt.js)
@@ -41,16 +42,16 @@ const WK_ORTE = {
   "Autohaus Prestige Motors": { w: ["werkstatt/gebaeude.js"], vor: () => { WK_GOTHAM.nur = "auto-teuer"; }, bau: () => wkGotham("auto-teuer") }, "Autohaus Prestige Motors 2": { w: ["js/gotham/gebaeude2-orte.js"], bau: () => wkOrt2("auto-teuer") },
   "Baumarten": { w: ["werkstatt/wald-neu.js"], bau: () => wkPlatz("wald", "arten", null) },
   "Baustelle": { w: ["js/gotham/fuellbau.js"], bau: () => { const g = new THREE.Group(); g.add(buildBaustelle({ breite: 18, tiefe: 20, seed: 5, id: "BS-MUSTER" })); return { g }; } },
-  "Batman": { w: ["js/spieler/figur.js"], bau: () => { const f = buildBatman(); return wkFigur(f, dt => { figurPose(f, dt, 0); if (f.userData.cape) batUmhang(f, dt, 0, false, false); }); } },
-  "Batman 2": { w: ["js/spieler/batman2.js"], bau: () => { const f = BM2.holen("bat"); return wkFigur(f, dt => BM2.haltung(f, dt, {})); } },
-  "Bruce Wayne": { w: ["js/spieler/figur.js"], bau: () => { const f = buildFigur(WK_BRUCE); return wkFigur(f, dt => figurPose(f, dt, 0)); } },
-  "Bruce Wayne 2": { w: ["js/spieler/batman2.js"], bau: () => { const f = BM2.holen("bruce"); return wkFigur(f, dt => BM2.haltung(f, dt, {})); } },
+  "Batman": { w: ["js/spieler/figur.js"], figur: true, bau: () => { const f = buildBatman(); return wkFigur(f, dt => { figurPose(f, dt, 0); if (f.userData.cape) batUmhang(f, dt, 0, false, false); }); } },
+  "Batman 2": { w: ["js/spieler/batman2.js"], figur: true, bau: () => { const f = BM2.holen("bat"); return wkFigur(f, dt => BM2.haltung(f, dt, {})); } },
+  "Bruce Wayne": { w: ["js/spieler/figur.js"], figur: true, bau: () => { const f = buildFigur(WK_BRUCE); return wkFigur(f, dt => figurPose(f, dt, 0)); } },
+  "Bruce Wayne 2": { w: ["js/spieler/batman2.js"], figur: true, bau: () => { const f = BM2.holen("bruce"); return wkFigur(f, dt => BM2.haltung(f, dt, {})); } },
   "Bürohaus": { w: ["js/gotham/gebaeude-vorlagen.js"], bau: () => wkHaus1("buero") }, "Bürohaus 2": { w: ["js/gotham/gebaeude2-haeuser.js"], bau: () => wkHaus2("buero") },
   "Casino": { w: ["werkstatt/gebaeude.js", "js/gotham/casino-v2.js"], vor: () => { WK_GOTHAM.nur = "BS-02"; }, bau: () => wkGotham("BS-02") },
   "Casino (offen, innen begehbar)": { w: ["werkstatt/casino-real.js"], bau: () => wkCasino2() },
   "Fabrik": { w: ["js/gotham/gebaeude-vorlagen.js"], bau: () => wkHaus1("fabrik") }, "Fabrik 2": { w: ["js/gotham/gebaeude2-haeuser.js"], bau: () => wkHaus2("fabrik") },
-  "Figuren": { w: ["js/spieler/figur.js"], bau: () => wkFigurenReihe() },
-  "Figuren 2 (alle)": { w: ["werkstatt/figuren-neu.js"], bau: () => figwOrt("alle") }, "Figuren 2 (unterwegs)": { w: ["werkstatt/figuren-neu.js"], bau: () => figwOrt("platz") },
+  "Figuren": { w: ["js/spieler/figur.js"], figur: true, bau: () => wkFigurenReihe() },
+  "Figuren 2 (alle)": { w: ["werkstatt/figuren-neu.js"], figur: true, bau: () => figwOrt("alle") }, "Figuren 2 (unterwegs)": { w: ["werkstatt/figuren-neu.js"], figur: true, bau: () => figwOrt("platz") },
   "Flamme Nachbrenner": { w: ["werkstatt/flammen-neu.js"], bau: () => wkPlatz("flamme", "brenner", "alt") }, "Flamme Nachbrenner 2": { w: ["werkstatt/flammen-neu.js"], bau: () => wkPlatz("flamme", "brenner", "neu") },
   "Flamme Nitro": { w: ["werkstatt/flammen-neu.js"], bau: () => wkPlatz("flamme", "nitro", "alt") }, "Flamme Nitro 2": { w: ["werkstatt/flammen-neu.js"], bau: () => wkPlatz("flamme", "nitro", "neu") },
   "Flamme Sprungschub": { w: ["werkstatt/flammen-neu.js"], bau: () => wkPlatz("flamme", "schub", "alt") }, "Flamme Sprungschub 2": { w: ["werkstatt/flammen-neu.js"], bau: () => wkPlatz("flamme", "schub", "neu") },

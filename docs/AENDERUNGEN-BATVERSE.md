@@ -4,6 +4,10 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Werkstatt: vier Listen statt zwei** (Nicolas 2026-12-29: "können wir anstatt 2 dropdowns 4 machen - einmal tiere , fahrzeuge , modelle, und figuren").
+  - Tiere (2), Fahrzeuge (66, auch Boote und Fluggeräte), Modelle (48: Häuser, Landschaft, Geräte) und Figuren (3), je mit der neusten Fassung, ältere weiter über "Version". Die Beschriftung steht links neben der Liste, so bleibt die Leiste niedrig. Die T-Liste zu Fuss ist gleich gegliedert.
+  - Ohne Auswahl öffnet die Werkstatt den neusten Tumbler. In der Adresse genügt der Name ohne Nummer, wenn es ihn so nicht als eigene Fassung gibt (`#Lamborghini Huracán Sterrato`).
+  - *Geprüft*: Auswahl und Version bei Auto, Boot und Figur, T-Liste, Handyformat.
 - **Krokodil in der Werkstatt, Tumbler 4** (Nicolas 2026-12-28: "und mach mal ein krokodil danach", "beim krokodil ein flussteil etwas trüb", "den tumbler nochmal eine weitere version macht - aber mit der jetztigen als start - und das mobil von vorne mit diesem bild zur hilfe nochmal leicht anpasst und detaillierter gestaltet"; Stand 2026-12-29).
   - *Krokodil* (`js/tiere/krokodil.js`): Leistenkrokodil, 5,20 m lang, an einem trüben Flussbogen mit Schilf, Seerosen und Sandbank. Eines liegt in der Sonne, atmet, blinzelt und sperrt das Maul auf. Das andere geht, steht mit pendelndem Schwanz, galoppiert, springt über einen Stamm, schwimmt und schnellt ans Ufer. Dazu Reiher, die auffliegen, Libellen, eine Schildkröte und ein springender Fisch.
   - *Reiten*: gleiche Tasten wie beim Tiger, an Land bis 20 km/h, im Fluss schwimmt es mit rund 10 bis 15 km/h, halb eingetaucht. Die Leertaste springt auch aus dem Wasser.

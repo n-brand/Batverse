@@ -9,15 +9,19 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: #0b0d12; color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
     canvas { display: block; touch-action: none; }
-    #ui { position: fixed; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px); width: 300px; max-width: calc(100% - 24px); max-height: calc(100% - 70px); overflow: auto;
+    #ui { position: fixed; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px); width: 320px; max-width: calc(100% - 24px); max-height: calc(100% - 70px); overflow: auto;
       background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; backdrop-filter: blur(8px); z-index: 5; }
     #ui h1 { font-size: 16px; margin: 0 0 2px; }
     #ui .nav { display: flex; gap: 12px; font-size: 12px; margin-bottom: 8px; }
     #ui a { color: var(--muted); text-decoration: none; }
     #ui a:hover { color: var(--text); }
     #ui label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+    /* vier Listen (Nicolas 2026-12-29: tiere, fahrzeuge, modelle und figuren), Beschriftung links daneben: so bleibt die Leiste niedrig */
+    #wahl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 10px; align-items: center; margin-top: 10px; }
+    #wahl #fassung { display: contents; } #wahl #fassung[hidden] { display: none; }
+    #ui #wahl label { margin: 0; font-size: 13px; text-transform: none; letter-spacing: 0; }
     select.leer { color: var(--muted); }
-    select { width: 100%; font: inherit; color: var(--text); background: #11141a; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+    select { width: 100%; text-overflow: ellipsis; font: inherit; color: var(--text); background: #11141a; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
     .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
     .row button { flex: 1 1 auto; font: inherit; font-weight: 700; font-size: 13px; color: var(--text); background: transparent; border: 2px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
     .row button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1a1405; }
@@ -73,11 +77,13 @@
   <div id="ui">
     <div class="nav"><a href="../">← Batverse</a><a href="../spiel.html">Spiel</a><a href="../gotham/umsetzung.html">Umsetzungsplan</a></div>
     <h1>Werkstatt</h1>
-    <label for="pick">Fahrzeuge und Tiere</label>
-    <select id="pick"></select>
-    <label for="pick2">Modelle</label>
-    <select id="pick2"></select>
-    <div id="fassung" hidden><label for="ver">Version</label><select id="ver"></select></div>
+    <div id="wahl">
+      <label for="w-tiere">Tiere</label><select id="w-tiere"></select>
+      <label for="w-fahrzeuge">Fahrzeuge</label><select id="w-fahrzeuge"></select>
+      <label for="w-modelle">Modelle</label><select id="w-modelle"></select>
+      <label for="w-figuren">Figuren</label><select id="w-figuren"></select>
+      <div id="fassung" hidden><label for="ver">Version</label><select id="ver"></select></div>
+    </div>
     <div class="row" role="group" aria-label="Ansicht">
       <button id="m-orbit" aria-pressed="true">1 Ansehen</button>
       <button id="m-drive" aria-pressed="false">2 Fahren</button>

@@ -36,6 +36,9 @@
     .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
     #info .note button { font: inherit; font-weight: 700; color: var(--text); background: transparent; border: 2px solid var(--line); border-radius: 999px; padding: 3px 10px; margin-right: 4px; cursor: pointer; }
     #info .note button:hover { border-color: var(--accent); }
+    #info .wahl { margin-top: 10px; } #info .wahl > b { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; } #info .wahl > div { display: flex; flex-wrap: wrap; gap: 5px; }
+    #info .wahl button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 700; color: var(--text); background: transparent; border: 2px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+    #info .wahl button:hover { border-color: var(--accent); } #info .wahl button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1a1405; } #info .wahl i { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 1px #0006; }
     #speed { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 46px); transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
       padding: 4px 14px; font-weight: 800; font-variant-numeric: tabular-nums; z-index: 5; }
     #speed[hidden] { display: none; }

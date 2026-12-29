@@ -40,6 +40,7 @@ const wkTier = D => { WKB.felder.push({ boden: D.boden }); return D; };
 const WK_ORTE = {
   "Autohaus Budget Cars": { w: ["werkstatt/gebaeude.js"], vor: () => { WK_GOTHAM.nur = "auto-billig"; }, bau: () => wkGotham("auto-billig") }, "Autohaus Budget Cars 2": { w: ["js/gotham/gebaeude2-orte.js"], bau: () => wkOrt2("auto-billig") },
   "Autohaus Prestige Motors": { w: ["werkstatt/gebaeude.js"], vor: () => { WK_GOTHAM.nur = "auto-teuer"; }, bau: () => wkGotham("auto-teuer") }, "Autohaus Prestige Motors 2": { w: ["js/gotham/gebaeude2-orte.js"], bau: () => wkOrt2("auto-teuer") },
+  "Autohaus Prestige Motors 3": { w: ["js/gotham/prestige3.js"], autos: true, bau: () => PRESTIGE3.ort(() => modus === "person" ? PERSON.pos : null) },
   "Baumarten": { w: ["werkstatt/wald-neu.js"], bau: () => wkPlatz("wald", "arten", null) },
   "Baustelle": { w: ["js/gotham/fuellbau.js"], bau: () => { const g = new THREE.Group(); g.add(buildBaustelle({ breite: 18, tiefe: 20, seed: 5, id: "BS-MUSTER" })); return { g }; } },
   "Batman": { w: ["js/spieler/figur.js"], figur: true, bau: () => { const f = buildBatman(); return wkFigur(f, dt => { figurPose(f, dt, 0); if (f.userData.cape) batUmhang(f, dt, 0, false, false); }); } },

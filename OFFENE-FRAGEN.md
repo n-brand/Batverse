@@ -220,3 +220,6 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 
 82. **Sollen Tiger und Krokodil auch ins Spiel?** Denkbar wären sie im Wald hinter Wayne Manor, am Fluss oder in einem Zoo in Gotham, auch zum Reiten. Jedes Tier hat 58 bis 69 Tausend Dreiecke, im Spiel bräuchten sie dafür eine einfache Fassung für die Ferne.
     - *Bis dahin:* nur in der Werkstatt.
+
+83. **Soll das neue Autohaus Prestige Motors auch ins Spiel, und sollen die sechs Autos dort zu kaufen sein?** Dann bräuchten sie Preise im Handy-Shop, und in der Halle müssten sie wie die übrigen feinen Fahrzeuge nur in der Nähe geladen werden.
+    - *Bis dahin:* nur in der Werkstatt, auf den Schildern steht "Preis auf Anfrage".

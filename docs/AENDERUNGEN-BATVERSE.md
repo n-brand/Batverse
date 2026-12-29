@@ -4,6 +4,11 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Autohaus Prestige Motors 3 in der Werkstatt** (Nicolas 2026-12-29: "mach eine autohaus prestige motors v3 mit den neuen auto modellen drin - lykan, terzo millenio, revuelto, rolls cullinan, bugatti centodieci, und der urus - genau die sollen drin sein keine weiteren").
+  - *Autos*: genau sechs, je in der neusten Fassung: Lykan HyperSport 2, Revuelto 2, Terzo Millennio 4, Urus, Centodieci und Cullinan. Jedes steht auf einem Podest mit Lichtring und Schild, der Centodieci dreht sich langsam.
+  - *Begehbar*: Schiebetür, Treppe und Galerie. Die Türen der Autos gehen auf, wenn man herantritt. Knöpfe in der Infotafel: Ansehen (Halle oder ein Auto), Türen, Licht.
+  - *Technik*: `js/gotham/prestige3.js`, die Halle kommt aus `g2Teuer` der zweiten Fassung (`gebaeude2-orte.js`). Dort fehlte die Decke (sie zeigte nach oben), das ist auch in Fassung 2 behoben. Orte mit Autos bekommen in `WK_ORTE` `autos: true`, dann lädt nur, was die Autos wirklich brauchen.
+  - *Geprüft*: Rundgang durch Eingang, Treppe und Galerie, Türen, Licht, alle Knöpfe; rund 9 ms je Bild. *Nicht geprüft*: Nacht, Handy. Im Spiel steht weiter die alte Fassung.
 - **Werkstatt: vier Listen statt zwei** (Nicolas 2026-12-29: "können wir anstatt 2 dropdowns 4 machen - einmal tiere , fahrzeuge , modelle, und figuren").
   - Tiere (2), Fahrzeuge (66, auch Boote und Fluggeräte), Modelle (48: Häuser, Landschaft, Geräte) und Figuren (3), je mit der neusten Fassung, ältere weiter über "Version". Die Beschriftung steht links neben der Liste, so bleibt die Leiste niedrig. Die T-Liste zu Fuss ist gleich gegliedert.
   - Ohne Auswahl öffnet die Werkstatt den neusten Tumbler. In der Adresse genügt der Name ohne Nummer, wenn es ihn so nicht als eigene Fassung gibt (`#Lamborghini Huracán Sterrato`).

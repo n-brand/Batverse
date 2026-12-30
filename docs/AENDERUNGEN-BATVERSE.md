@@ -14,7 +14,7 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
   - `buildRevuelto2T(farbe, { akzent, zange, schirme })` nimmt die Farben und Bilder entgegen. Der Batman-Revuelto bleibt auf der alten Fassung (`alt: true`).
   - *Geprüft:* rundum, Heckschrift, Türen halb und offen, Kofferraum offen, Innenraum, Fahrer, Licht aus. *Nicht geprüft:* Nacht.
 
-- **Aventador SVJ Roadster:** goldenes Schild auf der Nase (Nicolas 2026-12-30: "beim svj will ich auch das goldige schild vorne haben"), nur die Form, ohne Zeichen. Katalogfotos neu.
+- **Aventador SVJ Roadster:** goldenes Schild auf der Nase (Nicolas 2026-12-30: "beim svj will ich auch das goldige schild vorne haben"), nur die Form, ohne Zeichen, mitten auf der Nase ("das schild soll weiter vorne sitzen"). Die Nase war in der Mitte bis 5,5 cm nach oben gewölbt ("soll sich flach dem rest angleichen") und liegt jetzt flach mit leichtem Grat.
 
 - **Handy: Showroom, Katalog, Werkstatt** (Nicolas 2026-12-30).
   - *Showroom* ("sind die licht button etc links von den fassungen anstatt darüber"): Schalter und Fassungen teilten sich eine Leiste, die beim Tumbler mit fünf Fassungen breiter als das Handy wurde. Die Schalter stehen jetzt bei allen Fahrzeugen in einer eigenen Zeile darüber, quer daneben.

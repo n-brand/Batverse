@@ -72,7 +72,7 @@
     import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
     // Grundgeruest des Spiels (basis.js) mit eigenem Renderer: ohne logarithmische Tiefe schneller; das Rechtsklick-Menue des Spiels gibt es hier nicht
     Object.assign(window, { THREE, OrbitControls, mergeGeometries, mergeVertices, installOrbitPick: () => ({}), PICK_ICONS: {}, ghost: false, teleportToPoint: () => {}, BASIS_RENDERER: { logarithmicDepthBuffer: false, powerPreference: "high-performance" } });
-    for (const f of ["../katalog/liste.js", "teile.js", "../js/kern/basis.js", "raeume.js", "buehne.js", "seite.js"]) { const s = document.createElement("script"); s.src = f; s.async = false; document.body.append(s); }
+    for (const f of ["../katalog/liste.js", "../katalog/daten.js", "teile.js", "../js/kern/basis.js", "raeume.js", "buehne.js", "seite.js"]) { const s = document.createElement("script"); s.src = f; s.async = false; document.body.append(s); }
   </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Showroom – Bedienung: Leiste mit dem Modell, Katalog als Blatt, automatisch drehen, zurueck. Letztes Skript (nach buehne.js)
 "use strict";
-{ const L = KATALOG.filter(e => e.werk.some(w => TEILE.fahrzeug[w])), h = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), merk = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }, klein = key => "../katalog/bilder/" + key + "-1k.webp";
+{ const L = KATALOG.filter(e => e.werk.some(w => TEILE.fahrzeug[w])), h = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), merk = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }, klein = key => "../katalog/bilder/" + key + "-1k.webp?" + (KATALOG_DATEN[key]?.stand || "");
   const leiste = $("leiste"), blatt = $("katalog"), blende = $("blende"), hinweis = $("hinweis"); let jetzt = "", wahl = null, art = "alle", wort = "";
   const heisst = (e, nr) => e.titel ? e.titel[nr - 1] : "Fassung " + nr, warte = ms => new Promise(r => setTimeout(r, ms)), dunkel = async an => { if (blende.classList.contains("weg") !== an) return; blende.classList.toggle("weg", !an); await warte(an ? 230 : 0); };
   // Bewegliche Extras, die ein Bauplan liefern kann (waffe(k), schirm(k), kofferraum(k), k = 0 zu .. 1 offen): [Beschreibung, Titel, Zeichen, Sekunden auf, zu]

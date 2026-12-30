@@ -9,6 +9,12 @@ const WURZEL = path.resolve(__dirname, ".."), BILDER = path.join(WURZEL, "katalo
 // Windows sperrt eine eben geschriebene Datei manchmal kurz (Virenscanner, Suche): dann warten und nochmal, nicht aufgeben und vor allem nicht mit leeren Daten weiterschreiben
 const nochmal = async f => { for (let v = 0; ; v++) try { return f(); } catch (e) { if (v > 11 || !/^(UNKNOWN|EBUSY|EPERM|EACCES)$/.test(e.code || "")) throw e; await new Promise(r => setTimeout(r, 150)); } };
 const ART = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".md": "text/plain; charset=utf-8", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary" };
+// Kennung einer Fassung: Pruefsumme ihrer Fotos, steht als stand in katalog/daten.js und haengt an der Bildadresse. Nur mit dem Datum zeigte der Browser nach dem zweiten Foto am selben Tag das alte (Nicolas 2026-12-31: "ich meine das titelbild")
+const kennung = (k, fotos) => { const h = require("crypto").createHash("sha1"); for (let n = 1; n <= fotos; n++) for (const e of ["", "k"]) { const f = path.join(BILDER, k + "-" + n + e + ".webp"); if (fs.existsSync(f)) h.update(fs.readFileSync(f)); } return h.digest("hex").slice(0, 8); };
+const datenLesen = () => fs.existsSync(DATEN) ? JSON.parse(fs.readFileSync(DATEN, "utf8").replace(/^[\s\S]*?= /, "").replace(/;\s*$/, "")) : {};
+const datenSchreiben = alt => fs.writeFileSync(DATEN, "// Fahrzeugkatalog: am Modell gemessene Masse und Anzahl Fotos, geschrieben vom Showroom (tools/fotoserver.js), nicht von Hand aendern\nconst KATALOG_DATEN = {\n" + Object.keys(alt).sort().map(k => "  " + JSON.stringify(k) + ": " + JSON.stringify(alt[k])).join(",\n") + "\n};\n");
+// node tools/fotoserver.js --stand rechnet nur die Kennungen neu und hoert auf
+if (process.argv.includes("--stand")) { const alt = datenLesen(); let n = 0; for (const [k, v] of Object.entries(alt)) { const s = kennung(k, v.fotos); if (v.stand !== s) { v.stand = s; n++; } } datenSchreiben(alt); console.log(n + " Kennungen neu"); process.exit(0); }
 const lesen = (q, max) => new Promise((ok, nein) => { const T = []; let n = 0; q.on("data", d => { n += d.length; if (n > max) { nein(new Error("zu gross")); q.destroy(); } else T.push(d); }); q.on("end", () => ok(Buffer.concat(T))); q.on("error", nein); });
 let tot = 0;
 http.createServer(async (q, a) => {
@@ -18,9 +24,9 @@ http.createServer(async (q, a) => {
     if (q.method === "POST") {
       const h = q.headers.origin; if (h && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(h)) return ende(403, "nur vom eigenen Rechner");
       if (u.pathname === "/foto") { const n = u.searchParams.get("name") || ""; if (!/^[a-z0-9-]{1,60}\.(webp|jpg)$/.test(n)) return ende(400, "Name"); const d = await lesen(q, 4e6); fs.mkdirSync(BILDER, { recursive: true }); await nochmal(() => fs.writeFileSync(path.join(BILDER, n), d)); return ende(200, String(d.length)); }
-      if (u.pathname === "/masse") { const neu = JSON.parse((await lesen(q, 1e6)).toString("utf8")); const alt = fs.existsSync(DATEN) ? JSON.parse((await nochmal(() => fs.readFileSync(DATEN, "utf8"))).replace(/^[\s\S]*?= /, "").replace(/;\s*$/, "")) : {};
-        for (const [k, v] of Object.entries(neu)) if (/^[a-z0-9-]{1,60}$/.test(k)) alt[k] = v; const Z = Object.keys(alt).sort().map(k => "  " + JSON.stringify(k) + ": " + JSON.stringify(alt[k]));
-        await nochmal(() => fs.writeFileSync(DATEN, "// Fahrzeugkatalog: am Modell gemessene Masse und Anzahl Fotos, geschrieben vom Showroom (tools/fotoserver.js), nicht von Hand aendern\nconst KATALOG_DATEN = {\n" + Z.join(",\n") + "\n};\n")); return ende(200, String(Z.length)); }
+      if (u.pathname === "/masse") { const neu = JSON.parse((await lesen(q, 1e6)).toString("utf8")), alt = await nochmal(datenLesen);
+        for (const [k, v] of Object.entries(neu)) if (/^[a-z0-9-]{1,60}$/.test(k)) alt[k] = { ...v, stand: await nochmal(() => kennung(k, v.fotos)) };
+        await nochmal(() => datenSchreiben(alt)); return ende(200, String(Object.keys(alt).length)); }
       if (u.pathname === "/netz") { tot = Date.now() + Math.min(300, +u.searchParams.get("aus") || 0) * 1000; return ende(200, "aus"); }
       return ende(404, "unbekannt");
     }

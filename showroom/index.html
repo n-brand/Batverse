@@ -44,7 +44,8 @@
     .raster i { position: absolute; right: 7px; top: 7px; padding: 3px 7px; font: 700 .82rem/1.1 var(--titel); font-style: normal; color: #e7ebf3; background: rgba(7, 8, 12, .72); border-radius: 6px; } .leer { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--grau); }
     .fuss { grid-column: 1 / -1; padding-top: 14px; color: var(--grau); font-size: .9rem; } .fuss a { color: var(--gelb); }
     @media (max-width: 680px) { dialog { height: 88dvh; } .kopf { padding: 13px 12px 9px 14px; } .kopf h2 { font-size: 1.5rem; } .filter { padding: 2px 14px 11px; } .raster { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 2px 14px calc(18px + env(safe-area-inset-bottom)); } .raster button { border-radius: 11px; } .raster span { padding: 6px 7px 8px; font-size: .94rem; } .raster i { right: 5px; top: 5px; } #leiste img { width: 74px; height: 46px; } #leiste b { font-size: 1.28rem; } }
-    @media (max-height: 460px) { .fassungen { position: absolute; right: 12px; bottom: 6px; } #leiste { width: min(420px, 56%); } }
+    /* Handy quer: Fahrzeugleiste links, Knoepfe daneben; bei vielen Knoepfen schiebt man sie (vorher lagen Licht und Tueren unter der Leiste, Nicolas 2026-12-30) */
+    @media (max-height: 460px) { .unten { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); } .fassungen { order: 2; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; } .fassungen button { flex: none; } #leiste { flex: 1 0 210px; width: auto; max-width: 400px; } }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
   </style>
 </head>

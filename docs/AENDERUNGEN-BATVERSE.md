@@ -4,6 +4,12 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Handy: Werkstatt, Katalog, Showroom** (Nicolas 2026-12-30).
+  - *Werkstatt* ("default beim starten eingeklappt möglichst klein aber noch klickbar und wenn man daraufklick nimmt es den ganzen bildschirm ein - nur bei mobile"): Am Handy steht oben links nur ein Knopf (44 px). Er öffnet das Menü über den ganzen Bildschirm; nach jeder Wahl geht es wieder zu, damit man das Ergebnis sieht. Beim Laden erscheint eine kurze Meldung. Am PC bleibt alles wie bisher.
+  - *Katalog* ("die rechts links pfeile auf mobile genau an dem punkt wo auch der x button ist"): Das Bild wurde am Handy zu einem schmalen Streifen gequetscht. Es hat jetzt immer das volle Format, die Pfeile stehen in seiner Mitte, das X bleibt beim Rollen oben rechts stehen.
+  - *Showroom* ("wenn ich auf mobile im showroom das handy drehe fuktioniert die bedienung der licht und tür öffnen tasten nicht"): Im Querformat lagen Licht, Türen und Extras unter der Fahrzeugleiste. Beide stehen jetzt nebeneinander, bei vielen Knöpfen schiebt man die Reihe.
+  - *Geprüft* im Browser mit Handymassen hoch (375 x 812) und quer (740 x 342): Menü auf und zu, Türen, Objektwechsel, zu Fuss, alle Knöpfe im Showroom frei. *Nicht geprüft*: echtes Handy.
+
 - **Räder und Reifen fein, Lykan innen neu** (Nicolas 2026-12-29: "Reifen und Interior vom Lykan noch anpassen - türen von innen auch", "beim urus die reifen auch noch detaillter bauen bitte", "reifen vom centodieci").
   - *Reifen* (`js/fahrzeuge/reifen.js`, ein Bausatz für alle): Profil mit vier Längsrillen und Einschnitten, die über die Schulter laufen, erhabene Schrift und Rippen auf der Flanke, dazu gelochte Keramikscheiben, Bremszangen mit Schrauben und Schrift. Schrift neutral ("GOTHAM").
   - *Felgen nach Fotos*: Lykan (Sechseckfenster, Zentralverschluss, roter Aufkleber), Urus (fünf Schlaufen mit gefrästem Rand, gelbe Zange), Centodieci (sieben geknickte Blöcke, Kamm am Rand), Ferrari SF90 und Aventador SVJ.

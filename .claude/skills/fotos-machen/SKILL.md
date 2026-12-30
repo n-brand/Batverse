@@ -33,6 +33,8 @@ Ein Aufruf rechnet mehrere Ansichten auf **eine** Tafel, ein Screenshot zeigt si
 
 Eigene Blicke: `FOTO.tafel(name, [[x, y, z, zielx, ziely, zielz, winkel, { tueren: 1, licht: 0, extra: { schirm: 1 } }], ...])`. Vorne ist z negativ, rechts x positiv. Orte und Tiere: `FOTO.ort("Biberteich")`. Vorlage daneben: `FOTO.neben("/karten/planung/x/01.jpg", name, blick)`. Alles Weitere steht oben in `foto.js`.
 
+**Durchblicke suchen:** `await FOTO.loecher(name, [[x, y, z, zielx, ziely, zielz, winkel, zustand], ...])` färbt den Hintergrund pink und zählt, wo es durchscheint (0 = dicht). Aus Augenhöhe nach unten und schräg in den Fussraum schauen, ohne Scheibe im Bild.
+
 **Unklares Teil im Bild?** Strahl durch den Bildpunkt schicken (`THREE.Raycaster`), Material und Lage geben die Stelle im Code.
 
 ## Katalogbilder

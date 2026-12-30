@@ -38,7 +38,9 @@ Haut aus wenigen grossen Splineflächen durch gemessene Punkte, alles andere wir
 9. **Linien enden wie auf dem Foto**, nicht an der nächsten Kante.
 10. **Unterboden:** vorne und hinten an der Unterkante der Schürze abschneiden, nie als Rechteck. Von hinten aus 1,5 m Höhe ansehen, sonst schauen Ecken heraus.
 11. **Zahlen:** `culNetz` braucht mindestens 4 x 4 Punkte, sonst entstehen ungültige Ecken; die Infotafel zeigt dann "Länge NaN m". Vor "fertig" einmal hinsehen.
-12. **Teil, das sich bewegt** (Spoiler, Haube): am Foto nachsehen, wo es wirklich anfängt und wie weit es geht, darunter eine geschlossene Mulde in Wagenfarbe.
+12. **Öffnungen in der Front von der Seite ansehen:** Eine leere Öffnung wirkt wie ein Maul. Gitter 4 bis 6 cm hinter die Kante, dahinter dunkel, Klingen und Lippen matt (glänzendes Schwarz spiegelt den Himmel hell).
+13. **Nummernschilder** immer mit `mbNummer(...)`, vorne und hinten, Text neutral.
+14. **Teil, das sich bewegt** (Spoiler, Haube): am Foto nachsehen, wo es wirklich anfängt und wie weit es geht, darunter eine geschlossene Mulde in Wagenfarbe.
 
 ## Eintragen
 

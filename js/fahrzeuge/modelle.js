@@ -518,7 +518,7 @@ function buildPolice() {
   }
   k.face(1, -0.4, 0.4, 0.5, 0.66, 0.008, dark); for (let x = -0.36; x <= 0.37; x += 0.06) k.face(1, x - 0.008, x + 0.008, 0.51, 0.65, 0.016, chrome);   // Grill
   k.face(1, -0.86, 0.86, 0.27, 0.45, 0.055, dark); k.face(-1, -0.88, 0.88, 0.27, 0.47, 0.04, dark);                          // Stossfaenger (vorne 1,5 cm vor dem Bugabschluss, sonst deckungsgleich)
-  k.face(-1, -0.22, 0.22, 0.5, 0.62, 0.008, M(0xe6e8ea, { roughness: 0.5 }));                                               // Kennzeichenfeld
+  k.face(-1, -0.22, 0.22, 0.5, 0.62, 0.008, mbSchild(M(0xe6e8ea, { roughness: 0.5 })));                                               // Kennzeichenfeld
   meshIn(g, new THREE.CylinderGeometry(0.06, 0.07, 0.12, 12).rotateX(Math.PI / 2), chrome, -0.88, 1.06, -0.98); meshIn(g, new THREE.CircleGeometry(0.055, 12), mat.glow, -0.88, 1.06, -1.045, Math.PI); boxIn(g, -0.86, -0.8, 0.94, 1.03, -0.99, -0.95, dark);   // Suchscheinwerfer (Fahrerseite)
   { const t = meshIn(g, new THREE.PlaneGeometry(0.9, 0.28), text("POLICE", "GOTHAM CITY"), 0, 0.76, -k.endF(0, 0.76, -1) + 0.012); }   // Schriftzug hinten
   meshIn(g, new THREE.CylinderGeometry(0.006, 0.006, 0.8, 4), dark, 0.5, 1.38, 2.05);                                     // Antenne
@@ -573,7 +573,7 @@ function buildTaxi() {
   }
   k.face(1, -0.42, 0.42, 0.46, 0.6, 0.008, dark); for (let x = -0.38; x <= 0.39; x += 0.06) k.face(1, x - 0.01, x + 0.01, 0.47, 0.59, 0.016, chrome);   // Grill
   k.face(1, -0.92, 0.92, 0.28, 0.42, 0.08, chrome); k.face(-1, -0.92, 0.92, 0.28, 0.42, 0.08, chrome);                      // Stossstangen (Chrom)
-  k.face(-1, -0.22, 0.22, 0.45, 0.57, 0.008, M(0xe6e8ea, { roughness: 0.5 }));                                               // Kennzeichenfeld
+  k.face(-1, -0.22, 0.22, 0.45, 0.57, 0.008, mbSchild(M(0xe6e8ea, { roughness: 0.5 })));                                               // Kennzeichenfeld
   { const t = meshIn(g, new THREE.PlaneGeometry(1.0, 0.18), text("GOTHAM CAB", "#111"), 0, 0.72, -k.endF(0, 0.72, -1) + 0.012); }   // Schriftzug hinten
   mergeStatic(g);
   // TAXI-Schild auf dem Dach (nicht zusammengefasst: eigene Materialien je Seite), leuchtet; Fuss in Wagenfarbe
@@ -1819,7 +1819,7 @@ function buildPolizeiVan() {
   for (const sd of [-1, 1]) K.lampe(sd * 0.8, 0.95, zF + 0.02, 0.24, 0.13);
   boxIn(g, -1.06, 1.06, 0.32, 0.56, zF - 0.12, zF + 0.1, black); for (const sd of [-1, 1]) boxAt(g, 0.16, 0.08, 0.04, mat.glow, sd * 0.75, 0.44, zF - 0.13);   // Stossfaenger mit Nebelscheinwerfern
   K.rammschutz(zF - 0.12, 0.35, 1.15, 1.6);
-  boxAt(g, 0.5, 0.12, 0.02, white, 0, 0.44, zF - 0.135);                                                                                              // Kennzeichen vorne
+  boxAt(g, 0.5, 0.12, 0.02, mbHalter(white), 0, 0.44, zF - 0.135);                                                                                              // Kennzeichen vorne
   for (const sd of [-1, 1]) { const X = sd * 1.03;
     sideBox(g, X, X + sd * 0.012, 1.55, 2.3, -1.45, -0.7, glass);                                                                                  // Fahrer-/Beifahrerfenster
     for (const z of [-1.5, -0.62]) sideBox(g, X, X + sd * 0.01, 0.55, 2.4, z - 0.012, z + 0.012, black);                                          // Tuerfugen vorne
@@ -1926,7 +1926,7 @@ function buildPolizeiPickup() {
   for (const y of [0.7, 1.2]) boxIn(g, -0.6, 0.6, y - 0.02, y + 0.02, zF - 0.045, zF + 0.01, chrome);
   for (const sd of [-1, 1]) K.lampe(sd * 0.76, 1.02, zF + 0.02, 0.22, 0.14);
   boxIn(g, -1.04, 1.04, 0.42, 0.68, zF - 0.15, zF + 0.1, black); meshIn(g, new THREE.CylinderGeometry(0.1, 0.1, 0.5, 12).rotateZ(Math.PI / 2), stahl, 0, 0.55, zF - 0.2); meshIn(g, new THREE.TorusGeometry(0.05, 0.015, 6, 10), chrome, 0, 0.455, zF - 0.29);
-  K.rammschutz(zF - 0.12, 0.45, 1.25, 1.5); boxAt(g, 0.5, 0.12, 0.02, white, 0, 0.75, zF - 0.385);
+  K.rammschutz(zF - 0.12, 0.45, 1.25, 1.5); boxAt(g, 0.5, 0.12, 0.02, mbHalter(white), 0, 0.75, zF - 0.385);
   // Seiten: weisse Tueren, Fenster, Fugen, Griffe, Spiegel, Trittrohre, Verbreiterungen, Spritzlappen, Schrift
   for (const sd of [-1, 1]) { const X = sd * 1.0;
     sideBox(g, X, X + sd * 0.012, 0.68, 1.38, -1.2, 0.45, white); fireSign(g, fireLabel("POLICE · GCPD", 96), 1.6, 0.28, X + sd * 0.022, 1.0, -0.38, sd);

@@ -4,6 +4,16 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Ferrari LaFerrari** (Nicolas 2026-12-30: "starte unteragenten 2 für den ferrari la ferrari"), neu nach 20 Fotos: `js/fahrzeuge/laferrari.js` (Karosserie, Schmetterlingstüren, die ein Stück Dach mitnehmen, Licht), `laferrari-innen.js` (Schalensitze mit Gurten, eckiges Lenkrad, gelber Drehzahlmesser, Karbonsteg mit drei Tasten), `laferrari-rad.js` (fünf Speichen, silbern), `laferrari-motor.js` (V12 unter der langen Scheibe: zwei dunkle Ansaughälften mit rotem Band, silberner Drehdeckel, Rippenschläuche). Neutrale gelbe Kappen statt Zeichen. Im Katalog, Showroom und in der Werkstatt.
+  - *Ausgebessert:* Die Trennwand stiess neben den Tankdeckeln durchs Blech, Gitter schauten an den Einlässen heraus, das Türinnenblech stach durch die Hohlkehle.
+  - *Geprüft:* rundum, von oben, Einlässe nah, Türen zu, halb und offen, Innenraum, Motor von drei Seiten, Fotos im Studio. 293 000 Dreiecke. *Nicht geprüft:* Nacht, Fahrt, Reifenluft bei geneigter Karosserie.
+
+- **Feuerwehrkran lässt sich ausfahren** (Nicolas 2026-12-31: "beim löschfahrzeug showroom kann ich da einen button haben um den kran auszufahren"): neues Extra `kran(k)` am Gotham Fire Crane 2, Knopf in Showroom und Werkstatt (nur im Stand). Die Stützen gehen auf den Boden, der Hauptarm hebt, der Knickarm klappt nach hinten auf, zwei Ausschübe fahren aus, der Haken sinkt am Seil und hängt immer lotrecht. *Geprüft:* vier Stellungen, abgelegt wie vorher, Katalogfoto "Kran ausgefahren". *Nicht geprüft:* Spiel.
+
+- **Dreiecke neu gezählt** (Nicolas 2026-12-31: "bei ein paar modellen scheinen mir die zahlen nicht zu stimmen"): alle 124 Fassungen nachgemessen. SVJ (352 000, richtig 324 000) und Tumbler 5 (142 000, richtig 125 000) waren mit offener Haube bzw. ausgefahrenem Werfer gezählt; gezählt wird jetzt immer im Ruhezustand. Die 408 000 des Ferrari SF90 stimmen: Karosserie mit Motor 164 000, Innenraum 110 000, Räder 70 000, Türen 43 000, Haube vorne 21 000. Das Zählen steht jetzt im Skill `fotos-machen`.
+
+- **Urus und G-Klasse im Studio** (Nicolas 2026-12-31: "luxus suv sollen nicht draussen fotografiert werden"): Fotos und 3D-Modell im Showroom drinnen statt im Wald.
+
 - **Fahrgefühl: Der Wagen legt sich in die Kurve** (Nicolas 2026-12-30: nach dem Lenken schaukelt es "kein bisschen", "auch wenn ich lange scharf lenke ist es aussen ziemlich starr"). Gemessen am SF90: vorher 3,5 Grad Neigung und 0,3 Grad Nachschwingen, beim Bremsen dagegen über 2 Grad.
   - `js/fahrzeuge/fahrgefuehl.js` (Spiel und Werkstatt): flache Autos neigen sich jetzt rund 6 Grad, grosse 6,5 (kurz bis 8), danach pendelt der Wagen zwei- bis dreimal nach (rund 2, dann 1 Grad). In langen Kurven arbeitet die Federung leicht weiter.
   - Aussen sinkt die Karosserie nur 4 bis 6 cm, innen kommt sie dafür hoch, sonst würden die Reifen durch die Kotflügel stossen.

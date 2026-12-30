@@ -23,7 +23,9 @@ Haut aus wenigen grossen Splineflächen durch gemessene Punkte, alles andere wir
 | Sammler, Wulst, Quader, Prisma | `kb2Auto`, `kb2Wulst` (`rolls2.js`), `mbQuader`, `mbPrisma` (`modellbau.js`) |
 | Material | `av3Mat(mbUmgebung())`, Lack mit `userData.lack` |
 | Räder und Reifen | Bausatz `rf...` aus `reifen.js`: `rfKit` (Fenster zeichnen, `platte`, `band`), `rfScheibe`, `rfZange`, `rfRad` hängt alles über `addWheel` an. Vorbilder `lykan2-rad.js` (gleiche Fenster), `centodieci-rad.js` (gedreht), `sf90-rad.js` (Klingen) |
-| Kofferraum innen | `kofferT(A, W, M)` aus `kofferraum.js`, Deckel wie in `bmw7.js` |
+| Kofferraum innen | `kofferT(A, W, M)` aus `kofferraum.js`, Deckel wie in `bmw7.js`; grosse Heckklappe mit Scheibe und Gasdruckfedern wie in `urus-koffer.js` |
+| Innenraum, Türen innen | Vorbild `urus-innen.js`: Bild aller Anzeigen, Steppung als Relief, Sitze aus Querschnitten, Verkleidung `uriTuerT` |
+| Sternenhimmel | `sterneBau` aus `sternenhimmel.js`, Stoff fast schwarz |
 
 ## Prüfpunkte (alle schon einmal falsch gewesen)
 
@@ -41,6 +43,9 @@ Haut aus wenigen grossen Splineflächen durch gemessene Punkte, alles andere wir
 12. **Öffnungen in der Front von der Seite ansehen:** Eine leere Öffnung wirkt wie ein Maul. Gitter 4 bis 6 cm hinter die Kante, dahinter dunkel, Klingen und Lippen matt (glänzendes Schwarz spiegelt den Himmel hell).
 13. **Nummernschilder** immer mit `mbNummer(...)`, vorne und hinten, Text neutral.
 14. **Teil, das sich bewegt** (Spoiler, Haube): am Foto nachsehen, wo es wirklich anfängt und wie weit es geht, darunter eine geschlossene Mulde in Wagenfarbe.
+15. **Teile hinter dünnem Blech** (Griffmulde, Verkleidung der Klappe): Innenseite mit Abstand zur tiefsten Mulde aussen, sonst drückt sie durch. Geschlossene Klappe von aussen ansehen.
+16. **Blech über die Wagenmitte:** Kurven ab x = 0 mit gespiegelten Punkten rechnen (`uruMitte` in `urus.js`), sonst steht in der Mitte eine Kante im Licht.
+17. **Unter und neben den Sitzen:** von der Seite durch die offene Tür schauen, Sockel, Wangen und Schweller schliessen (`FOTO.pink`).
 
 ## Eintragen
 

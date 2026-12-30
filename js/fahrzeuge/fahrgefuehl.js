@@ -15,9 +15,11 @@ const FG = { q: new THREE.Quaternion(), i: new THREE.Quaternion(), e: new THREE.
 function feder(F, k, ziel, w, d, dt) { const u = k + "v", n = dt > 0.02 ? 2 : 1, h = dt / n; let x = F[k] || 0, v = F[u] || 0; for (let i = 0; i < n; i++) { v += (w * w * (ziel - x) - 2 * d * w * v) * h; x += v * h; } F[k] = x; F[u] = v; return x; }
 
 // ---- Federung der Bodenfahrzeuge ----
+// Kurve (Nicolas 2026-12-30: "auch wenn ich lange scharf lenke ist es aussen ziemlich starr", nach dem Lenken schaukelte es "kein bisschen"): flache Autos neigen sich rund 6, grosse 6,5 Grad und pendeln danach schwach gedaempft (dr) zwei-, dreimal nach. hebt = Anteil, um den
+// die Karosserie dabei steigt: aussen sinkt sie nur 4 bis 6 cm (sonst stossen die Reifen durch die Kotfluegel), innen kommt sie dafuer hoch
 // Werte aus Hoehe, Spur, Radstand und Radgroesse: flache Sportwagen straff mit 5 cm Weg (ueber ihren Reifen sind nur 0 bis 6 cm Luft), Gelaendewagen weicher, Laster weich und weit. spec.feder = { weg, roll, nick, w, d } geht vor
 function federWerte(C, sp) { const h = sp.bike ? 1.2 : sp.bodyH || 1.4, r = C.wheels && C.wheels[0] ? C.wheels[0].r : 0.35, E = sp.feder || {}, k = sp.tracks ? 0.7 : 1, weg = E.weg ?? Math.min(0.3 * r, 0.05 + 0.04 * Math.max(0, h - 1.15)) * k;
-  return { weg, tief: Math.min(2 * weg, 0.3 * r), quer: (sp.track || 0) / 2 + 0.15, laengs: sp.pts ? Math.max(...sp.pts.map(Math.abs)) + (sp.R || 1) : (sp.wb || 2.7) / 2 + 0.9, roll: sp.bike ? 0 : E.roll ?? Math.min(0.125, 2 * weg / (sp.track || 1.6)) * (sp.tracks ? 0.6 : 1), nick: E.nick ?? Math.min(0.05, 1.6 * weg / (sp.wb || 2.7)), w: E.w ?? Math.max(4.6, 13 - 2.2 * h), d: E.d ?? Math.max(0.27, Math.min(0.45, 0.5 - 0.07 * h)) }; }
+  return { weg, tief: Math.min(2 * weg, 0.3 * r), quer: (sp.track || 0) / 2 + 0.15, laengs: sp.pts ? Math.max(...sp.pts.map(Math.abs)) + (sp.R || 1) : (sp.wb || 2.7) / 2 + 0.9, roll: sp.bike ? 0 : E.roll ?? (sp.tracks ? 0.6 * Math.min(0.125, 2 * weg / (sp.track || 1.6)) : Math.min(0.115, 3.6 * weg / (sp.track || 1.6))), hebt: sp.bike || sp.tracks ? 0 : 0.45, nick: E.nick ?? Math.min(0.05, 1.6 * weg / (sp.wb || 2.7)), w: E.w ?? Math.max(4.6, 13 - 2.2 * h), d: E.d ?? Math.max(0.27, Math.min(0.45, 0.5 - 0.07 * h)), dr: sp.tracks ? 0.4 : 0.2 }; }
 const federNeu = C => ({ y: 0, p: 0, r: 0, yv: 0, pv: 0, rv: 0, al: 0, aq: 0, v0: C.v || 0, y0: C.y || 0, vb: 0, p0: C.pitch || 0, pb: 0, r0: C.roll || 0, rb: 0, W: null, wach: true });
 // Ruck von aussen (Einsteigen, Schuss des Panzers): Tempo der Federung in m/s bzw. rad/s
 function federStoss(C, y = 0, p = 0, r = 0) { const F = C.fe || (C.fe = federNeu(C)); F.yv += y; F.pv += p; F.rv += r; F.wach = true; }
@@ -34,9 +36,10 @@ function federStep(C, sp, dt, gier = 0, boden = null) { if (!(dt > 0)) return; c
   // Boden: die Karosserie ist traege, hebt oder senkt sich das Fahrzeug ploetzlich, kommt sie erst nach (im Sprung haengen die Raeder, beim Landen taucht sie ein)
   { const y = C.y || 0, hub = y - F.y0, a = F.vb; F.y0 = y; if (Math.abs(hub) > 1.5) F.vb = 0; else { F.vb += (hub / dt - F.vb) * Math.min(1, dt * 28); if (!flug) F.yv = fgK(F.yv - (F.vb - a), 2.2); } }
   { const p = C.pitch || 0, r = C.roll || 0, a = F.pb, b = F.rb, k = Math.min(1, dt * 20); F.pb += (fgK((p - F.p0) / dt, 6) - F.pb) * k; F.rb += (fgK((r - F.r0) / dt, 6) - F.rb) * k; F.p0 = p; F.r0 = r; if (!flug) { F.pv -= (F.pb - a) * 0.5; if (!sp.bike) F.rv -= (F.rb - b) * 0.5; } }
-  // Fliehkraft drueckt die Karosserie nach aussen, Gas senkt das Heck, Bremsen die Nase. Das Spiel faehrt Kurven mit bis zu 5 g, darum laufen beide in eine Grenze
-  feder(F, "y", 0, W.w, W.d, dt); feder(F, "p", flug ? 0 : W.nick * GEFUEHL.nicken * Math.tanh(F.al / 20), W.w * 0.9, W.d, dt); feder(F, "r", flug ? 0 : -W.roll * GEFUEHL.neigen * Math.tanh(F.aq / 20), W.w * 0.82, W.d, dt);
-  for (const [k, a, b] of [["y", -W.weg, W.weg * 0.7], ["p", -1.4 * W.nick, 1.4 * W.nick], ["r", -1.35 * W.roll, 1.35 * W.roll]]) if (F[k] < a || F[k] > b) { const u = F[k] < a; F[k] = u ? a : b; if (u ? F[k + "v"] < 0 : F[k + "v"] > 0) F[k + "v"] *= -0.15; }   // Anschlag
+  // Fliehkraft drueckt die Karosserie nach aussen, Gas senkt das Heck, Bremsen die Nase. Das Spiel faehrt Kurven mit bis zu 9 g, darum laufen beide in eine Grenze
+  feder(F, "y", 0, W.w, W.d, dt); feder(F, "p", flug ? 0 : W.nick * GEFUEHL.nicken * Math.tanh(F.al / 20), W.w * 0.9, W.d, dt); F.t = ((F.t || 0) + dt) % 1000; const beben = 1 + 0.035 * Math.min(1, Math.abs(F.aq) / 30) * (Math.sin(F.t * 9.1) + 0.6 * Math.sin(F.t * 15.7 + 1));   // in langen Kurven arbeitet die Federung leicht weiter
+  feder(F, "r", flug ? 0 : -W.roll * GEFUEHL.neigen * Math.tanh(F.aq / 14) * beben, W.w * 0.7, W.dr, dt);
+  for (const [k, a, b] of [["y", -W.weg, W.weg * 0.7], ["p", -1.4 * W.nick, 1.4 * W.nick], ["r", -1.25 * W.roll, 1.25 * W.roll]]) if (F[k] < a || F[k] > b) { const u = F[k] < a; F[k] = u ? a : b; if (u ? F[k + "v"] < 0 : F[k + "v"] > 0) F[k + "v"] *= -0.15; }   // Anschlag
   const einzeln = boden && !flug && !C.air && !sp.tracks, s = Math.sin(C.h || 0), c = Math.cos(C.h || 0), g = C.g.scale.y || 1, sp2 = Math.sin(C.pitch || 0), sr = sp.bike ? 0 : Math.sin(C.roll || 0);
   for (const w of C.wheels || []) { fgRad(C, w); let z = 0; if (einzeln) { const x = w.ort.x * g, l = w.ort.z * g, h = boden(C.x + x * c + l * s, C.z - x * s + l * c, C.y || 0); z = fgK(h - ((C.y || 0) + x * sr - l * sp2), W.weg); } w.hub += (z - w.hub) * Math.min(1, dt * 22); }
   F.wach = Math.abs(F.y) + Math.abs(F.p) + Math.abs(F.r) > 0.0012 || Math.abs(F.yv) + Math.abs(F.pv) + Math.abs(F.rv) > 0.006; }
@@ -53,6 +56,7 @@ function federPose(C, h, roll) { const g = C.g, sp = C.spec, F = C.fe; g.positio
   if (sp.bike && sp.staender) { const S = bikeStand(g, sp); if (S && S.userData.staender === 2) S.rotation.x = -1.35 * clamp01(Math.abs((roll || 0) - sp.staender) / sp.staender - 0.05); }   // einfacher Staender klappt hoch, sobald es aufgerichtet ist
   if (sp.bike && roll) { const [a, q] = fgReifen(C); g.position.y += a * Math.abs(Math.sin(roll)) + q * (1 - Math.cos(roll)); }
   if (!F || !F.W) return; const k = g.scale.y || 1, W = F.W; let { y, p, r } = F;
+  y += W.hebt * Math.abs(r) * W.quer;
   if (!sp.bike) { const eck = Math.abs(r) * W.quer + Math.abs(p) * W.laengs - y; if (eck > W.tief) { const f = W.tief / eck; p *= f; r *= f; if (y < 0) y *= f; } }   // Kurve, Bremsen und Bodenwelle zusammen: keine Ecke der Karosserie sinkt tiefer als W.tief (sonst schleift sie)
   if (sp.tracks && !C.amBoden) y += Math.abs(p) * (sp.wb || 3) / 2 + Math.abs(r) * (sp.track || 2) / 2;   // Ketten sind Teil der Wanne (einfache Fassung): die tiefe Seite bleibt am Boden
   g.position.add(FG.v.set(0, y, 0).applyQuaternion(g.quaternion)); g.quaternion.multiply(FG.q.setFromEuler(FG.e.set(p, 0, r, "XYZ"))); FG.i.copy(FG.q).invert();

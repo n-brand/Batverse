@@ -52,7 +52,7 @@ const RVB_H = (b => { const p = b(0.988, -0.7124, 0.7135), e = b(0.93, -2.068, 0
 
 // ==== Batman Revuelto ====
 function* buildRevueltoBatmanT() {
-  const R = yield* buildRevuelto2T(0x060607), { g, wheels, tueren, fluegel } = R; yield; const alle = new Set(); g.traverse(o => { if (o.isMesh) alle.add(o.material); }); const nach = fn => [...alle].find(fn), farb = h => nach(m => m.color && m.color.getHex() === h && !m.userData.lack), bild = (b, h) => nach(m => m.map && m.map.image && m.map.image.width === b && m.map.image.height === h), Z = p => [p[0], p[1], -p[2]], b = rvbB;
+  const R = yield* buildRevuelto2T(0x060607, { alt: true }), { g, wheels, tueren, fluegel } = R; yield; const alle = new Set(); g.traverse(o => { if (o.isMesh) alle.add(o.material); }); const nach = fn => [...alle].find(fn), farb = h => nach(m => m.color && m.color.getHex() === h && !m.userData.lack), bild = (b, h) => nach(m => m.map && m.map.image && m.map.image.width === b && m.map.image.height === h), Z = p => [p[0], p[1], -p[2]], b = rvbB;
   const lack = nach(m => m.userData.lack), schwarz = farb(0x08090b), matt = farb(0x121315), dunkel = farb(0x050506), chrom = farb(0xe2e5e8), naht = farb(0xff5a10), rotM = farb(0xc01810), wild = farb(0x16171a), karbon = nach(m => m.map && m.map === rv2Karbon()), akz = nach(m => m.isMeshPhysicalMaterial && m !== lack && m.roughness === 0.55);
   const TG = g.children.filter(o => o.isGroup && Math.abs(Math.abs(o.position.x) - 0.88) < 0.01 && Math.abs(o.position.z + 1.19) < 0.01), SG = g.children.find(o => o.name === "spoiler"), raus = o => { o.parent.remove(o); if (o.geometry) o.geometry.dispose(); };
 
@@ -171,5 +171,5 @@ function* buildRevueltoBatmanT() {
 }
 const buildRevueltoBatman = mbStuecke(buildRevueltoBatmanT);
 // Tempo zwischen Revuelto und Rennwagen, dazu Nitro; Federung straff, weil die Platten knapp ueber den Reifen stehen; Schutzstufe wie der Tumbler
-const SPEC_REVUELTO_BATMAN = { ...SPEC_REVUELTO2, name: "Batman Revuelto", wheels: [[-0.87, -1.3895], [0.87, -1.3895], [-0.845, 1.3895], [0.845, 1.3895]], track: 1.72, maxF: 97, acc: 18, boost: true, feder: { weg: 0.035, roll: 0.036 }, bodyH: 1.19, msg: "Batman Revuelto: W/S Gas/Bremse, A/D lenken, Leertaste halten = Nitro, V Fahrersicht, R zurücksetzen, L Autoaufzug, Shift aussteigen" };
+const SPEC_REVUELTO_BATMAN = { ...SPEC_REVUELTO2, name: "Batman Revuelto", wheels: [[-0.87, -1.3895], [0.87, -1.3895], [-0.845, 1.3895], [0.845, 1.3895]], track: 1.72, maxF: 97, acc: 18, boost: true, feder: { weg: 0.035, roll: 0.065 }, bodyH: 1.19, msg: "Batman Revuelto: W/S Gas/Bremse, A/D lenken, Leertaste halten = Nitro, V Fahrersicht, R zurücksetzen, L Autoaufzug, Shift aussteigen" };
 ENG_PROFILES[SPEC_REVUELTO_BATMAN.name] = { idle: 42, max: 300, gears: [0, 13, 25, 37, 50, 65, 82, 102], wave: "sawtooth", wave2: "sine", g2: 0.14, sub: 0.5, cut0: 360, cut1: 3600, vol: 0.17, noise: 0.07 }; ARMOR[SPEC_REVUELTO_BATMAN.name] = 4;

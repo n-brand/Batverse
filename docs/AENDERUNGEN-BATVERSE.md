@@ -4,8 +4,56 @@ Aus `sachen/batverse/CLAUDE.md` ausgelagert (Nicolas 2026-11-23). Neue Einträge
 
 ## Ab 2026-11-17 (neueste zuerst)
 
+- **Fahrgefühl: Der Wagen legt sich in die Kurve** (Nicolas 2026-12-30: nach dem Lenken schaukelt es "kein bisschen", "auch wenn ich lange scharf lenke ist es aussen ziemlich starr"). Gemessen am SF90: vorher 3,5 Grad Neigung und 0,3 Grad Nachschwingen, beim Bremsen dagegen über 2 Grad.
+  - `js/fahrzeuge/fahrgefuehl.js` (Spiel und Werkstatt): flache Autos neigen sich jetzt rund 6 Grad, grosse 6,5 (kurz bis 8), danach pendelt der Wagen zwei- bis dreimal nach (rund 2, dann 1 Grad). In langen Kurven arbeitet die Federung leicht weiter.
+  - Aussen sinkt die Karosserie nur 4 bis 6 cm, innen kommt sie dafür hoch, sonst würden die Reifen durch die Kotflügel stossen.
+  - *Geprüft:* SF90, Batman-Revuelto und Cullinan in der Fahrt angesehen, an allen 104 Fahrzeugen gerechnet, dass die Räder am Boden bleiben. *Nicht geprüft:* Fahrersicht in der Kurve, Fahrt im Spiel selbst.
+
+- **Gotham Police Revuelto auf dem Stand des Revuelto 2** (Nicolas 2026-12-30: "schema von innen übernehmen und beim police revuelto in angepassten farben einsetzen", "heck und kofferaum auch beim police anpassen"): Innenraum, Motor, Räder, Heck und Kofferraum der neuen Fassung, Spangen, Nähte und Bremszangen blau statt orange.
+  - Eigene Bilder auf dem mittleren Bildschirm (Einsatzkarte) und vor dem Beifahrer (Funkverkehr); Funkgerät auf der Armauflage, Mikrofon in der Ablage, Einsatzbildschirm am Arm. Blitzer hinten unter die Rückstrahler versetzt.
+  - `buildRevuelto2T(farbe, { akzent, zange, schirme })` nimmt die Farben und Bilder entgegen. Der Batman-Revuelto bleibt auf der alten Fassung (`alt: true`).
+  - *Geprüft:* rundum, Heckschrift, Türen halb und offen, Kofferraum offen, Innenraum, Fahrer, Licht aus. *Nicht geprüft:* Nacht.
+
+- **Aventador SVJ Roadster:** goldenes Schild auf der Nase (Nicolas 2026-12-30: "beim svj will ich auch das goldige schild vorne haben"), nur die Form, ohne Zeichen. Katalogfotos neu.
+
+- **Handy: Showroom, Katalog, Werkstatt** (Nicolas 2026-12-30).
+  - *Showroom* ("sind die licht button etc links von den fassungen anstatt darüber"): Schalter und Fassungen teilten sich eine Leiste, die beim Tumbler mit fünf Fassungen breiter als das Handy wurde. Die Schalter stehen jetzt bei allen Fahrzeugen in einer eigenen Zeile darüber, quer daneben.
+  - *Katalog* ("in gedrehter ansicht - auf mobile - will ich in einer zeile 5 modelle haben"): quer fünf Fahrzeuge je Zeile mit kleinen Karten wie im Hochformat, ebenso die Fahrzeugauswahl im Showroom.
+  - *Werkstatt* ("zeichnen mode in der werkstatt brauche ich in mobile nicht"): Knopf am Handy ausgeblendet.
+  - *Geprüft:* Tumbler und Revuelto bei 390 x 844 und 740 x 342, Lampe lässt sich antippen, nichts läuft aus dem Bild. *Nicht geprüft:* echtes Handy.
+
+- **Lamborghini Revuelto 2: Kofferraum, Innenraum, Motor, Räder** (Nicolas 2026-12-30: "Revuelto kofferaum - und innenarum - Motor hinten - Reifen bitte neu machen, in schwarz"), nach 13 Fotos. Der Batman-Revuelto behält seine bisherigen Teile (`alt: true` in `js/fahrzeuge/revuelto2.js`).
+  - *Räder* (`revuelto2-rad.js`): schwarze Felge mit fünf Y-Speichen und Nut, Zangen orange ("revuelto soll auch orangene bremsdinger bekommen").
+  - *Kofferraum vorne* (`revuelto2-koffer.js`): Die Haube schwenkt an der Scheibe auf, zwei Federn laufen mit, darunter Wanne mit Dichtung, Tasche und Licht auf beiden Seiten.
+  - *Motor* (`revuelto2-motor.js`): V12 mit schwarzen Deckeln unter Karbonrahmen, Lamellen als Treppe, Plakette mit Zündfolge, auf den Deckeln neutral "REVUELTO".
+  - *Glasscheibe über dem Motor* ("bei beiden revueltos hinten motor - soll von einer glasscheibe geschützt sein"): leicht getönt, zwischen den Karbonholmen auf einer Dichtung, hinten offen zur Lamellentreppe; auch beim Polizei-Revuelto.
+  - *Innen* (`revuelto2-innen.js`): Anzeige unter der Hutze, hochkanter Bildschirm im Karbon-Y, orange Schwinge mit Beifahreranzeige, Konsole mit rotem Startknopf, Lenkrad mit Tastenfeldern, Sitze und Türen mit Sechsecklinien.
+  - *Vorne* ("das nummernschild vorne beim revuelto muss angeschaut werden"): Tafel frei auf glatter schwarzer Fläche, Schildform auf der Haube. Der schwarze Schlitz über den Hinterrädern ist weg, auch beim Polizei-Revuelto.
+  - *Heck* (`revuelto2-heck.js`; "dieser schwarze teil ... komplett horizontal ... dazwischen zwei leicht schräge", "die scheiben hinten senkrecht gehen nicht bis an den orangenen teil", "dieses ding einfach ohne die lamborghini schrift"): Stossfänger neu nach dem gelben Wagen gemessen. Absatz aussen waagrecht, zwei Schrägen, Mittelteil 5 cm höher; Finnen als Dreieck bis ans Blech, darunter lange Klingen; Wabengitter neben statt unter dem Schild, Seitenplatten hinter den Rädern, silberne Plakette ohne Schrift, Schild 16 Grad nach oben gekippt.
+  - *Mittelkonsole* ("sieht man dass die console in der mitte schwebt"): Flanken bis auf den Tunnel und Wände bis unter die Armaturen, man sieht nicht mehr hindurch. Der schwarze Streifen hinten auf dem Dach war der Rahmen der Rückwand, er liegt jetzt darunter.
+  - *Geprüft:* Heck neben dem Foto (Kamera zurückgerechnet), genau von hinten, von der Seite und nah; Türen zu, halb, offen; Haube zu, halb, offen; Licht. *Nicht geprüft:* Nacht.
+
+- **Rolls-Royce Cullinan: Fond, Cockpit, Türen, Räder, Schilder** (Nicolas 2026-12-30), nach 16 Fotos.
+  - *Fond* (`cullinan-fond.js`; "mach normale sitze"): Rückbank mit drei Plätzen statt zwei Einzelsitzen mit Konsole. Die Wand hinter den Vordersitzen ist seitlich geschlossen, die Vordersitze stecken nicht mehr darin. Darüber ist es offen, auf Knopfdruck steigt eine Scheibe aus dem Bord und wird milchig (neues Extra `trennwand(k)`).
+  - *Cockpit* ("kann es sein dass beim cullinan das amaturenbrett zu weit im auto ist"): Zwischen Hüfte und Lenkrad lagen nur 22 cm. Armaturen, Lenkrad und vordere Konsole sind nach vorne gerückt.
+  - *Türen innen* nach drei Fotos neu, *Sternenhimmel* über die ganze Fläche, *Dach* aus Blech statt Glas ("soll normales dach sein").
+  - *Räder* (`cullinan-rad.js`): sieben polierte Flächen wie eine Turbine, die Kappe bleibt beim Fahren aufrecht. *Schilder* "GC 0888" vorne und hinten, die Mulde hinten ist flacher.
+  - *Karosserie:* Am vorderen Radlauf fehlte ein Keil zwischen Kotflügel und Schürze, neben den Rückleuchten und hinter den unteren Gittern sah man hindurch; alles geschlossen. Sitzwerte für den Fahrer neu gemessen.
+  - *Geprüft:* rundum, Radläufe und Leuchten auf Durchblicke (0 in fünf Blicken), Türen offen, Trennscheibe oben und unten, Fahrer. *Nicht geprüft:* Nacht, Milchglas auf dem Handy (kostet einen zweiten Zeichendurchgang).
+
+- **Lamborghini Urus: Innenraum mit Sternenhimmel, Kofferraum, Orange** (Nicolas 2026-12-30: "Urus innenraum mit sternen himmel - bilder lokal ablegen - kofferaum auch einbauen"), nach 15 Fotos, Kamera des Cockpitfotos zurückgerechnet.
+  - *Innen* (`js/fahrzeuge/urus-innen.js`): schwarzes Leder und Alcantara, Karbon und Orange. Armaturen 10 cm höher als vorher, Bildschirm zwischen silbernen Spangen, orange Schwinge, Klimabildschirm, Wähltrommel mit rotem Startknopf, zwei Schalen, Lenkrad mit Anzeige. Sitze und Rückbank mit Wabensteppung und orangen Streifen, Armlehne hinten ausgeklappt. Alle vier Türen innen neu.
+  - *Sternenhimmel* (`js/fahrzeuge/sternenhimmel.js`, Baustein für alle Autos): Lichtpunkte statt Bild, scharf aus der Nähe, sie funkeln leicht und gehen mit dem Licht an und aus.
+  - *Kofferraum* (`js/fahrzeuge/urus-koffer.js`): Die Heckklappe hebt sich mit Scheibe und Dachspoiler, zwei Gasdruckfedern laufen mit. Dahinter gesteppter Boden und Seiten in Schwarz mit orangen Nähten, Ablage, geriffelte Ladekante, Licht auf beiden Seiten. Knopf in Werkstatt und Showroom, zu Fuss Rechtsklick oder F.
+  - *Aussen*: Lack im Orange des Revuelto ("ich will den urus von aussen im gleichen orange wie der revuelto haben"), Bremszangen auch, hinten alle grauen Teile schwarz. Licht schaltbar.
+  - *Front* ("urus vorne nochmal anpassen - front - vor allem vorne von der seite und die luftabfuhre an den seiten vor den seitenspiegeln"), am Seitenfoto ausgemessen: Die Kante über dem Grill sitzt 7 cm weiter vorne, die Querstrebe 4 cm. Um den Radlauf läuft eine Fläche mit scharfer Kante, die schwarzen Blenden sind aussen eckig, die Öffnung bleibt rund. Luftauslass mit Rahmen, Gitter und drei Lamellen. Unten alles schwarz mit schrägen Streben, zwei Finnen und Lippe, Grill mit glänzenden Waben und Kamera.
+  - *Schild vorne* ("anstatt der kreis auf der haube den umriss des lambo logo - also schildform"): schwarzes Schild mit goldenem Rand, ohne Zeichen und Schrift (`mbWappen` in `js/fahrzeuge/modellbau.js`), auch beim Revuelto 2. Beim Urus läuft die Fuge der Haube darüber zu einer Zacke hoch ("soll eine zacke sein motorhaube urus").
+  - *Geprüft*: Türen, Klappe zu, halb und offen, Licht an und aus, Fahrer am Steuer, Fahren, Kofferraum zu Fuss, Showroom, keine Durchblicke, keine Fehler; Katalogfotos neu, eines von innen. *Nicht geprüft*: Handy, Nacht.
+
+- **BMW 7er: Sternenhimmel, Schild hinten** (Nicolas 2026-12-30: "beim 7er auch noch Sternenhimmel machen - Bildschirm ausfahren soll weiterhin gehen", "ist komisch sehr tief drin - tiefe verringern"): Dachhimmel fast schwarz mit Sternen, acht Sternbildern und Sternschnuppen, durch die alle paar Sekunden ein Licht läuft. Die Sterne unter der Klappe des Dachbildschirms fahren mit ihr heraus. Die Schildmulde ist oben noch 4 cm tief und unten fast bündig (vorher bis 17 cm), vorne und hinten steht "GC 0700". Geprüft: Bildschirm zu, halb und offen, Licht an und aus, Katalogfotos neu.
+
 - **Handy: Werkstatt, Katalog, Showroom** (Nicolas 2026-12-30).
-  - *Werkstatt* ("default beim starten eingeklappt möglichst klein aber noch klickbar und wenn man daraufklick nimmt es den ganzen bildschirm ein - nur bei mobile"): Am Handy steht oben links nur ein Knopf (44 px). Er öffnet das Menü über den ganzen Bildschirm; nach jeder Wahl geht es wieder zu, damit man das Ergebnis sieht. Beim Laden erscheint eine kurze Meldung. Am PC bleibt alles wie bisher.
+  - *Werkstatt* ("default beim starten eingeklappt möglichst klein aber noch klickbar und wenn man daraufklick nimmt es den ganzen bildschirm ein - nur bei mobile"): Am Handy steht oben rechts nur ein Knopf (44 px; zuerst links, dort legte iOS einen eigenen Knopf darüber). Er öffnet das Menü über den ganzen Bildschirm; nach jeder Wahl geht es wieder zu, damit man das Ergebnis sieht. Beim Laden erscheint eine kurze Meldung. Am PC bleibt alles wie bisher.
   - *Katalog* ("die rechts links pfeile auf mobile genau an dem punkt wo auch der x button ist"): Das Bild wurde am Handy zu einem schmalen Streifen gequetscht. Es hat jetzt immer das volle Format, die Pfeile stehen in seiner Mitte, das X bleibt beim Rollen oben rechts stehen.
   - *Showroom* ("wenn ich auf mobile im showroom das handy drehe fuktioniert die bedienung der licht und tür öffnen tasten nicht"): Im Querformat lagen Licht, Türen und Extras unter der Fahrzeugleiste. Beide stehen jetzt nebeneinander, bei vielen Knöpfen schiebt man die Reihe.
   - *Geprüft* im Browser mit Handymassen hoch (375 x 812) und quer (740 x 342): Menü auf und zu, Türen, Objektwechsel, zu Fuss, alle Knöpfe im Showroom frei. *Nicht geprüft*: echtes Handy.

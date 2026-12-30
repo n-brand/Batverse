@@ -35,6 +35,10 @@ Eigene Blicke: `FOTO.tafel(name, [[x, y, z, zielx, ziely, zielz, winkel, { tuere
 
 **Durchblicke suchen:** `await FOTO.loecher(name, [[x, y, z, zielx, ziely, zielz, winkel, zustand], ...])` färbt den Hintergrund pink und zählt, wo es durchscheint (0 = dicht). Aus Augenhöhe nach unten und schräg in den Fussraum schauen, ohne Scheibe im Bild.
 
+`FOTO.pink(name, blicke)` zeigt dieselben Blicke als Tafel, dann sieht man, wo es pink durchscheint.
+
+**Masse aus einem Foto:** `FOTO.ueber("/karten/planung/x/04.webp", { x: 0, y: 1.23, f: -0.36, nick: 0.194, F: 830 }, { alpha: 0.55, k: 0.9, linien })` legt die Vorlage durchscheinend über das Modell. Kamera verschieben, bis bekannte Kanten (Dachrahmen, Fensterkante, Säule, Spiegel) sitzen; dann lassen sich Bildpunkte zurückrechnen. Mit `neben: true` stehen Foto und Modell nebeneinander.
+
 **Unklares Teil im Bild?** Strahl durch den Bildpunkt schicken (`THREE.Raycaster`), Material und Lage geben die Stelle im Code.
 
 ## Katalogbilder

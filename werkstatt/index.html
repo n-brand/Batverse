@@ -74,11 +74,11 @@
     footer { position: fixed; left: 0; bottom: 0; padding: 4px 14px calc(env(safe-area-inset-bottom, 0px) + 5px); font-size: 12px; color: var(--text); background: var(--panel); border-radius: 0 10px 0 0; z-index: 4; pointer-events: none; }
     footer a { color: var(--accent); pointer-events: auto; }
     /* Handy (Nicolas 2026-12-30: "auf mobile soll in der werkstatt das ganze menü als eines ausklappbar sein - also default beim starten eingeklappt möglichst klein aber noch klickbar und wenn man daraufklick nimmt es den ganzen bildschirm ein - nur bei mobile"):
-       zu = nur der Knopf oben links; auf = ganzer Bildschirm. Nach jeder Wahl geht es wieder zu, damit man sieht, was passiert */
+       zu = nur der Knopf oben rechts (links legt iOS einen eigenen Knopf darueber, Nicolas 2026-12-30); auf = ganzer Bildschirm. Nach jeder Wahl geht es wieder zu, damit man sieht, was passiert */
     #menu-auf, #menu-zu { display: none; }
     @media (max-width: 680px), (max-height: 500px) and (pointer: coarse) {
       #menu-auf, #menu-zu { width: 44px; height: 44px; place-items: center; padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; } #menu-auf svg, #menu-zu svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-      #menu-auf { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 10px); top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 5; display: grid; backdrop-filter: blur(8px); } body.menu #menu-auf { display: none; }
+      #menu-auf { position: fixed; right: calc(env(safe-area-inset-right, 0px) + 10px); top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 5; display: grid; backdrop-filter: blur(8px); } body.menu #menu-auf { display: none; }
       #ui { display: none; } body.menu #ui { display: block; inset: 0; z-index: 40; width: 100%; max-width: none; max-height: none; opacity: 1; padding: calc(env(safe-area-inset-top, 0px) + 14px) calc(env(safe-area-inset-right, 0px) + 18px) calc(env(safe-area-inset-bottom, 0px) + 24px) calc(env(safe-area-inset-left, 0px) + 18px); font-size: 16px; background: #0e1117; border: 0; border-radius: 0; overscroll-behavior: contain; }
       body.menu #menu-zu { position: sticky; float: right; top: 0; z-index: 1; display: grid; margin: -4px 0 0 12px; } #ui h1 { font-size: 22px; } #ui .nav { gap: 18px; font-size: 14px; min-height: 40px; align-items: center; } #ui #wahl label, #info, #keys { font-size: 15px; }
       select { font-size: 16px; padding: 10px; } .row button { padding: 10px 12px; font-size: 15px; } #info .note button, #info .wahl button { padding: 9px 14px; font-size: 15px; margin-bottom: 4px; } #info .note { font-size: 14px; }
@@ -120,7 +120,7 @@
   <footer>Erstellt von <a href="https://n-brand.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Nicolas Brand</a></footer>
 
   <script>
-    // Menue am Handy: Knopf oben links klappt es ueber den ganzen Bildschirm auf, nach einer Wahl geht es zu (am PC steht es immer offen, die Klasse hat dort keine Wirkung)
+    // Menue am Handy: Knopf oben rechts klappt es ueber den ganzen Bildschirm auf, nach einer Wahl geht es zu (am PC steht es immer offen, die Klasse hat dort keine Wirkung)
     { const ui = document.getElementById("ui"), auf = document.getElementById("menu-auf"), menu = an => { document.body.classList.toggle("menu", an); auf.setAttribute("aria-expanded", an); if (an) ui.scrollTop = 0; };
       auf.addEventListener("click", () => menu(true)); document.getElementById("menu-zu").addEventListener("click", () => menu(false)); addEventListener("keydown", e => { if (e.key === "Escape") menu(false); });
       ui.addEventListener("change", e => { if (e.target.tagName === "SELECT") menu(false); }); ui.addEventListener("click", e => { if (e.target.closest(".row button, #info button")) menu(false); }); }

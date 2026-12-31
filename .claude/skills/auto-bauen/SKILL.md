@@ -49,7 +49,7 @@ Haut aus wenigen grossen Splineflächen durch gemessene Punkte, alles andere wir
 
 ## Eintragen
 
-`werkstatt/liste.js` (`WK_DATEIEN` vor dem Auto, `WK_FAHRZEUGE`), `js/spieler/sitzen.js` (`SITZE`: Kissen, Lehne, Dach mit Strahlen messen), `katalog/liste.js` (Felder stehen oben in der Datei, Nachbarzeile als Muster), dann `node tools/showroom-teile.js`, Katalogbilder, `node tools/offline-liste.js`. Doku: `docs/AENDERUNGEN-BATVERSE.md`, `PLAN-GOTHAM.md`. Ins Spiel nur auf Wunsch: `nahTypen()` und `NAH_DATEIEN` in `js/fahrzeuge/nahfern.js`.
+`werkstatt/liste.js` (`WK_DATEIEN` vor dem Auto, `WK_FAHRZEUGE`), `js/spieler/sitzen.js` (`SITZE`: Kissen, Lehne, Dach mit Strahlen messen), `katalog/liste.js` (Felder stehen oben in der Datei, Nachbarzeile als Muster), dann `node tools/showroom-teile.js`, Katalogbilder, `node tools/offline-liste.js`. Doku: `docs/AENDERUNGEN-BATVERSE.md`, `PLAN-GOTHAM.md`; sichtbare Änderung ohne neue Katalogbilder: Zeile in `BILDER-OFFEN.md`. Ins Spiel nur auf Wunsch: `nahTypen()` und `NAH_DATEIEN` in `js/fahrzeuge/nahfern.js`.
 
 ## Vor "fertig"
 

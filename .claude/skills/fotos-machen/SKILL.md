@@ -43,7 +43,7 @@ Eigene Blicke: `FOTO.tafel(name, [[x, y, z, zielx, ziely, zielz, winkel, { tuere
 
 ## Katalogbilder
 
-Nur wenn Nicolas es sagt (2026-12-31: "bilder nur neu wenn ich es sage") oder für ein ganz neues Fahrzeug. Nach Änderungen an einem Modell bleiben die Bilder stehen; am Schluss kurz nennen, welche den alten Stand zeigen. So geht es: Server `batverse-foto` starten, `http://localhost:4205/showroom/` öffnen, `SHOW.fotografieren(["bmw-m4-v1"])` (id aus `katalog/liste.js` + `-v` + Fassung). Bilder und Masse landen in `katalog/`; danach `node tools/offline-liste.js`.
+Nur wenn Nicolas es sagt (2026-12-31: "bilder nur neu wenn ich es sage") oder für ein ganz neues Fahrzeug. Nach Änderungen an einem Modell bleiben die Bilder stehen: Änderung in `BILDER-OFFEN.md` eintragen (im selben Commit), nach neuen Bildern die Zeile dort streichen. So geht es: Server `batverse-foto` starten, `http://localhost:4205/showroom/` öffnen, `SHOW.fotografieren(["bmw-m4-v1"])` (id aus `katalog/liste.js` + `-v` + Fassung). Bilder und Masse landen in `katalog/`; danach `node tools/offline-liste.js`.
 
 **Dreiecke neu zählen** (gehört dazu, sobald sich an einem Fahrzeug etwas geändert hat, auch ohne neue Bilder): `SHOW.fotografieren(["bmw-m4-v1"], k => {}, true)` misst nur Masse und Dreiecke, für alle: `KATALOG.flatMap(e => e.werk.map((w, i) => e.id + "-v" + (i + 1)))` (rund zwei Minuten, ohne await starten und Ergebnis abfragen). Gezählt wird im Ruhezustand: Klappen zu, Werfer unten. Fällt eine Zahl aus dem Rahmen (heute sind 280 000 bis 330 000 bei den feinsten Autos üblich), in der Werkstatt nach Gruppen aufteilen (Karosserie, Türen, Innenraum, Räder), bevor man etwas behauptet.
 

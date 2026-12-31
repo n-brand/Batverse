@@ -54,14 +54,10 @@ const SITZE = {
   "Gotham Taxi 2": sitzAuto(-0.4, 0.627, -0.042, 0.657, 0.23, [0.832, -0.43, 0.182], [0.313, -0.661]),
   "Gotham Police Pickup 2": sitzAuto(-0.427, 1.046, -0.549, 0.86, 0.29, [1.247, -0.85, 0.182], [0.61, -1.303]),
   "Gotham Police Pickup 3": sitzAuto(-0.41, 1.07, -0.2, 0.845, 0.25, [1.175, -0.585, 0.18], [0.64, -0.945]),
-  "Gotham Police Van 2": sitzAuto(-0.45, 1.196, -1.298, 0.86, 0.23, [1.292, -1.59, 0.182], [0.6, -1.959]),
-  "Gotham Police Van 3": sitzAuto(-0.45, 1.144, -1.052, 0.86, 0.22, [1.262, -1.345, 0.172], [0.74, -1.63]),
   "Gotham Fire Chief 2": sitzAuto(-0.38, 0.654, 0.174, 0.685, 0.24, [0.88, -0.26, 0.185], [0.345, -0.404]),
   "Gotham Fire Engine 2": sitzAuto(-0.7, 1.946, -3.53, 0.86, 0.17, [1.97, -4.04, 0.224], [1.35, -4.253]),
   "Gotham Fire Ladder 2": sitzAuto(-0.66, 1.626, -2.95, 0.86, 0.17, [1.87, -3.35, 0.214], [0.95, -3.506]),
   "Gotham Fire Crane 2": sitzAuto(-0.64, 2.056, -3.84, 0.86, 0.17, [2.32, -4.19, 0.219], [1.4, -4.406]),
-  "Gotham Towing 2": sitzAuto(-0.55, 1.65, -1.01, 0.86, 0.14, [1.65, -1.47, 0.2], [1.19, -1.651]),
-  "Gotham Towing 3": sitzAuto(-0.52, 1.637, -1.02, 0.86, 0.14, [1.68, -1.47, 0.205], [1.115, -1.62]),
   "Gotham Construction 2": sitzAuto(-3.45, 5.336, -4.299, 0.86, 0.14, [5.321, -5.125, 0.221], [4.77, -5.099]),
   "Gotham Secure 2 (Geldtransporter)": sitzAuto(-0.55, 1.404, -0.819, 0.86, 0.14, [1.49, -1.27, 0.2], [0.97, -1.593]),
   "Gotham Secure 3 (Geldtransporter)": sitzAuto(-0.5, 1.484, -0.62, 0.86, 0.14, [1.52, -1.07, 0.195], [1.02, -1.39]),
@@ -82,12 +78,6 @@ const SITZE = {
   "Motorrad": sitzRad(1.04, 0.2, -0.45, [0.36, 1.05, -0.48], [0.22, 0.45, 0.3]),
   "Boxer-Streetfighter": sitzRad(0.9, 0.3, -0.6, [0.37, 1.02, -0.455], [0.22, 0.46, 0.15]),
   "Gotham Police Motorrad": sitzRad(1.04, 0.25, -0.25, [0.34, 1.06, -0.5], [0.24, 0.45, 0.2]),
-  // Boote (nur im Spiel)
-  "Boot": sitzAuto(0, 1.036, 1.6, 0.86, -0.2, [1.4, 0.85, 0.2], [0.62, 1.08]),
-  "Schnellboot": sitzAuto(0.45, 1.416, 0.62, 0.86, -0.12, [1.53, 0.02], [0.93, 0.2]),
-  "Boot 2": sitzAuto(0, 0.953, 0.935, 0.86, 0.06, [1.07, 0.365, 0.165], [0.34, 0.6], { fl: [-0.25, 0.34, 0.62], fr: [0.25, 0.34, 0.62], b: 0.45 }),
-  "Schnellboot 2": sitzAuto(0.45, 0.663, 0.29, 0.86, 0.22, [0.89, -0.19, 0.175], [0.23, -0.47]),
-  "U-Boot 2": sitzAuto(-0.47, -0.384, -5.91, 0.86, 0.22, [-0.06, -6.5, 0.14], [-0.83, -6.65]),   // Pilot hinter den Bugfenstern
   // Fluggeraete: fein (rechte Hand am Knueppel, linke am Hebel), dann einfach
   "The Bat 2": { po: [0, 0.93, -3.35], q: 0.86, n: 0.1, hl: [-0.42, 1.02, -3.6], hr: [0, 1, -3.74], fl: [-0.13, 0.66, -3.98], fr: [0.13, 0.66, -3.98] },
   "Cougar 2": { po: [0.47, 1.5, -3.3], q: 0.86, n: 0.2, hl: [0.17, 1.42, -3.6], hr: [0.47, 1.62, -3.77], fl: [0.37, 1.08, -4.12], fr: [0.57, 1.08, -4.12] },
@@ -105,7 +95,7 @@ const SITZE = {
 };
 SITZE["Piranha I Sanitätsfahrzeug 2"] = SITZE["Panzerjäger 90 2"] = SITZE["Piranha I Kommandofahrzeug 2"];
 // einfache Fassungen mit schwarzen Scheiben und ohne Innenraum: niemand zu sehen
-for (const n of "Tumbler|Nachtfalke|Aventador LP 700-4|Rolls-Royce Spectre|Rolls-Royce|Mercedes-Benz G-Klasse|Gotham Police|Gotham Taxi|Gotham Police Van|Gotham Police Pickup|Piranha I Kommandofahrzeug|Piranha I Sanitätsfahrzeug|Panzerjäger 90|Duro IIIP|Minotaurus (Drohnenpanzer)|Gotham Secure (Geldtransporter)|Gotham Fire Engine|Gotham Fire Ladder|Gotham Fire Chief|Gotham Fire Crane|Gotham Towing|Gotham Transit|Gotham Construction|Panzer|Lamborghini Terzo Millennio|DeLorean (Zeitmaschine)".split("|")) SITZE[n] = null;
+for (const n of "Tumbler|Nachtfalke|Aventador LP 700-4|Rolls-Royce Spectre|Rolls-Royce|Mercedes-Benz G-Klasse|Gotham Police|Gotham Taxi|Gotham Police Pickup|Piranha I Kommandofahrzeug|Piranha I Sanitätsfahrzeug|Panzerjäger 90|Duro IIIP|Minotaurus (Drohnenpanzer)|Gotham Secure (Geldtransporter)|Gotham Fire Engine|Gotham Fire Ladder|Gotham Fire Chief|Gotham Fire Crane|Gotham Transit|Gotham Construction|Panzer|Lamborghini Terzo Millennio|DeLorean (Zeitmaschine)".split("|")) SITZE[n] = null;
 
 // Haltung fuer das Fahrzeug C: im Spiel die der feinen Fassung, wenn sie gerade steht (nahfern.js), sonst die der einfachen; in der Werkstatt nach dem Namen des Modells
 function sitzVon(C) { const H = C.nah, n = (C.spec && C.spec.name) || C.name || ""; return SITZE[H && H.S ? H.typ.sitz : typeof NAH !== "undefined" ? n.replace(/ 2$/, "") : n]; }

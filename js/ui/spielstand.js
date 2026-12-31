@@ -6,7 +6,7 @@
 const STAND = { key: "wm-stand", auto: true, restored: false };
 try { STAND.auto = localStorage.getItem("wm-stand-auto") !== "0"; } catch (e) {}
 function standMode() { if (!walking) return "orbit"; if (ghost) return "ghost"; const b = document.body.classList; return b.contains("car") ? "car" : b.contains("boat") ? "boat" : b.contains("fly") ? "fly" : "walk"; }
-const STAND_NAMES = { orbit: "Orbit", walk: "Begehen", ghost: "Geist", car: "Fahrzeug", boat: "Boot", fly: "Flug" };
+const STAND_NAMES = { orbit: "Orbit", walk: "Begehen", ghost: "Geist", car: "Fahrzeug", boat: "Schiff", fly: "Flug" };
 function standSave(manual) {
   const m = standMode(), r = n => Math.round(n * 100) / 100, d = { t: Date.now(), mode: m }; if (STAND.fuss) d.f = STAND.fuss.map(r);
   if (m === "orbit") { d.cam = camera.position.toArray().map(r); d.tgt = controls.target.toArray().map(r); }

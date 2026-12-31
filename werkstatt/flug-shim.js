@@ -15,7 +15,6 @@ const player = { pos: new THREE.Vector3(), yaw: 0, pitch: 0, vy: 0, jump: false 
 let walking = true, belowView = false;
 const jumpHeld = false, downHeld = false, moveStick = { x: 0, y: 0 }, lookStick = { x: 0, y: 0 };
 const look = (dx, dy) => { player.yaw -= dx; player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch - dy)); };
-const BOAT = { on: false, v: 0 };
 world.userData.car = { leave: () => {} };
 const startWalk = () => {}, updatePlayer = () => {};
 // Start fuer den Kampfjet (jet.js steht am 12. Punkt von MAIN, Nase zum 17.): Mitte der Platte, Nase nach Osten

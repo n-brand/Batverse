@@ -49,7 +49,7 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 | Geist (fliegen) | G (Spiel und Werkstatt), in der Werkstatt auch 5 |
 | Tore, Türen, Automaten, Tische | Rechtsklick (zu Fuss), im Fahrzeug auch E |
 | Ton an/aus im Fahrzeug | N |
-| Licht an/aus im Auto und Boot | **O** (Handy: Knopf "Licht"); beim Einsteigen geht es an, beim Aussteigen aus |
+| Licht an/aus im Auto | **O** (Handy: Knopf "Licht"); beim Einsteigen geht es an, beim Aussteigen aus |
 | Container-Aufzug im Auto | L |
 | Seilwinde (Cougar) | im Flug **H** = Haken ablassen; über ein Fahrzeug fliegen, es wird eingehängt und mitgenommen; **H** nochmals = absetzen |
 | Kampfhubschrauber | fliegt wie The Bat; im Flug **Linksklick oder Q** = Kanone (halten), **Rechtsklick oder X** = Rakete (alle 0,6 s), **Mausrad** = Zoom 1× bis 6×; Kanone zielt auf die Bildmitte (Kreis), Raketen auf die rote Raute (Kurs des Hubschraubers, Höhe mit der Maus hoch/runter) |
@@ -78,7 +78,7 @@ Gilt zusätzlich zu `C:\Source\CLAUDE.md`.
 | Sporttasche | auf dem Werkstatt-Tisch: linke Maus halten (0,8 s) = aufnehmen, Rechtsklick = öffnen; in der Hand: Rechtsklick öffnen, Linksklick umhängen; im Inventar Platz "Rücken" (hinziehen oder Shift+Klick): "wechseln" = Schulter / Rücken, "öffnen" = Inhalt |
 | Batsuit anziehen | im Inventar auf den Platz "Körper" ziehen oder Shift+Klick; in der dritten Person (V) ist man dann Batman mit Umhang |
 | Dritte Person zu Fuss | **V** (Spiel und Werkstatt-Person): Kamera hinter der Figur über die rechte Schulter, nochmal V = Ich-Sicht; bleibt gespeichert |
-| Autotüren im Spiel | zu Fuss daneben stehen: Aventador und Terzo Millennio (Flügeltüren), Police Pickup, Police Van (hinten); gehen beim Weggehen zu |
+| Autotüren im Spiel | zu Fuss daneben stehen: Aventador und Terzo Millennio (Flügeltüren), Police Pickup; gehen beim Weggehen zu |
 | Feine Fahrzeuge | Einstellungen > "Fahrzeuge in der Nähe": Einfach, Mittel, Fein (nah die feine Fassung, fern die einfache; am Handy Einfach) |
 | U-Bahn | zu Fuss die Treppe neben dem U-Schild hinunter; auf dem Bahnsteig an eine offene Tür gehen = einsteigen; im Zug WASD gehen, Maus schauen; an einer offenen Tür zum Bahnsteig hinausgehen = aussteigen; wer beim Schliessen in der Tür steht, hält sie auf (Verspätung) |
 | Showroom | ziehen = drehen, Mausrad oder zwei Finger = Zoom, Pfeiltasten links/rechts = nächstes Fahrzeug, Leiste unten = Katalog, oben rechts automatisch drehen; Lampe = Licht an/aus, Tür-Knopf = Türen öffnen/schliessen, Raketen-Knopf (Tumbler 5) = Werfer aus- und einfahren, ebenso Dachbildschirm (BMW 7er), Kofferraum (BMW M4 und 7er, Urus, Ferrari SF90, Revuelto, Polizei-Revuelto, Aventador SVJ), Trennscheibe (Cullinan), Dach (Aventador SVJ Roadster) und Spoiler (Lykan, Revuelto) |

@@ -137,9 +137,6 @@ addEventListener("keydown", e => {
     keys.add(e.code); return;
   }
   if (typeof shipOn === "function" && shipOn()) { if (e.code === "KeyV" && !e.repeat) { SHIP.view = SHIP.view === 1 ? 0 : 1; player.pitch = SHIP.view ? 0 : -0.2; return toast(SHIP.view ? "Brücke" : "Kamera hinter dem Schiff"); } keys.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault(); return; }   // Schiffe (gotham-schiffe.js)
-  if (BOAT.on && e.code === "KeyV" && !e.repeat) { BOAT.view = BOAT.view === 1 ? 0 : 1; player.pitch = BOAT.view ? 0 : -0.12; return toast(BOAT.view ? "Fahrersicht" : "Kamera hinter dem Boot"); }
-  if (BOAT.on && e.code === "KeyO" && !e.repeat) return nahLichtTaste(BOAT);
-  if (BOAT.on) { keys.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault(); return; }
   if (CAR.on) {
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
     if (e.repeat) return;
@@ -174,10 +171,10 @@ addEventListener("keydown", e => {
 });
 // Shift allein (ohne andere Taste dazwischen, ohne Win/Alt/Strg) = aussteigen; Win+Shift+S (Screenshot) loest es nicht aus
 let shiftTap = false;
-const sitztDrin = () => (typeof shipOn === "function" && shipOn()) || BOAT.on || FLY.on || JET.on || !!(CAR && CAR.on);   // schon beim Druecken im Fahrzeug (im Rennen eingestiegen und losgelassen stieg man sofort wieder aus, Review 2026-12-24)
+const sitztDrin = () => (typeof shipOn === "function" && shipOn()) || FLY.on || JET.on || !!(CAR && CAR.on);   // schon beim Druecken im Fahrzeug (im Rennen eingestiegen und losgelassen stieg man sofort wieder aus, Review 2026-12-24)
 addEventListener("keydown", e => { shiftTap = (e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat ? !(e.metaKey || e.altKey || e.ctrlKey) && sitztDrin() : e.repeat && shiftTap && e.code.startsWith("Shift"); }, true);
 addEventListener("blur", () => { shiftTap = false; });
-addEventListener("keyup", e => { keys.delete(e.code); if (!e.code.startsWith("Shift") || !shiftTap || !walking || ghost || (window.skBigIsOpen && skBigIsOpen())) return; shiftTap = false; if (typeof shipOn === "function" && shipOn()) useShip(); else if (BOAT.on) useBoat(); else if (FLY.on) useFly(); else if (JET.on) useJet(); else if (CAR && CAR.on) useCar(); });
+addEventListener("keyup", e => { keys.delete(e.code); if (!e.code.startsWith("Shift") || !shiftTap || !walking || ghost || (window.skBigIsOpen && skBigIsOpen())) return; shiftTap = false; if (typeof shipOn === "function" && shipOn()) useShip(); else if (FLY.on) useFly(); else if (JET.on) useJet(); else if (CAR && CAR.on) useCar(); });
 addEventListener("blur", () => keys.clear());
 function joystick(el) {
   const knob = el.querySelector("span"), state = { x: 0, y: 0, id: null };
@@ -200,19 +197,19 @@ $("btn-jump").addEventListener("pointerdown", e => { e.preventDefault(); player.
 for (const type of ["pointerup", "pointercancel", "pointerleave"]) $("btn-jump").addEventListener(type, () => { jumpHeld = false; });
 // Handy und Maus (Nicolas 2026-11-09): Knoepfe loesen dieselben Tasten aus wie die Tastatur (E, T, V, R, L, M)
 const pressKey = code => { window.dispatchEvent(new KeyboardEvent("keydown", { code })); window.dispatchEvent(new KeyboardEvent("keyup", { code })); };
-$("btn-act").addEventListener("click", e => { e.currentTarget.blur(); if (typeof shipOn === "function" && shipOn()) useShip(); else if (BOAT.on) useBoat(); else if (FLY.on) useFly(); else if (JET.on) useJet(); else if (CAR && CAR.on) useCar(); else if (aimedGate) toggleGate(aimedGate); else if (aimedVeh) enterVehicle(aimedVeh); else if (aimedBay) parkInBay(aimedBay); else if (!useBoat() && !useFly() && !useJet() && !useCar()) toast("Nichts zum Benutzen in der Nähe"); });   // Handy: Aktion = aussteigen, angezieltes Tor, angezieltes Fahrzeug (auch Heli, Schiff), sonst das naechste
+$("btn-act").addEventListener("click", e => { e.currentTarget.blur(); if (typeof shipOn === "function" && shipOn()) useShip(); else if (FLY.on) useFly(); else if (JET.on) useJet(); else if (CAR && CAR.on) useCar(); else if (aimedGate) toggleGate(aimedGate); else if (aimedVeh) enterVehicle(aimedVeh); else if (aimedBay) parkInBay(aimedBay); else if (!useFly() && !useJet() && !useCar()) toast("Nichts zum Benutzen in der Nähe"); });   // Handy: Aktion = aussteigen, angezieltes Tor, angezieltes Fahrzeug (auch Heli, Schiff), sonst das naechste
 $("btn-tp").addEventListener("click", e => { e.currentTarget.blur(); toggleTp(); });
 for (const b of document.querySelectorAll("#veh-btns button")) b.addEventListener("click", () => { b.blur(); pressKey(b.dataset.key); });
 // Modus als Klasse am body (fuer die Handy-Knoepfe): car, boat, fly, drive; Sprung-Knopf heisst beim Fliegen "Hoch"
 let modeNow = "";
 function syncModeClasses() {
   document.body.classList.toggle("paused", walking && !touch && !dragging && !(window.tpMenuOpen && tpMenuOpen()) && !(window.skBigIsOpen && skBigIsOpen()) && !(window.settingsOpen && settingsOpen()));   // Maus frei: Hinweis zeigen
-  const m = !walking ? "" : FLY.on || JET.on ? "fly" : BOAT.on || (typeof shipOn === "function" && shipOn()) ? "boat" : CAR && CAR.on ? "car" : "";
+  const m = !walking ? "" : FLY.on || JET.on ? "fly" : typeof shipOn === "function" && shipOn() ? "boat" : CAR && CAR.on ? "car" : "";
   const tank = m === "car" && !!CAR.turret;                                  // Panzer: Zielvisier (Nicolas 2026-11-11)
-  const key = m + JET.on + tank + (m === "car" ? CAR.spec.name : "");          // Fahrzeugname: Knopftext (Nitro/Haken) wechselt auch von Auto zu Auto
+  const key = m + JET.on + tank + (m === "car" ? CAR.spec.name : "");          // Fahrzeugname: Knopftext (Nitro) wechselt auch von Auto zu Auto
   if (key === modeNow) return; modeNow = key; document.body.classList.toggle("tank", tank);
   for (const k of ["fly", "boat", "car"]) document.body.classList.toggle(k, k === m);
-  document.body.classList.toggle("drive", !!m); document.body.classList.toggle("jet", JET.on); $("btn-jump").textContent = JET.on ? "Schub +" : m === "fly" ? "Hoch" : m === "car" && CAR.spec.boost ? "Nitro" : m === "car" && CAR.spec.tow ? "Haken" : tank ? "Feuer" : "Sprung"; $("btn-down").textContent = JET.on ? "Schub −" : "Runter";   // Kampfjet: Knoepfe = Schub
+  document.body.classList.toggle("drive", !!m); document.body.classList.toggle("jet", JET.on); $("btn-jump").textContent = JET.on ? "Schub +" : m === "fly" ? "Hoch" : m === "car" && CAR.spec.boost ? "Nitro" : tank ? "Feuer" : "Sprung"; $("btn-down").textContent = JET.on ? "Schub −" : "Runter";   // Kampfjet: Knoepfe = Schub
 }
 $("btn-down").addEventListener("pointerdown", e => { e.preventDefault(); downHeld = true; });
 for (const type of ["pointerup", "pointercancel", "pointerleave"]) $("btn-down").addEventListener(type, () => { downHeld = false; });
@@ -220,7 +217,6 @@ function walkStep(dt) {
   if (typeof DP !== "undefined" && DP.w && DP.w.visible && (ghost || sitztDrin() || (typeof UBR !== "undefined" && UBR.on) || (typeof SKATE !== "undefined" && SKATE.on))) DP.w.visible = false;   // eigene Figur bleibt nicht als Kopie stehen
   if (ghost) return ghostStep(dt);
   if (typeof shipOn === "function" && shipOn()) return shipStep(dt);
-  if (BOAT.on) return boatStep(dt);
   if (FLY.on) return flyStep(dt);
   if (JET.on) return jetStep(dt);
   if (CAR.on) return carStep(dt);

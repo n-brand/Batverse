@@ -50,7 +50,7 @@ const ltSet = (id, k, v) => { ltD(id); LTS[id][k] = v; ltSaveCfg(); };
 for (const id in LAPTOP_DEF) LT.locked[id] = ltD(id).lock !== "offen";
 // Kataloge: im Spiel aus handy.js (HANDY_SHOPS), sonst (Werkstatt) diese Kopie der Namen und Preise
 const LT_SHOPMAP = { budget: "billig", prestige: "teuer", defense: "militaer", guns: "waffen", arms: "arms" };
-const LT_CARS = { budget: [["Motorrad", 9000], ["Streetfighter", 14000], ["Gotham Taxi", 18000], ["Abschleppwagen", 45000], ["DeLorean", 65000], ["Nachtfalke (Auto)", 120000]],
+const LT_CARS = { budget: [["Motorrad", 9000], ["Streetfighter", 14000], ["Gotham Taxi", 18000], ["DeLorean", 65000], ["Nachtfalke (Auto)", 120000]],
   prestige: [["G-Klasse", 180000], ["Aventador", 420000], ["Spectre", 430000], ["Rolls-Royce", 460000], ["Terzo Millennio", 2500000]],
   defense: [["Muldenkipper", 900000], ["Panzer", 3500000], ["Duro IIIP", 650000], ["Piranha I Kommandofahrzeug", 1200000], ["Piranha I Sanitätsfahrzeug", 1100000], ["Panzerjäger 90", 2500000], ["Minotaurus (Drohnenpanzer)", 1800000], ["Tumbler", 5000000]] };
 const LT_WAREN = { guns: [["pistole", 2500, 1], ["schrotflinte", 6500, 1], ["munition", 150, 32], ["schrot", 180, 16]], arms: [["mg", 18000, 1], ["sniper", 24000, 1], ["g36", 22000, 1], ["g36c", 19000, 1], ["akm", 15000, 1], ["mp7", 16000, 1], ["mp5", 14000, 1], ["mg34", 30000, 1], ["sturmmunition", 450, 30], ["munition", 150, 32], ["gewehrmunition", 400, 20]] };

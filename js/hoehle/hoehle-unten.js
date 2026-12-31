@@ -272,12 +272,7 @@ const caveLights = [], gates = [];
     world.userData.liftBay = { x: cx, z: cz, h: Math.PI, y: () => T0 + plat.position.y };   // fester Stellplatz fuer das Auto (D1): Mitte, Bug nach +z (Sueden)
   }
   { const [x, z] = C(240, 357); B(x - 0.4, x + 0.4, LY, LY + 1.0, z - 0.6, z + 0.6, M(0xb33b2e)); }
-  // Anlegestelle mit Boot, Stufen zum Wasser
-  // Boot (fahrbar, siehe "Boot fahren"): Rumpf mit Spitze, Kabine, Frontscheibe, Lichter; Bug zeigt lokal nach -z
-  {
-    const x = C(0, 522)[0] + 3.7, z = C(291.5, 0)[1], g = bauBoot(); g.position.set(x, WL, z); g.userData.dynamic = true; world.add(g);   // Bauplan in fahrzeuge/boote-bau.js; B4: in der Bootsbox, Bug an der Westwand
-    world.userData.boat = { g, x, z, h: Math.PI / 2, v: 0, on: false, home: { x, z, h: Math.PI / 2 } };   // Spitze nach Westen; home = Platz in der Bootsbox (B5)
-  }
+  // Anlegestelle, Stufen zum Wasser
   // B4: Weg vom Tunnelrand und Treppe 1 aus Stein, Podest bei -31, Treppe 2 aus Holz hinunter zum U-Steg (-33,5) mit Bootsbox (offen nach Osten).
   // Kartenpixel nach der Hoehlenkarte; Treppe 1 ca. 1 m laenger als auf der Karte (flacher), Treppe 2 schliesst am Podest an.
   {

@@ -59,9 +59,9 @@ function areaEnsure(x, z) { for (const A of AREAS) if (A.state !== "done" && Mat
 // je Bild aus tilesUpdate (eigene Zeitscheibe, nicht vom Kachelbudget abhaengig)
 function areaStep() {
   if (!AREAS.some(A => A.state !== "done")) return;
-  // Sicherheitsnetz: wer selbst hinkommt (zu Fuss, Auto, Boot, The Bat, Jet), findet die Kollision fertig vor
+  // Sicherheitsnetz: wer selbst hinkommt (zu Fuss, Auto, The Bat, Jet), findet die Kollision fertig vor
   const who = []; if (walking && !ghost) who.push(player.pos);
-  for (const o of [typeof CAR !== "undefined" && CAR, typeof BOAT !== "undefined" && BOAT, typeof FLY !== "undefined" && FLY, typeof JET !== "undefined" && JET]) if (o && o.on && o.x !== undefined) who.push({ x: o.x, y: o.y ?? SEA_Y, z: o.z });   // Boot hat kein y: Wasserhoehe
+  for (const o of [typeof CAR !== "undefined" && CAR, typeof FLY !== "undefined" && FLY, typeof JET !== "undefined" && JET]) if (o && o.on && o.x !== undefined) who.push({ x: o.x, y: o.y ?? SEA_Y, z: o.z });   // Boot hat kein y: Wasserhoehe
   for (const A of AREAS) if (!areaReady(A)) for (const p of who) { const d = Math.hypot(p.x - A.x, p.z - A.z); if (d < 150 || (d < A.r && p.y < terrainH(p.x, p.z) - 1.5)) { areaEnsure(p.x, p.z); break; } }
   // naechster Bereich in Reichweite (Kamera, Spieler, aktives Fahrzeug)
   const pts = [camera.position, ...who];

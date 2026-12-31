@@ -49,20 +49,19 @@ const schatten = g => g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.r
 function kameraAuf(x, y, z, s) { controls.target.set(x, y, z); camera.position.set(x + s.z * 0.95 + 1.3, s.y + 1.1 + s.z * 0.12, z + s.z * 1.1 + 1.3); controls.update(); }
 // Nummernschilder: Vorgabe eingeblendet, der Knopf gilt auch fuer die naechsten Fahrzeuge, bis die Seite neu geladen wird (Kennzeichnung mbSchild in modellbau.js; der Showroom zeigt nie welche)
 let SCHILD_AN = true;
-// Fahrzeug, Motorrad oder Boot (Boote nur zum Ansehen)
+// Fahrzeug oder Motorrad
 function autoMachen(O) { const r = O.bau(), b = r.isObject3D ? { g: r } : r, s = O.spec ? O.spec() : {}; schatten(b.g); scene.add(b.g); b.g.rotation.set(0, 0, 0); b.g.position.set(0, 0, 0); b.g.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(b.g), size = box.getSize(new THREE.Vector3()), boot = O.art === "boot";
-  const A0 = { m: O, g: b.g, boot, unten: boot ? -box.min.y : 0, wheels: b.wheels || [], spec: s, x: START.x, z: START.z, h: START.h, v: 0, steer: 0, size, lean: parkLage(s), turret: b.turret && b.gun ? b.turret : null, gun: b.gun, gunMin: b.gunMin, beacon: b.beacon || null, monitor: b.monitor || null, dumpG: b.dump || null,
+  const box = new THREE.Box3().setFromObject(b.g), size = box.getSize(new THREE.Vector3());
+  const A0 = { m: O, g: b.g, wheels: b.wheels || [], spec: s, x: START.x, z: START.z, h: START.h, v: 0, steer: 0, size, lean: parkLage(s), turret: b.turret && b.gun ? b.turret : null, gun: b.gun, gunMin: b.gunMin, beacon: b.beacon || null, monitor: b.monitor || null, dumpG: b.dump || null,
     y: 0, vy: 0, air: false, pitch: 0, roll: 0, wheelGlow: b.wheelGlow || null, folds: b.folds || null, glowM: b.glowM || null, amBoden: b.amBoden || null, fold: 0, hoverWant: false, flying: false, hPrev: false, jetM: b.jetM || null, flame: b.flame || null, jet: 0, boostE: 1, boostT: 0, boostOn: false, spPrev: false, licht: b.licht || null, tueren: b.tueren || null, tuerAuf: false, tuerK: 0, extras: extrasVon(b), kofferVorne: !!b.kofferVorne, innen: b.innen || null };   // Sprung/Nitro wie im Spiel
   A0.schildAn = SCHILD_AN && !s.ohneSchild; A0.schilder = mbSchilder(b.g, A0.schildAn);   // ohneSchild in der SPEC: steht zuerst ohne da (BMW M4)
   if (A0.gun) A0.gun.userData.z0 = A0.gun.position.z;
   A0.foldPose = () => { const A = AKT; if (!A.folds) return; const f = A.fold, e = f * f * (3 - 2 * f); for (const q of A.folds) q.g.rotation.z = -q.sd * Math.PI / 2 * e; if (A.glowM) A.glowM.opacity = e * (0.55 + 0.2 * Math.sin(performance.now() / 1000 * 9)); };
   return [A0, b]; }
-function autoZeigen(O) { const [A, b] = autoMachen(O), s = A.spec, size = A.size, boot = A.boot; AKT = A; if (!boot) try { localStorage.setItem("werkstatt-auto", O.name); } catch (e) {}   // dieses Auto faehrt auch an Orten (fahrorte.js)
+function autoZeigen(O) { const [A, b] = autoMachen(O), s = A.spec, size = A.size; AKT = A; try { localStorage.setItem("werkstatt-auto", O.name); } catch (e) {}   // dieses Auto faehrt auch an Orten (fahrorte.js)
   kYaw = START.h; kPitch = -0.12; ZOOM.z = ZOOM.t = 1; if (modus === "drive") { camera.fov = 70; camera.updateProjectionMatrix(); }
-  setze(); sicht(); plattenLegen(0, 0, Math.max(size.x, size.z)); if (boot) AKT.g.position.y = AKT.unten;
-  if (boot) $info.innerHTML = `<table>${masse(size)}</table>${b.licht ? `<div class="note"><button type="button" data-licht>Licht aus</button></div>` : ""}` + note("Boote kann man hier nur ansehen, gefahren wird im Spiel.");
-  else $info.innerHTML = `<table>
+  setze(); sicht(); plattenLegen(0, 0, Math.max(size.x, size.z));
+  $info.innerHTML = `<table>
     ${masse(size)}
     <tr><td>Radstand</td><td>${fmt(s.wb)} m</td></tr><tr><td>Spur</td><td>${s.track ? fmt(s.track) + " m" : "Zweirad"}</td></tr>
     <tr><td>Höchstgeschw.</td><td>${Math.round((s.maxF || s.maxN) * 3.6)} km/h</td></tr><tr><td>Beschleunigung</td><td>${fmt(s.acc)} m/s²</td></tr></table>${b.licht ? `<div class="note"><button type="button" data-licht>Licht aus</button></div>` : ""}${b.tueren ? `<div class="note"><button type="button" data-tuer>Türen öffnen</button> Zu Fuss gehen sie auf, wenn du daneben stehst.</div>` : ""}${Object.keys(AKT.extras).map(n => `<div class="note"><button type="button" data-extra="${n}">${EXTRAS[n][0]}</button></div>`).join("")}${b.innen ? `<div class="note"><button type="button" data-innen>Innen ansehen</button></div>` : ""}${AKT.schilder ? `<div class="note"><button type="button" data-schild>${schildText()}</button></div>` : ""}` + sitzNote(s.name);   // offene Punkte je Modell
@@ -127,9 +126,9 @@ const ver = $("ver"), GRUPPEN = (() => { const da = new Set(OBJEKTE.map(o => o.n
     if (!G.has(b)) G.set(b, []); G.get(b).push({ O, v, t }); }
   return [...G].map(([b, L]) => { L.sort((a, c) => a.v - c.v || a.t.localeCompare(c.t, "de")); const N = L[L.length - 1], neu = L.find(q => q.v === N.v && (q.t === "Serie" || !q.t)) || L.find(q => q.v === N.v), mehr = L.length > 1 && L.every(q => q.v === 1); return { b, L, neu, text: neu.t ? b + (neu.v > 1 ? " " + neu.v : "") : neu.O.name, name: q => mehr ? q.t ? q.t[0].toUpperCase() + q.t.slice(1) : "Standard" : "Version " + q.v + (q.t ? ", " + q.t : "") + (q.v === N.v && !q.t ? " (neuste)" : "") }; }).sort((a, c) => a.text.localeCompare(c.text, "de", { numeric: true, sensitivity: "base" })); })();
 // Zwei Listen (Nicolas 2026-12-28: "ich moechte dass fahrzeuge (tiere auch dazugehoerig) und modelle (also bauten, und land etc) getrennte dropdowns in der werkstatt sind"). Tiere sind Orte, auf denen man reiten kann: WK_ORTE mit tier: true
-// Vier Listen: Tiere, Fahrzeuge (auch Boote und Fluggeraete), Modelle (Haeuser, Landschaft, Geraete), Figuren. Tiere und Figuren sind Orte mit tier bzw. figur (orte.js)
+// Vier Listen: Tiere, Fahrzeuge (auch Fluggeraete), Modelle (Haeuser, Landschaft, Geraete), Figuren. Tiere und Figuren sind Orte mit tier bzw. figur (orte.js)
 const WK_ARTEN = [["tiere", "Tiere"], ["fahrzeuge", "Fahrzeuge"], ["modelle", "Modelle"], ["figuren", "Figuren"]], LISTEN = Object.fromEntries(WK_ARTEN.map(([k]) => [k, $("w-" + k)]));
-const wkArt = O => { if (O.art === "auto" || O.art === "flug" || O.art === "boot") return "fahrzeuge"; const w = WK_ORTE[O.name] || {}; return w.tier ? "tiere" : w.figur ? "figuren" : "modelle"; };
+const wkArt = O => { if (O.art === "auto" || O.art === "flug") return "fahrzeuge"; const w = WK_ORTE[O.name] || {}; return w.tier ? "tiere" : w.figur ? "figuren" : "modelle"; };
 for (const p of Object.values(LISTEN)) { const o = document.createElement("option"); o.value = ""; o.textContent = "– wählen –"; o.hidden = true; p.appendChild(o); } for (const G of GRUPPEN) { const o = document.createElement("option"); o.value = G.b; o.textContent = G.text; LISTEN[wkArt(G.neu.O)].appendChild(o); }
 function auswahl(O) { const G = GRUPPEN.find(g => g.L.some(q => q.O === O)), art = wkArt(O); for (const k in LISTEN) { LISTEN[k].value = k === art ? G.b : ""; LISTEN[k].classList.toggle("leer", k !== art); } $("fassung").hidden = G.L.length < 2; ver.replaceChildren(...[...G.L].reverse().map(q => { const o = document.createElement("option"); o.value = q.O.name; o.textContent = G.name(q); return o; })); ver.value = O.name; }
 for (const p of Object.values(LISTEN)) p.onchange = () => { p.blur(); zeigen(GRUPPEN.find(g => g.b === p.value).neu.O.name); }; ver.onchange = () => { ver.blur(); zeigen(ver.value); };
@@ -138,7 +137,7 @@ let modus = "orbit";
 let setModus = m => {   // let: person.js haengt das Aussteigen als Person an
   if (m === "person" && !(PAKETE.person && PAKETE.batman)) { toast("Person wird geladen …"); paket("person").then(() => paket("batman")).then(() => setModus("person")); return; }   // Inventar, Handy, Waffen und die neuste Figur (batman-ich.js): erst, wenn man zu Fuss geht
   if (modus === "drive" && m !== "drive" && AKT) { if (AKT.aufOrt) ortZurueck(); else if (AKT.ort) rittEnde(); }   // Auto wieder weg, Tier laeuft wieder von selbst (fahrorte.js)
-  if (m === "drive" && AKT && (AKT.boot || (AKT.ort && !AKT.ort.tier))) { if (AKT.ort && AKT.ort.fahrt) ortFahrt(); else toast(AKT.boot ? "Boote fährt man im Spiel" : "Hier gibt es nichts zu fahren"); return; }
+  if (m === "drive" && AKT && AKT.ort && !AKT.ort.tier) { if (AKT.ort && AKT.ort.fahrt) ortFahrt(); else toast("Hier gibt es nichts zu fahren"); return; }
   if (m === "drive") paket("figur");   // am Steuer sitzt jemand (figur.js, sitzen.js)
   const war = modus; modus = m; if (m !== "orbit") innenAus(); if (m !== "orbit" && !(AKT && AKT.ort)) schauLicht(null);
   if (AKT && AKT.g && !AKT.flug) scheibenAus(AKT, false);   // Scheiben nach der Fahrersicht wieder da (modelle.js)
@@ -235,7 +234,7 @@ function fahren(dt) {
     if (down("Space") && M0.ready) wasserSpritzen(dt, M0.tip, kYaw, el - 0.32);
     A.wz = { tip: M0.tip, el, ready: M0.ready }; }
   else if (A.dumpG) dumpPose(A.dumpG, A, down("Space"), dt);   // Muldenkipper: Mulde kippen (wie fahren.js carPose)
-  else if (down("Space") && !A.turret && !s.jump && !s.boost && !s.hover && !s.tow) A.v -= Math.sign(A.v) * Math.min(Math.abs(A.v), 14 * dt);   // Handbremse (mit Turm = schiessen, mit Sprung/Nitro = springen/Nitro)
+  else if (down("Space") && !A.turret && !s.jump && !s.boost && !s.hover) A.v -= Math.sign(A.v) * Math.min(Math.abs(A.v), 14 * dt);   // Handbremse (mit Turm = schiessen, mit Sprung/Nitro = springen/Nitro)
   // DeLorean schwebt wie im Spiel (fahren.js hoverStep): Leertaste klappt die Raeder auch beim Fahren fluessig ein und hebt im gleichen Takt ab,
   // dann Leertaste hoch, C runter, C unten halten oder H landet (Raeder klappen beim Sinken aus). Boden hier eben (y 0).
   if (s.hover) { const sp2 = down("Space"), hk = down("KeyH"), tap = (sp2 && !A.hvPrev) || (hk && !A.hPrev); A.hvPrev = sp2; A.hPrev = hk;

@@ -5,7 +5,6 @@
 "use strict";
 const WK_DATEIEN = [
   "js/gotham/geraete-bau.js",
-  "js/fahrzeuge/boote-bau.js",
   "js/fahrzeuge/flamme2.js",
   "js/fahrzeuge/spectre2.js",
   "js/fahrzeuge/panzer2.js",
@@ -91,9 +90,7 @@ const WK_DATEIEN = [
   "js/fahrzeuge/minotaurus2.js",
   "js/fahrzeuge/kampfheli2.js",
   "js/fahrzeuge/polizei-pickup3.js",
-  "js/fahrzeuge/polizei-van3.js",
   "js/fahrzeuge/geldtransporter3.js",
-  "js/fahrzeuge/abschleppwagen3.js",
   "js/fahrzeuge/sternenhimmel.js",
   "js/fahrzeuge/cullinan-rad.js",
   "js/fahrzeuge/cullinan-fond.js",
@@ -104,7 +101,6 @@ const WK_DATEIEN = [
   "js/fahrzeuge/f150.js",
   "js/fahrzeuge/raptor6x6.js",
   "js/fahrzeuge/revuelto-polizei.js", "js/fahrzeuge/revuelto-batman.js",
-  "js/fahrzeuge/boote2.js",
   "js/gotham/fuellbau.js",
   "js/gotham/gebaeude-vorlagen.js",
   "js/gotham/bankautomat.js",

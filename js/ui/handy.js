@@ -5,7 +5,7 @@
 "use strict";
 const HANDY_SHOPS = {
   billig: { name: "Budget Cars", url: "budgetcars.gotham", ort: "auto-billig", farbe: "#f2b134", slogan: "Gebraucht, ehrlich, fahrbereit. Fabrikviertel.",
-    items: [["bike", 9000], ["streetfighter", 14000], ["taxi", 18000], ["tow", 45000], ["delorean", 65000], ["nachtfalke", 120000]] },
+    items: [["bike", 9000], ["streetfighter", 14000], ["taxi", 18000], ["delorean", 65000], ["nachtfalke", 120000]] },
   teuer: { name: "Prestige Motors", url: "prestige-motors.gotham", ort: "auto-teuer", farbe: "#e8c56a", slogan: "Exklusive Fahrzeuge für Gotham. Uptown.",
     items: [["gclass", 180000], ["aventador", 420000], ["spectre", 430000], ["rolls", 460000], ["terzo", 2500000]] },
   // Waffenlaeden (Nicolas 2026-11-17 "weiter"): Ware = Gegenstaende ins Inventar, [id, Preis, Anzahl]; bezahlt vom Konto
@@ -21,7 +21,6 @@ const HANDY_CAT = {
   bike: { spec: () => SPEC_BIKE, build: c => buildBike(c), cols: [0xb81d24, 0x1f4f9a, 0x1a1a1a, 0xe0e0e0], art: "Motorrad" },
   streetfighter: { spec: () => SPEC_STREETFIGHTER, build: () => buildStreetfighter(), cols: [], art: "Motorrad" },
   taxi: { spec: () => SPEC_TAXI, build: () => buildTaxi(), cols: [], art: "Auto" },
-  tow: { spec: () => SPEC_TOW, build: () => buildTowTruck(), cols: [], art: "Nutzfahrzeug" },
   delorean: { spec: () => SPEC_DELOREAN, build: () => buildDelorean(), cols: [], art: "Auto" },
   nachtfalke: { spec: () => SPEC_NACHTFALKE, build: c => buildNachtfalke(c), cols: [0x0f1012, 0x6b1f2a, 0x1f3f6b, 0xd0d4d8], art: "Auto" },
   gclass: { spec: () => SPEC_GCLASS, build: c => buildGClass(c), cols: [0x17191c, 0xd8dadc, 0x4a5a3a, 0x30343a], art: "Geländewagen" },

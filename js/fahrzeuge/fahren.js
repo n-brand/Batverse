@@ -145,26 +145,6 @@ function vehPushStep(C, nx, nz, dt = 1 / 60) {
   if (pushed && !full) C.v *= Math.max(0, 1 - brake * Math.min(1, dt * 8));   // schwerer Gegner bremst staerker
   return pushed;
 }
-// Abschleppen (modelle.js TOW/towFind/towFollow): das gezogene Auto hat keine Kollisionskreise (sonst blockiert es den Abschleppwagen), seine
-// Rollachse folgt dem Gelaende, die gegriffene Achse ist TOW.lift angehoben. Geparkt bleibt es am Haken haengen.
-function towToggle(C) {
-  if (C.towed) { const n = C.towed.v.label; towDrop(C); return toast(n + " abgesetzt"); }
-  if (Math.abs(C.v) > 3) return carMsg("Zum Anhängen anhalten");
-  const t = towFind(C, VEH);
-  if (!t || typeof t === "string") return carMsg(t ? t + " lässt sich nicht abschleppen (nur Autos)" : "Kein Auto am Haken – rückwärts an eine Achse fahren");
-  C.towed = t; t.v.towBy = C; t.v.yG = t.v.y; const prev = CAR; CAR = t.v; carCircles(false); CAR = prev;
-  toast(t.v.label + " hängt am Haken – Leertaste setzt es ab");
-}
-function towDrop(C) {
-  const v = C.towed.v; C.towed = null; v.towBy = null; v.v = 0; v.settled = false; v.y = v.yG ?? v.y;
-  const prev = CAR; CAR = v; carCircles(true); CAR = prev;
-}
-function towStep(C, dt) {
-  const v = C.towed.v; if (C.dead || v.dead) return towDrop(C);
-  const p = towFollow(C, C.towed), prev = CAR; CAR = v; carNear();
-  const gr = carGround(v.yG ?? v.y); v.yG = gr.y; v.y = gr.y + TOW.lift * 0.5; v.pitch = gr.pitch + p; v.roll = gr.roll; v.air = false; v.v = C.v; carPose(dt); v.v = 0;
-  CAR = prev; carNear();
-}
 function carMsg(t) { if (clock.elapsedTime - CAR.msgT > 2.5) { CAR.msgT = clock.elapsedTime; toast(t); } }
 function useCar(want) {
   if (want && want.lazy) vehReal(want);
@@ -193,7 +173,6 @@ function useCar(want) {
   let best = null, bd = 1e9;
   for (const v of VEH) { const d = Math.hypot(p.x - v.x, p.z - v.z); if (!v.dead && (!want || v === want) && d < v.spec.enter + (want ? 1.5 : 0) && d < bd && Math.abs(p.y - v.y) < 2) { best = v; bd = d; } }   // want: das angezielte Fahrzeug (Rechtsklick)
   if (!best) return false;
-  if (best.towBy) towDrop(best.towBy);                                       // Einsteigen in ein Auto am Haken: es wird abgesetzt
   CAR = best; const C = best;
   C.on = true; C.v = 0; keys.clear(); player.yaw = C.h; player.pitch = -0.12; carCircles(false); C.blick = null; C.gier = 0; federStoss(C, -0.3, 0, C.spec.bike ? 0 : 0.22);   // beim Einsteigen sackt es links kurz ein
   toast(C.spec.msg + (nahHatLicht(C) ? ", O Licht" : "") + ", N Ton an/aus, M Karte");
@@ -208,7 +187,6 @@ function summonVehicle(v) {
   if (!walking || ghost) { toast("Zuerst „Begehen“ starten, dann das Fahrzeug holen"); return false; }
   areaEnsure(player.pos.x, player.pos.z);                                  // Bereich am Spieler fertig (dort kommt das Fahrzeug hin; der alte Platz braucht nichts)
   if (CAR && CAR.on) { if (CAR === v) return toast(v.label + ": du sitzt schon drin"), false; useCar(); if (CAR.on) return false; }
-  if (v.towBy) towDrop(v.towBy); if (v.towed) towDrop(v);                   // Holen loest den Haken
   const p = player.pos, yaw = player.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const len = Math.max(...v.spec.pts.map(Math.abs)) + v.spec.R, prev = CAR, saved = { x: v.x, z: v.z, y: v.y, h: v.h };
   CAR = v;
@@ -310,7 +288,7 @@ function carStep(dt) {
     nitroStep(C, boosting, dt);   // Vorrat leeren / nachladen (modelle.js)
     if (boostKey && C.boostE <= 0) carMsg("Nitro leer – lädt nach");
   }
-  const max = C.wet ? 0.3 : sp.maxF * (C.towed ? TOW.slow : 1) + (boosting ? 40 / 3.6 : 0);   // mit Auto am Haken langsamer   // Nitro: 40 km/h ueber dem Hoechsttempo ; sonst nur W bis zum Hoechsttempo, im Wasser steckt man fest
+  const max = C.wet ? 0.3 : sp.maxF + (boosting ? 40 / 3.6 : 0);   // Nitro: 40 km/h ueber dem Hoechsttempo ; sonst nur W bis zum Hoechsttempo, im Wasser steckt man fest
   // Lenken (Fahrradmodell, bei Tempo weniger Einschlag), Gas/Bremse
   // Anlaufzeit (Nicolas 2026-11-11): kurz A/D tippen lenkt nur leicht, erst gehalten voller Einschlag (25 % -> 100 % in 0,45 s, weich)
   lenkStep(C, sp, st, dt); C.gier = 0;   // Anlaufzeit und Einschlag (modelle.js, gleich wie Werkstatt); gier = Drehrate fuer Fliehkraft und Kamera
@@ -342,7 +320,6 @@ function carStep(dt) {
       else if (player.jump) carMsg("Für den Sprung schneller fahren (ab 50 km/h)");
     }
   }
-  if (sp.tow && player.jump) towToggle(C);                                     // Abschleppwagen: Leertaste = Auto anhaengen / absetzen
   player.jump = false;
   // Bewegen mit Kollision (Kreise entlang der Karosserie)
   const fx = -Math.sin(C.h), fz = -Math.cos(C.h), x0 = C.x, z0 = C.z;
@@ -471,8 +448,8 @@ function carFrame(dt) {
       const c = Math.cos(w), s = Math.sin(w), dx = v.x - tt.position.x, dz = v.z - tt.position.z;
       v.x = tt.position.x + dx * c + dz * s; v.z = tt.position.z - dx * s + dz * c; v.h += w; if (v.on) player.yaw += w;
     }
-    if (v.fe && !v.on) { if (v.towBy || v.windeBy || v.windeFall || v.dead) federAus(v); else { v.v = 0; const ruhig = abstellen(v, v.spec, dt); federStep(v, v.spec, dt); CAR = v; carPose(0); if (!v.fe.wach && ruhig) federAus(v); } }   // nach dem Aussteigen ausfedern
-    if (v.on || v.towBy || v.windeBy || v.windeFall) continue;   // am Haken (Abschleppwagen) bzw. an der Seilwinde des Cougar (militaer.js)                                         // am Haken: Lage kommt aus towStep
+    if (v.fe && !v.on) { if (v.windeBy || v.windeFall || v.dead) federAus(v); else { v.v = 0; const ruhig = abstellen(v, v.spec, dt); federStep(v, v.spec, dt); CAR = v; carPose(0); if (!v.fe.wach && ruhig) federAus(v); } }   // nach dem Aussteigen ausfedern
+    if (v.on || v.windeBy || v.windeFall) continue;   // an der Seilwinde des Cougar (militaer.js)
     if (areaPending(v.x, v.z)) { const P = walking ? player.pos : camera.position; if (Math.hypot(P.x - v.x, P.z - v.z) < 80) areaEnsure(v.x, v.z); else continue; }   // Bereich noch nicht gebaut (kern/bereiche.js): warten, nah sofort bauen
     if (v.warten && v.warten()) continue;                                 // steht auf einem Deck, das noch gebaut wird (gekaufte Autos, ui/handy.js)
     const lifting = L && L.state === "moving" && CAR_LIFT.inCar({ x: v.x, y: v.y, z: v.z }), atBay = (bay && Math.hypot(v.x - bay.x, v.z - bay.z) < 4) || GRAMP.inF(v.x, v.z, 1.5);   // Hebebuehne, Garagenrampe: jedes Bild
@@ -493,7 +470,6 @@ function carFrame(dt) {
   CAR = active || prev;
   if (active) {
     if (L && L.state === "moving" && CAR_LIFT.inCar({ x: active.x, y: active.y, z: active.z })) { active.y = L.y; active.air = false; active.vy = 0; }
-    if (active.towed) towStep(active, dt);
     if (walking) { carNear(); carPose(0); carCamera(dt); engineUpdate(active); }
   }
 }

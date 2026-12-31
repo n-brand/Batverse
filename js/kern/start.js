@@ -10,11 +10,11 @@ const UNDERGROUND = [];
 // Untergrund oben ausblenden (Nicolas 2026-11-13: "wenn man oben ist, Hoehlen/Batcave entladen"): sichtbar nur, wenn die Kamera unter dem Gelaende ist,
 // "Von unten" an ist oder die Kamera naeher als 150 m und tiefer als 60 m ueber dem Boden bzw. Meer an einem Zugang ist (Waterfall Exit, Westweg-Tunnel, Silo, Garagenrampe, Meerestunnel; sonst saehe man
 // durch die Oeffnung ins Leere). Spart oben ca. 0,2-0,8 ms und 50-120 Zeichenaufrufe.
-// auch bewegliche Gruppen ganz unter der Erde (Drehscheibe, Tore und Geraete der Batcave; Fahrzeuge regelt fahren.js). The Bat und die Boote stehen am Anfang in der Hoehle, kommen aber hinaus:
+// auch bewegliche Gruppen ganz unter der Erde (Drehscheibe, Tore und Geraete der Batcave; Fahrzeuge regelt fahren.js). The Bat steht am Anfang in der Hoehle, kommt aber hinaus:
 // sie zaehlen nach ihrem Ort (UG_FAHRT). Review 2026-12-24: sie waren draussen unsichtbar, ebenso alle Helikopter nach einem Besuch in der Hoehle (die stehen beim Start noch bei 0/0/0, ihre
 // Sichtbarkeit setzen heliPolizei und heliStand)
 const UG_FAHRT = [];
-{ const bb = new THREE.Box3(), c = new THREE.Vector3(); for (const o of scene.children) { if (!o.userData.dynamic || VEH.some(v => v.g === o) || FLYS.some(F => F !== BAT_FLY && F.g === o)) continue; bb.setFromObject(o); if (bb.isEmpty()) continue; bb.getCenter(c); if (bb.max.y < terrainH(c.x, c.z) - 1.5 && seaD(c.x, c.z) < -40) (o === BAT_FLY.g || BOATS.some(b => b.g === o) ? UG_FAHRT : UNDERGROUND).push(o); } }
+{ const bb = new THREE.Box3(), c = new THREE.Vector3(); for (const o of scene.children) { if (!o.userData.dynamic || VEH.some(v => v.g === o) || FLYS.some(F => F !== BAT_FLY && F.g === o)) continue; bb.setFromObject(o); if (bb.isEmpty()) continue; bb.getCenter(c); if (bb.max.y < terrainH(c.x, c.z) - 1.5 && seaD(c.x, c.z) < -40) (o === BAT_FLY.g ? UG_FAHRT : UNDERGROUND).push(o); } }
 const UG_PORTALS = [[-107, -186], [HF_XP, HF_CZ], [SILO.x, SILO.z], ...SEA_TUNNEL.slice(-2)];   // Meerestunnel nur am Ausgang zur Bucht   // Garagenrampe nur, solange ihre Klappe offen ist (GRAMP.f)
 let ugVis = true, siloTor = null;
 scene.onBeforeRender = (r, sc, cam) => { const p = cam.position, boden = terrainH(p.x, p.z), ab = Math.max(boden, SEA_Y); gHideStep(cam);   // Gotham-Zellen weit weg aus (gotham-gelaende.js)
@@ -41,5 +41,5 @@ if (!$("loading")) frame();   // ohne Ladebildschirm sofort (sonst startet ihn d
 
 // ?debug: Spieler und Umrechnung von aussen steuerbar (fuer Tests im Browser)
 if (location.search.includes("debug")) {
-  window.manorDebug = { TERR, setTerrainDetail, TILES, tilesUpdate, setTileRange, perfToggle, collNear, COLL, pushOut, supportAt, player, update: updatePlayer, setWalk, startWalk, startGhost, ghostStep, isGhost: () => ghost, terrainH, genH, forestD, LAKES, HOUSE, LIFT, updateLift, useLift, MAPS, showMap, seaD, groundAt, supportAt, SERP, serpNear, carLift: () => CAR_LIFT, WATER_CAVES, SEA_STACKS, waterCaveAt, GARAGE, HILL, plateauH, plateauSD, STOPS, caveAt, caveUpAt, toCave, LY, UY, STW, pickStop, stepStop, BOAT, useBoat, boatStep, boatReturn, WFT, MAIN, ZUF, roadNear, VEH, get CAR() { return CAR; }, ENGINE, useCar, carStep, carFrame, carReset, boatFree, waterAt, gates, toggleGate, findAimedGate, updateGates, solids, circles, camera, controls, renderer, scene, mp, mapMesh };
+  window.manorDebug = { TERR, setTerrainDetail, TILES, tilesUpdate, setTileRange, perfToggle, collNear, COLL, pushOut, supportAt, player, update: updatePlayer, setWalk, startWalk, startGhost, ghostStep, isGhost: () => ghost, terrainH, genH, forestD, LAKES, HOUSE, LIFT, updateLift, useLift, MAPS, showMap, seaD, groundAt, supportAt, SERP, serpNear, carLift: () => CAR_LIFT, WATER_CAVES, SEA_STACKS, waterCaveAt, GARAGE, HILL, plateauH, plateauSD, STOPS, caveAt, caveUpAt, toCave, LY, UY, STW, pickStop, stepStop, WFT, MAIN, ZUF, roadNear, VEH, get CAR() { return CAR; }, ENGINE, useCar, carStep, carFrame, carReset, waterAt, gates, toggleGate, findAimedGate, updateGates, solids, circles, camera, controls, renderer, scene, mp, mapMesh };
 }

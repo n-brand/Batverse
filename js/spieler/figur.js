@@ -154,12 +154,11 @@ const FIGUR_FASSUNGEN = [
   { da: () => typeof BM2 !== "undefined" && !!BM2.holen, bau: art => BM2.holen(art) },
   { da: () => true, bau: art => art === "bat" ? buildBatman() : buildFigur({ schulter: 1.22, oberteil: 0x1c1f26, hose: 0x23262c, schuhe: 0x0e0f12, haar: 0x1a120c, frisur: 0 }) }];
 function fahrerFigur(art) { const i = FIGUR_FASSUNGEN.findIndex(f => f.da()), key = art + i; return FAHRER.F[key] || (FAHRER.F[key] = FIGUR_FASSUNGEN[i].bau(art)); }
-// Boote (BOAT, seat [z, Sitzhoehe], Augen 0,9 m darueber) und Fluggeraete (FLY, cockpit [z, Augenhoehe]) ebenso, nicht im U-Boot und nicht in der Cockpit-Sicht (2026-11-19)
+// Fluggeraete (FLY, cockpit [z, Augenhoehe]) ebenso, nicht in der Cockpit-Sicht (2026-11-19)
 // Werkstatt: im gewaehlten Modell (AKT) sitzt nur jemand nach dem Knopf "Fahrer" in der Infotafel (SITZ_SCHAU 1 = Bruce, 2 = Batman) oder wenn man zu Fuss eingestiegen ist
 function fahrerSitz() { const A = typeof AKT !== "undefined" ? AKT : null; if (typeof RITT !== "undefined" && RITT.T && modus === "drive") return A_view === 1 || !SITZE[RITT.C.spec.name] ? null : { C: RITT.C, g: RITT.C.g, k: 1, x: 0, y: 1, z: 0, bike: true };   // Reiter (werkstatt/fahrorte.js)
   const zuFuss = A && modus === "drive" && typeof WKP !== "undefined" && WKP.zuFuss; if (A && (SITZ_SCHAU || zuFuss) && !(modus === "drive" && A.flug)) { if (modus === "drive" && A_view === 1) return null; const C = A.flug ? A.F : A, [x, y, z] = A.spec.seat || [0, 1.5, -1]; return { C, g: C.g, k: C.g.scale.x || 1, x, y, z, bike: !!A.spec.bike, bat: SITZ_SCHAU ? SITZ_SCHAU === 2 : undefined }; }
   const C = typeof CAR !== "undefined" ? CAR : null; if (C && C.on && C.g && C.spec && C.spec.seat) return C.view === 1 ? null : { C, g: C.g, k: C.g.scale.x || 1, x: C.spec.seat[0], y: C.spec.seat[1], z: C.spec.seat[2], bike: !!C.spec.bike, dach: C.dach };
-  const B = typeof BOAT !== "undefined" ? BOAT : null; if (B && B.on && B.g && B.spec && B.spec.seat && (!B.spec.sub || (B.nah && B.nah.S))) return B.view === 1 ? null : { C: B, g: B.g, k: 1, x: 0, y: B.spec.seat[1] + 0.9, z: B.spec.seat[0] };
   const J = typeof JET !== "undefined" ? JET : null; if (J && J.on && J.g && !J.dead) return J.view === 1 ? null : { C: J, g: J.g, k: J.g.scale.x || 1, x: 0, y: 1.05, z: -5.3 };   // Kampfjet: Augen wie die Cockpit-Kamera (jet.js)
   const F = typeof FLY !== "undefined" ? FLY : null; if (F && F.on && F.g) { if (F.view === 1) return null; const ck = F.cockpit || [-2.3 - (typeof BAT_ZC !== "undefined" ? BAT_ZC * BAT_KZ : 0), 1.45]; return { C: F, g: F.g, k: F.g.scale.x || 1, x: 0, y: ck[1], z: ck[0] }; } return null; }
 // Haltung je Fahrzeug: SITZE (sitzen.js), einzeln angepasst (Nicolas 2026-12-26); null = niemand zu sehen

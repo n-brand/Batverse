@@ -51,7 +51,7 @@ function gpaStep() {
     if (S.claimed) continue;
     const C = S.v;
     if (C) {
-      if (C.on || C.dead || C.towBy || C.windeBy || Math.hypot(C.x - S.x, C.z - S.z) > 0.8 || Math.abs(C.y - S.y) > 1.2) { S.claimed = true; C.park = null; continue; }   // genommen: bleibt ein normales Fahrzeug
+      if (C.on || C.dead || C.windeBy || Math.hypot(C.x - S.x, C.z - S.z) > 0.8 || Math.abs(C.y - S.y) > 1.2) { S.claimed = true; C.park = null; continue; }   // genommen: bleibt ein normales Fahrzeug
       if (Math.hypot(C.x - rx, C.z - rz) > GPA.R_OUT || Math.abs(C.y - ry) > GPA.DY + 4) gpaPack(S);
       continue; }
     if (built) continue;

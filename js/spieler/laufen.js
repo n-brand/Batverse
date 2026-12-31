@@ -10,7 +10,7 @@ const START = { x: 22, z: 0, yaw: Math.PI / 2 };                        // Blick
 const player = { pos: new THREE.Vector3(START.x, 0, START.z), vy: 0, yaw: START.yaw, pitch: 0.05, onGround: true, jump: false };
 const keys = new Set();
 let walking = false, dragging = false, jumpHeld = false, downHeld = false;
-// Geistmodus (01): fliegen ohne Kollision und Schwerkraft, 20-mal Gehtempo, Aufzug/Boot/Tore reagieren nicht
+// Geistmodus (01): fliegen ohne Kollision und Schwerkraft, 20-mal Gehtempo, Aufzug/Tore reagieren nicht
 let ghost = false;
 const GHOST = WALK * 20, hintEl = document.getElementById("hint"), HINT_WALK = hintEl.innerHTML;
 const orbitView = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
@@ -168,9 +168,9 @@ function stopDrag() {
 // Begehen startet auf dem Vorplatz vor dem Wayne Tower, Blick zum Turm (Nicolas 2026-11-15; vorher Rondell der Manor = START)
 const WALK_START = (() => { if (typeof WTO === "undefined" || !WTO.vorplatz) return START; const [ax, az] = WTO.toW(0, 0), d = WTO.vorplatz.dir;
   const [x, z] = WTO.toW(d[0] * (35 + WTO.vorplatz.tiefe / 2), d[1] * (35 + WTO.vorplatz.tiefe / 2)); return { x, z, yaw: Math.atan2(-(ax - x), -(az - z)) }; })();
-// Alles verlassen, bevor man anderswo zu Fuss weitergeht, zum Geist wird oder in die Uebersicht wechselt (Review 2026-12-24): Fahrzeug, Boot (zuerst leave: stellt den Motor ab), U-Bahn, Skateboard,
+// Alles verlassen, bevor man anderswo zu Fuss weitergeht, zum Geist wird oder in die Uebersicht wechselt (Review 2026-12-24): Fahrzeug (zuerst leave: stellt den Motor ab), U-Bahn, Skateboard,
 // Gleitumhang, Figur der dritten Person
-function allesAus() { if (world.userData.car) world.userData.car.leave(); if (typeof BOATS !== "undefined") for (const b of BOATS) b.on = false; else if (world.userData.boat) world.userData.boat.on = false;
+function allesAus() { if (world.userData.car) world.userData.car.leave();
   if (typeof ubAus === "function") ubAus(); if (typeof SKATE !== "undefined" && SKATE.on) skateOff(); if (typeof GLEIT !== "undefined" && GLEIT.on) gleitAus(); if (typeof DP !== "undefined" && DP.w) { DP.w.visible = false; DP.last = null; } }
 function startWalk(x = WALK_START.x, z = WALK_START.z, yaw = WALK_START.yaw) {
   if (!walking) { orbitView.pos.copy(camera.position); orbitView.target.copy(controls.target); }

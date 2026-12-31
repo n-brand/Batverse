@@ -107,7 +107,7 @@ function buildTheBat() {
 const BAT_PTS = [[0, 1.3, 0], [0, 1.15, -3.9], [-1.8, 0.8, -5.1], [1.8, 0.8, -5.1], [-1.8, 0.15, -5.6], [1.8, 0.15, -5.6], [-1.08, 0.8, -6.25], [1.08, 0.8, -6.25], [-2.5, 0.8, -4.5], [2.5, 0.8, -4.5],
   [-2.6, 2.1, -0.6], [2.6, 2.1, -0.6], [-2.2, 2.3, 2.0], [2.2, 2.3, 2.0], [0, 3.35, 1.0], [-1.6, 2.3, 4.6], [1.6, 2.3, 4.6], [-2.5, 2.3, 4.0], [2.5, 2.3, 4.0], [-2.05, 2.2, 5.9], [2.05, 2.2, 5.9], [0, 2.4, 7.9], [-2.4, 2.1, 7.6], [2.4, 2.1, 7.6], [-1.1, 2.2, 7.8], [1.1, 2.2, 7.8]].map(([x, y, z]) => [x * BAT_KX, y, (z - BAT_ZC) * BAT_KZ]);   // Pruefpunkte (lokal): Kopf, Gondeln, Kanonen, Panzer, Heck, Beine
 const BAT_FEET = [[-1.1, -2.7], [1.1, -2.7], [-1.1, 4.1], [1.1, 4.1], [0, 0.6]].map(([x, z]) => [x * BAT_KX, (z - BAT_ZC) * BAT_KZ]);                                         // Kufen
-// Mehrere Fluggeraete (Nicolas 2026-11-18, N46 Polizei-Helikopter): FLYS = alle, FLY = das aktive bzw. zuletzt benutzte (wie BOATS/BOAT). Je Geraet: name, pts/feet
+// Mehrere Fluggeraete (Nicolas 2026-11-18, N46 Polizei-Helikopter): FLYS = alle, FLY = das aktive bzw. zuletzt benutzte. Je Geraet: name, pts/feet
 // (Kollisionspunkte), spec { max, acc, up, tilt, turn }, camD/camDmin, cockpit [lz, y], circPts, exitPts, snd. Ohne Angabe gelten die Werte von The Bat.
 let FLY = (() => {
   const b = buildTheBat();
@@ -263,6 +263,6 @@ function batLandStep(dt) {
 }
 batPose(FLY, 0);
 // Verlassen (Esc, Geist, anderes Fahrzeug) setzt auch The Bat ab: bleibt, wo sie ist
-{ const prev = world.userData.car.leave; world.userData.car.leave = () => { prev(); if (BOAT.on) { BOAT.on = false; BOAT.v = 0; engineStop(); } for (const F of FLYS) if (F.on) { F.on = false; F.vx = F.vy = F.vz = 0; F.thrust = 0; engineStop(); speedEl.hidden = true;
+{ const prev = world.userData.car.leave; world.userData.car.leave = () => { prev(); for (const F of FLYS) if (F.on) { F.on = false; F.vx = F.vy = F.vz = 0; F.thrust = 0; engineStop(); speedEl.hidden = true;
     if (F !== BAT_FLY && F.home) { batNear(F); if (batFree(F, F.x, F.y - 0.15, F.z, F.h)) { Object.assign(F, F.home, { pitch: 0, roll: 0, gearT: 0 }); toast(F.name + " fliegt zu seinem Landeplatz zurück"); } }   // in der Luft verlassen: sonst haengt er unerreichbar dort (The Bat holt man im Menue T)
     batPose(F, 0); } }; }

@@ -18,7 +18,7 @@ und den Skizzen unter `karten/planung/`. Bauplan und Stand der einzelnen Schritt
 - **Zufahrt:** Serpentine im Stil einer Alpenpassstrasse den Osthang hinunter, schraeges Einfahrtstor mit Torhaus, Grundstuecksmauer mit Westtor und zwei verfallenen Luecken im Wald,
   geschwungene Hauptstrasse zwischen Plateau und Steilkueste.
 - **Batcave, zwei Ebenen:** oben Forschung und Waffenkammer, Hangars mit Jets, Vorraum mit Hangartor;
-  unten drehende Tiefgarage, Medical Bay, Auto Repair mit Auffahr-Hebebuehne, Hoehlensee mit Steg und Boot,
+  unten drehende Tiefgarage, Medical Bay, Auto Repair mit Auffahr-Hebebuehne, Hoehlensee mit Steg,
   Felstor zum Lake Exit, Wassertunnel zur Steilkueste, Tunnel nach Gotham und zum Waterfall Exit.
 - **Autoaufzug** Garage - Hangfuss - Batcave (mit Drehteller), Personenaufzug vom Haus bis in die Hoehle.
 - **Garagenrampe**: Klappe im Rasen oestlich vom Haus senkt sich zur Rampe, unten Wendeplatz und Rolltor in die Tiefgarage (Rechtsklick/E, im Fahrzeug L).
@@ -37,7 +37,6 @@ und den Skizzen unter `karten/planung/`. Bauplan und Stand der einzelnen Schritt
 | Einstellungen (Ladeweite, Gelände-Detail, Auflösung, Schatten, Lautstärke, Messanzeige) | Knopf "Einstellungen" oder im Menü (T), Esc schließt | gleiche Knöpfe |
 | Tore, Hebebuehne | Zielen, Rechtsklick (im Fahrzeug auch E) | Hinweis antippen |
 | Aufzuege | Rechtsklick auf die Aufzugtuer holt ihn (bzw. faehrt im Aufzug weiter); im Aufzug Tasten 1-5 oder Pfeile, Anzeige rechts | Hinweis bzw. Anzeige antippen |
-| Boot | Rechtsklick einsteigen, Shift aussteigen, W/S Gas, A/D lenken, V Kamera (hinten/Fahrersicht) | Joysticks |
 | The Bat (Batwing, fliegt) | In der Batcave beim Batcomputer oder ueber das T-Menue holen; Rechtsklick einsteigen, Shift aussteigen (nur gelandet), W/S vor/zurueck, A/D drehen, Leertaste steigen, C sinken, V Kamera hinten/Cockpit, N Ton. Hinaus ueber den See und den Wassertunnel aufs Meer | Joysticks, Sprung/Runter |
 | Kampfjet (Stil F-22, fliegt mit Tragflaechen) | Steht am Suedwest-Ende der Hauptstrasse (T-Menue: "Kampfjet (hingehen)"); Rechtsklick einsteigen, Shift aussteigen (nur am Boden und stehend). W/S Schub (bleibt stehen wie ein Gashebel; am Boden S bei Schub 0 = Bremse, in der Luft = Luftbremse), A/D rollen bzw. am Boden lenken, Maus oder Pfeil hoch/runter = Nase. Mit Vollschub rollt er an und hebt ab ca. 174 km/h ab, Landen mit wenig Schub und leicht angehobener Nase. V Kamera hinten/Cockpit, R zurueck zum Standplatz, N Ton. Absturz = zurueck an den letzten sicheren Platz. |
 | Fahrzeuge (Tumbler, Rolls-Royce, Motorrad, Batpod, Boxer-Streetfighter, Gotham Taxi, Gotham Police, Nachtfalke, Aventador, G-Klasse) | Rechtsklick aufs Fahrzeug einsteigen, Shift aussteigen (E nicht mehr), W/S (nur W, kein Shift), A/D, Leertaste Sprung (Tumbler und Batpod, ab 50 km/h) bzw. Nitro halten (Nachtfalke, Leiste zeigt den Vorrat), V Kamera, R zuruecksetzen, L Autoaufzug, 1-3 Halt, M Motorton an/aus; in der Tiefgarage auf einen freien Stellplatz zielen (P-Schild), Rechtsklick parkt mit dem Heck zur Wand ein | Joysticks, Sprung-Knopf |
@@ -58,7 +57,7 @@ Esc beendet Begehen, Geist und Fahren. Taste T oder die Auswahl "Teleport (Test)
   Neue Datei: dort und in `ASSETS` in `../../sw.js` eintragen.
 
 - Lokal ueber http starten (Service Worker), z. B. im Projektordner `python -m http.server 8080`.
-- `?debug` stellt `window.manorDebug` bereit (Spieler, Wege, Aufzuege, Boot, Auto, Tore) zum Testen ohne Maus.
+- `?debug` stellt `window.manorDebug` bereit (Spieler, Wege, Aufzuege, Auto, Tore) zum Testen ohne Maus.
 - Nach jeder Aenderung `CACHE` in `../../sw.js` hochzaehlen.
 
 ## Planung Gotham

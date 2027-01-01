@@ -12,6 +12,7 @@ Haut aus wenigen grossen Splineflächen durch gemessene Punkte, alles andere wir
 ## Aufbau
 
 - Fotos nach `karten/planung/<id>/` (in `.git/info/exclude`, Repo ist öffentlich). Masse aus den Fotos, Massstab = Radstand. f = vorne (z = -f), y ab Boden, x rechts, rechts bauen, links spiegeln.
+- **Viele Fotos:** Kameras aller Fotos gemeinsam zurückrechnen, dann Kanten aus je zwei Fotos als Raumlinien messen und Foto und Modell aus derselben Kamera nebeneinander ansehen. Werkzeug (nur lokal): `karten/planung/soft-kit/pruef/` mit `kamera.mjs`, `raum.mjs`, `kurve.mjs` und `neben.js`, Anleitung in `AUFTRAG.md` daneben. So passte der Mansory Soft Kit auf 3 bis 8 mm.
 - Dateien: `<auto>.js` aussen, `<auto>-innen.js`, `<auto>-rad.js`. Jeder Name der obersten Ebene bekommt ein eigenes Kürzel (`m4...`), sonst "already been declared".
 - Baufunktion: `function* buildXT()` mit `yield` (kein Schritt über 15 ms), `const buildX = mbStuecke(buildXT)`, liefert `{ g, wheels, tueren(k), licht(k), kofferraum(k), schirm(k), innen: [Auge, Ziel] }`, dazu `SPEC_X`.
 - **Oberste Ebene ruft keine Funktion aus einer anderen Datei auf** (`culTab(...)` erst beim Bauen): Die Werkstatt lädt in Listenreihenfolge.
@@ -25,6 +26,8 @@ Haut aus wenigen grossen Splineflächen durch gemessene Punkte, alles andere wir
 | Räder und Reifen | Bausatz `rf...` aus `reifen.js`: `rfKit` (Fenster zeichnen, `platte`, `band`), `rfScheibe`, `rfZange`, `rfRad` hängt alles über `addWheel` an. Vorbilder `lykan2-rad.js` (gleiche Fenster), `centodieci-rad.js` (gedreht), `sf90-rad.js` (Klingen) |
 | Kofferraum innen | `kofferT(A, W, M)` aus `kofferraum.js`, Deckel wie in `bmw7.js`; grosse Heckklappe mit Scheibe und Gasdruckfedern wie in `urus-koffer.js` |
 | Licht innen, im Koffer- und Motorraum | `ilSatz`, `ilLeiste`, `ilFleck`, `ilSchalter` aus `innenlicht.js` (Anleitung im Kopf), Vorbild `carbonado-x.js` |
+| Sichtcarbon gewebt, Lochblech, Waben | `sokCarbon` (`soft-kit-carbon.js`) und `sohLochblech` (`soft-kit-aussen-heck.js`): das Muster rechnet der Werkstoff aus der Lage, ohne Bild und UV |
+| Anbauteile aus Platten mit runder Kante und farbiger Linie | `sohWerk` (`platte`, `gelb`), Vorbild `soft-kit-aussen-heck.js` |
 | Innenraum, Türen innen | Vorbild `urus-innen.js`: Bild aller Anzeigen, Steppung als Relief, Sitze aus Querschnitten, Verkleidung `uriTuerT` |
 | Sternenhimmel | `sterneBau` aus `sternenhimmel.js`, Stoff fast schwarz |
 

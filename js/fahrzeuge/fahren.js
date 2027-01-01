@@ -259,8 +259,8 @@ function hoverStep(C, dt, th, st) {
   }
   C.y = ny;
   C.pitch += (-th * 0.08 - C.pitch) * Math.min(1, dt * 2); C.roll += (st * 0.22 * Math.min(1, Math.abs(C.v) / 8) - C.roll) * Math.min(1, dt * 3);
-  if (Math.abs(C.v) > 3) player.yaw += wrapA(C.h + (C.v < 0 ? Math.PI : 0) - player.yaw) * Math.min(1, dt * 1.2);
-  C.throttle = th > 0.1 ? 1 : 0; player.jump = false; C.gier = st * 1.3; federStep(C, sp, dt);
+  C.gier = st * 1.3; player.yaw += blickFolge(C, player.yaw, dt);
+  C.throttle = th > 0.1 ? 1 : 0; player.jump = false; federStep(C, sp, dt);
   speedEl.textContent = Math.round(Math.abs(C.v) * 3.6) + " km/h" + (C.fold < 1 && C.hoverWant ? " · Räder klappen ein" : C.hoverWant ? " · schwebt" : " · landet"); nitroEl.hidden = true;
   carPose(dt);
   return true;
@@ -378,9 +378,8 @@ function carStep(dt) {
   // sicheren Punkt merken (fuer R)
   C.safeT += dt;
   if (C.safeT > 0.5 && !C.air && !C.wet) { C.safeT = 0; C.safe = { x: C.x, z: C.z, y: C.y, h: C.h }; }
-  // Blick folgt dem Kurs; rueckwaerts schwenkt die Kamera nach vorne und schaut nach hinten (Nicolas 2026-11-10)
-  if (Math.abs(C.v) > 3 && !C.air && !C.turret) player.yaw +=   // Panzer: Kamera bleibt beim Turm (Maus zielt)
-    wrapA(C.h + (C.v < 0 ? Math.PI : 0) - player.yaw) * Math.min(1, dt * 1.2);
+  // Blick folgt dem Kurs; rueckwaerts schwenkt die Kamera nach vorne und schaut nach hinten (Nicolas 2026-11-10), die Seite waehlt blickFolge (fahrgefuehl.js)
+  if (!C.air && !C.turret) player.yaw += blickFolge(C, player.yaw, dt);   // Panzer: Kamera bleibt beim Turm (Maus zielt)
   speedEl.textContent = Math.round(Math.abs(C.v) * 3.6) + " km/h";
   nitroEl.hidden = !C.spec.boost;
   if (C.spec.boost) { const b = nitroEl.lastChild.firstChild; b.style.width = Math.round((C.boostE ?? 1) * 100) + "%"; nitroEl.className = C.boostOn ? "on" : C.boostLock ? "lock" : (C.boostE ?? 1) < 1 ? "load" : ""; }
@@ -419,8 +418,8 @@ function carCamera(dt = 1 / 60) {
   // Kamera-Tempo geglaettet (Nicolas 2026-11-12: beim Abheben/Landen des DeLorean sprang die Kamera): Sichtfeld, Abstand und Hoehe gleiten in ca. 0,4 s;
   // in der Luft zaehlt 0 (Sprung), Schweben zaehlt als Fahrt
   const camT = C.air && !C.flying ? 0 : Math.abs(C.v); C.camV = C.camV === undefined ? camT : C.camV + (camT - C.camV) * Math.min(1, dt * 2.5);
-  const TG = tempoGefuehl(C.camV, clock.elapsedTime);
-  if (!C.turret && Math.abs(camera.fov - TG.fov) > 0.05) { camera.fov = TG.fov; camera.updateProjectionMatrix(); }
+  const TG = tempoGefuehl(C.camV, clock.elapsedTime, nitroGefuehl(C, dt));
+  const fv = C.view === 1 ? TG.fovInnen : TG.fov; if (!C.turret && Math.abs(camera.fov - fv) > 0.02) { camera.fov = fv; camera.updateProjectionMatrix(); }
   // Kamera dreht beim Lenken leicht mit (Nicolas 2026-12-28; fahrgefuehl.js), ausser beim Zielen mit dem Turm
   const K = blickStep(C.blick || (C.blick = {}), C.gier || 0, C.v * (C.gier || 0), dt, C.turret ? 0 : 1, sp.bike ? 1.8 : 1), F = C.fe;
   if (C.view === 1) {   // Fahrersicht: der Kopf sitzt im Fahrzeug und geht mit Neigung, Federung und Schraeglage mit

@@ -124,8 +124,8 @@ const svUV = o => { const P = o.attributes.position, N = o.attributes.normal, U 
 // Weisse Zierlinie auf Punkten P mit Normale n (Vektor oder Funktion von i), b breit
 const svLinie = (A, m, P, n, b = 0.007, { seiten = 2, h = 0.0022, zu = false } = {}) => culLeiste(A, m, P.map((p, i) => [[p[0], p[1], -p[2]], typeof n === "function" ? n(i) : n]), [[-b / 2, -0.004], [-b / 2, h], [b / 2, h], [b / 2, -0.004]], { seiten, zu });
 // Ebenes Feld aus Punkten [x, y, f], das nach n (x, y, f) schaut
-// Aufschrift beider Schilder (Nicolas 2026-12-30: "die aufschrift FUER MAX haben und vorne ... mit gleicher aufschrift")
-const SV_TEXT = "FUER MAX";
+// Aufschrift beider Schilder (Nicolas 2027-01-01: "aendere beim svj von FUERMAX zu FAILED das nummernschild")
+const SV_TEXT = "FAILED";
 const svEben = (A, m, P, n, seiten = 2) => { const Z = P.map(([x, y, f]) => [x, y, -f]), q = [0, 0, 0]; Z.forEach((a, i) => { const b = Z[(i + 1) % Z.length]; q[0] += (a[1] - b[1]) * (a[2] + b[2]); q[1] += (a[2] - b[2]) * (a[0] + b[0]); q[2] += (a[0] - b[0]) * (a[1] + b[1]); }); const v = q[0] * n[0] + q[1] * n[1] - q[2] * n[2] < 0 ? -1 : 1; const [a, b, c] = q.map(Math.abs); av3Boden(A, m, Z, q.map(w => w * v), { seiten, uv: b >= a && b >= c ? p => [p[0], p[2]] : a >= c ? p => [p[2], p[1]] : p => [p[0], p[1]] }); };
 // Platte zwischen zwei Randkurven a(u), b(u) -> [x, y, f], d dick (nach unten), Kanten geschlossen
 const svPlatte = (A, m, a, b, d, { n = 20, k = 3, seiten = 2 } = {}) => av2Platte(A, m, (u, v) => { const p = culMix(a(u), b(u), v); return [p[0], p[1], -p[2]]; }, n, k, d, { seiten });

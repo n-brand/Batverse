@@ -24,6 +24,7 @@ Haut aus wenigen grossen Splineflächen durch gemessene Punkte, alles andere wir
 | Material | `av3Mat(mbUmgebung())`, Lack mit `userData.lack` |
 | Räder und Reifen | Bausatz `rf...` aus `reifen.js`: `rfKit` (Fenster zeichnen, `platte`, `band`), `rfScheibe`, `rfZange`, `rfRad` hängt alles über `addWheel` an. Vorbilder `lykan2-rad.js` (gleiche Fenster), `centodieci-rad.js` (gedreht), `sf90-rad.js` (Klingen) |
 | Kofferraum innen | `kofferT(A, W, M)` aus `kofferraum.js`, Deckel wie in `bmw7.js`; grosse Heckklappe mit Scheibe und Gasdruckfedern wie in `urus-koffer.js` |
+| Licht innen, im Koffer- und Motorraum | `ilSatz`, `ilLeiste`, `ilFleck`, `ilSchalter` aus `innenlicht.js` (Anleitung im Kopf), Vorbild `carbonado-x.js` |
 | Innenraum, Türen innen | Vorbild `urus-innen.js`: Bild aller Anzeigen, Steppung als Relief, Sitze aus Querschnitten, Verkleidung `uriTuerT` |
 | Sternenhimmel | `sterneBau` aus `sternenhimmel.js`, Stoff fast schwarz |
 
@@ -49,7 +50,7 @@ Haut aus wenigen grossen Splineflächen durch gemessene Punkte, alles andere wir
 
 ## Eintragen
 
-`werkstatt/liste.js` (`WK_DATEIEN` vor dem Auto, `WK_FAHRZEUGE`), `js/spieler/sitzen.js` (`SITZE`: Kissen, Lehne, Dach mit Strahlen messen), `katalog/liste.js` (Felder stehen oben in der Datei, Nachbarzeile als Muster), dann `node tools/showroom-teile.js`, Katalogbilder, `node tools/offline-liste.js`. Doku: `docs/AENDERUNGEN-BATVERSE.md`, `PLAN-GOTHAM.md`; sichtbare Änderung ohne neue Katalogbilder: Zeile in `BILDER-OFFEN.md`. Ins Spiel nur auf Wunsch: `nahTypen()` und `NAH_DATEIEN` in `js/fahrzeuge/nahfern.js`.
+`werkstatt/liste.js` (`WK_DATEIEN` vor dem Auto, `WK_FAHRZEUGE`), `js/spieler/sitzen.js` (`SITZE`: Kissen, Lehne, Dach mit Strahlen messen), `katalog/liste.js` (Felder stehen oben in der Datei, Nachbarzeile als Muster), dann `node tools/showroom-teile.js`, Masse mit `SHOW.messen(["id-v1"])` im Showroom (Port 4205; **keine Fotos**, der Katalog zeigt "Coming soon" und den 3D-Knopf), `node tools/offline-liste.js`. Doku: `docs/AENDERUNGEN-BATVERSE.md`, `PLAN-GOTHAM.md`; sichtbare Änderung ohne neue Katalogbilder: Zeile in `BILDER-OFFEN.md`. Ins Spiel nur auf Wunsch: `nahTypen()` und `NAH_DATEIEN` in `js/fahrzeuge/nahfern.js`.
 
 ## Vor "fertig"
 

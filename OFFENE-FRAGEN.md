@@ -227,8 +227,17 @@ Die Entscheidungen, die ich beim Bauen selbst treffe, stehen hier als Fragen, da
 84. **Welche der neuen Modelle sollen ins Spiel?** Berg auf die Kane Range, Strand auf Corsair Island, Hebebühne 2 und Basaltrechner in die Höhle, Füchse, Bären und Biber in den Wald, der Schneewald oben an den Berg. Berg und Strand müssten dafür in Stücken je Kachel geladen werden.
     - *Bis dahin:* nur in der Werkstatt, im Spiel bleibt alles wie es ist.
 
-85. **Soll der Tumbler 5 im Spiel den Tumbler 4 ablösen, und soll der Werfer dort auch schiessen?**
-    - *Bis dahin:* Werfer nur zum Aus- und Einfahren in Werkstatt und Showroom, im Spiel fährt der Tumbler 4.
+85. **Soll der neue Tumbler (Fassung 6) im Spiel den Tumbler 4 ablösen, und sollen die Raketenboxen dort auch schiessen?**
+    - *Bis dahin:* Boxen und Schiebedach nur in Werkstatt und Showroom, im Spiel fährt der Tumbler 4.
 
 86. **Haustüren kleiner, Bäume im Spiel grösser?** Beim Nachmessen (2026-12-29) waren die Eingänge der Häuser 2,6 bis 3,4 m hoch, echt sind meist 2,1 bis 2,5 m; das liegt an den hohen Stockwerken (4,7 m, deine Regel). Die einfachen Bäume im Spiel sind 6 bis 20 m hoch, neben Wayne Manor dürften sie ein Drittel höher sein.
     - *Bis dahin:* Häuser und Bäume im Spiel bleiben, wie sie sind.
+
+87. **Nachtfalke 3, drei Kleinigkeiten:** Soll das Nummernschild in der Werkstatt am Anfang ausgeblendet bleiben (die Fotos zeigen keines)? Soll es mit Licht orange im Grill und in der Turbine glühen (das gibt es nur auf den Spielzeugfotos)? Soll die Käfigstrebe bleiben, die wie auf dem Foto schräg durchs Türfenster läuft?
+    - *Bis dahin:* Schild ausgeblendet, Glut und Strebe bleiben.
+
+88. **Figur und Fahrzeuge:** Sollen Aussenspiegel aufhalten? Soll man auf Autos stehen können? Ist es recht, dass eine Tür in einer engen Lücke wieder zugeht?
+    - *Bis dahin:* Spiegel halten nicht auf, auf Autos rutscht man ab, Türen gehen in engen Lücken wieder zu.
+
+89. **Mansory Carbonado X:** Bleibt die leere Schildform mit türkisem Rand auf der Haube, oder soll sie weg?
+    - *Bis dahin:* sie bleibt.

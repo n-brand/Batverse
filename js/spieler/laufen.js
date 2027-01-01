@@ -14,7 +14,7 @@ let walking = false, dragging = false, jumpHeld = false, downHeld = false;
 let ghost = false;
 const GHOST = WALK * 20, hintEl = document.getElementById("hint"), HINT_WALK = hintEl.innerHTML;
 const orbitView = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
-function pushOut(p, feet) {
+function pushOut(p, feet, nurWelt = 0) {   // nurWelt: ohne Fahrzeuge (Aufruf aus sich selbst, siehe unten)
   const [nS, nC] = collNear(p.x - 2, p.x + 2, p.z - 2, p.z + 2);   // K2: nur Hindernisse in der Naehe (Kreise bis r 1,7)
   for (const s of nS) {
     if (!s.on || s.y1 <= feet + STEP || s.y0 >= feet + BODY) continue;
@@ -30,7 +30,7 @@ function pushOut(p, feet) {
   // Kreise mehrmals aufloesen (Kreisketten an Waenden: genau zwischen zwei Kreisen schob einer Durchgang fast nur seitlich, beim Rennen rutschte man durch; Untergrund-Pruefung 2026-11-16)
   let rmTop; const roomTop = () => rmTop ?? (rmTop = typeof dkInRoom === "function" ? (dkInRoom(p.x, feet + 0.5, p.z) || { y1: Infinity }).y1 : Infinity);   // Decke des Raums unter der Erde, in dem man steht
   for (let it = 0; it < 4; it++) { let moved = false;
-  for (const [cx, cz, r, top, unten] of nC) {
+  for (const c of nC) { if (c.fz) continue; const [cx, cz, r, top, unten] = c;   // c.fz: Fahrzeug, dessen genaue Form gilt (fahrzeugstoss.js)
     if (top !== undefined && (feet >= top || (unten !== undefined ? feet + BODY <= unten : feet < top - 8) || roomTop() < top - 1.5)) continue;   // Hindernis mit Hoehe gilt nur auf seiner Ebene; nicht in einem Raum darunter (U-Bahn-Gang unter Laternen, 2026-11-20)
     const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), min = r + RADIUS;
     if (d < min - 1e-4 && d > 1e-6 && (top !== undefined || circHat([cx, cz, r], feet))) { p.x = cx + dx / d * min; p.z = cz + dz / d * min; moved = true; }
@@ -38,6 +38,7 @@ function pushOut(p, feet) {
   if (!moved) break; }
 
   dkPush(p, feet + STEP, feet + BODY, RADIUS);                             // gedrehte Kollision (kern/drehkoll.js)
+  if (!nurWelt && typeof fzStoss === "function") { for (let i = 0; i < 3 && fzStoss(p, feet) > 1e-3; i++) pushOut(p, feet, 1); fzHalt(p, player.pos, feet); }   // Karosserie und Tueren, danach nochmals die Waende (fahrzeugstoss.js, Nicolas 2026-12-31)
   const far = Math.hypot(p.x, p.z);
   if (far > LIMIT) { p.x *= LIMIT / far; p.z *= LIMIT / far; }
 }
@@ -101,6 +102,7 @@ const coastEdge = (nx, nz, x0, z0, m) => { if (inGothamG(nx, nz)) return false; 
 const unterTage = (x, z, feet) => { if (feet < HILL - 1 && inPoly(GARAGE, x, z)) return true; if (feet >= -1) return false; const ca = caveAt(x, z); return ca === 1 || ca === 2 || ca === 4 || !!caveUpAt(x, z); };
 // Schneller als 25 cm je Bild (Rennen, Gleiten, Fallen bei wenig Bildern): in Teilschritten, sonst springt man durch duenne Waende (Review 2026-12-24)
 function updatePlayer(dt, moveX, moveZ, run, speedOv) { const v = Math.max(Math.hypot(moveX, moveZ) > 0.01 ? speedOv || (run ? RUN : WALK) : 0, typeof GLEIT !== "undefined" && GLEIT.on ? GLEIT.v : 0), n = Math.max(1, Math.min(8, Math.ceil(v * dt / 0.25)));
+  if (typeof fzBild === "function") fzBild(dt, player.pos, player.pos.y, q => pushOut(q, player.pos.y));   // Fahrzeuge schieben, Tueren warten (fahrzeugstoss.js)
   for (let i = 0; i < n; i++) schrittZuFuss(dt / n, moveX, moveZ, run, speedOv); }
 function schrittZuFuss(dt, moveX, moveZ, run, speedOv) {   // speedOv: eigene Geschwindigkeit (Skateboard, skateboard.js)
   const len = Math.hypot(moveX, moveZ);

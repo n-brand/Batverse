@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 900" role="img" aria-label="Coming soon">
+  <!-- Platzhalter fuer Fahrzeuge ohne Fotos (Nicolas 2026-12-31: "neue autos kommen direkt in den Katalog ohne fotos mit einem fotoplatzhalter coming soon"): abgedecktes Auto auf der Buehne des Showrooms. Gemeinsam fuer Katalog und Showroom, die Schrift ist gezeichnet -->
+  <defs>
+    <linearGradient id="wand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0e16"/><stop offset=".5" stop-color="#1b2233"/><stop offset=".66" stop-color="#0d1017"/><stop offset="1" stop-color="#07080c"/></linearGradient>
+    <pattern id="falten" width="46" height="8" patternUnits="userSpaceOnUse"><rect width="46" height="8" fill="none"/><rect width="13" height="8" fill="#000" opacity=".28"/><rect x="25" width="7" height="8" fill="#9db1dc" opacity=".07"/></pattern>
+    <radialGradient id="licht" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#cfdcff" stop-opacity=".34"/><stop offset=".55" stop-color="#9fb4e6" stop-opacity=".1"/><stop offset="1" stop-color="#9fb4e6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="boden" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#2a303d"/><stop offset="1" stop-color="#0d1017"/></radialGradient>
+    <linearGradient id="tuch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8798"/><stop offset=".22" stop-color="#4a5263"/><stop offset=".6" stop-color="#262c38"/><stop offset="1" stop-color="#12151d"/></linearGradient>
+    <linearGradient id="glanz" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="weich" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
+    <filter id="falz" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="weicher" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="26"/></filter>
+  </defs>
+  <rect width="1440" height="900" fill="url(#wand)"/>
+  <rect width="1440" height="560" fill="url(#falten)"/>
+  <ellipse cx="720" cy="330" rx="760" ry="330" fill="url(#licht)"/>
+  <!-- Buehne -->
+  <ellipse cx="720" cy="584" rx="655" ry="96" fill="none" stroke="#f5c518" stroke-width="16" opacity=".5" filter="url(#weich)"/>
+  <ellipse cx="720" cy="584" rx="655" ry="96" fill="url(#boden)" stroke="#f5c518" stroke-width="4.500"/>
+  <ellipse cx="720" cy="600" rx="500" ry="42" fill="#000" opacity=".75" filter="url(#weicher)"/>
+  <!-- Auto unter dem Tuch: Haube, Kuppel, Heckfluegel; Saum in Wellen -->
+  <path fill="url(#tuch)" d="M226 600 C214 560 222 520 262 494 C330 456 430 442 508 432 C566 384 634 344 726 340 C818 337 884 368 948 404 C990 408 1024 408 1052 404 C1060 382 1078 374 1110 376 L1176 380 C1196 383 1200 396 1192 412 C1212 444 1222 500 1216 598 C1196 612 1178 592 1158 604 C1130 620 1108 598 1078 610 C1044 622 1016 600 984 612 C946 624 912 602 876 613 C836 624 800 603 760 614 C720 624 682 603 642 613 C602 622 566 602 528 611 C492 620 458 600 424 609 C390 617 360 598 328 606 C298 614 262 594 226 600 Z"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#06070b" stroke-width="17" opacity=".55" filter="url(#falz)"><path d="M508 434 C486 480 470 540 462 602"/><path d="M596 392 C584 460 580 540 584 606"/><path d="M948 406 C968 460 976 540 972 610"/><path d="M1052 406 C1068 460 1080 540 1080 606"/><path d="M334 470 C318 512 310 560 312 602"/><path d="M806 350 C822 430 826 530 818 610"/><path d="M1176 400 C1180 460 1176 540 1164 600"/></g>
+    <g stroke="#b6c1d6" stroke-width="9" opacity=".2" filter="url(#falz)"><path d="M532 424 C510 474 494 540 488 606"/><path d="M640 366 C630 450 628 540 632 610"/><path d="M968 410 C990 462 1002 540 1000 606"/><path d="M1080 392 C1100 450 1112 540 1112 602"/><path d="M360 462 C344 506 338 560 342 602"/><path d="M850 362 C866 440 870 530 862 612"/></g>
+    <path d="M262 494 C330 456 430 442 508 432 C566 384 634 344 726 340 C818 337 884 368 948 404" stroke="url(#glanz)" stroke-width="6"/><path d="M1052 404 C1060 382 1078 374 1110 376 L1176 380" stroke="#fff" stroke-opacity=".3" stroke-width="5"/>
+  </g>
+  <!-- Schrift: C O M I N G  S O O N, 100 Einheiten hoch, schraeg gestellt -->
+  <defs>
+    <path id="c" d="M54 32 V26 A21 21 0 0 0 33 10 A21 21 0 0 0 12 31 V69 A21 21 0 0 0 33 90 A21 21 0 0 0 54 74 V68"/>
+    <path id="o" d="M12 31 A21 21 0 0 1 54 31 V69 A21 21 0 0 1 12 69 Z"/>
+    <path id="m" fill="currentColor" stroke="none" d="M2 0 H25 L43 47 L61 0 H84 V100 H64.500 V37 L48.500 78 H37.500 L21.500 37 V100 H2 Z"/>
+    <path id="i" d="M12 0 V100"/>
+    <path id="n" fill="currentColor" stroke="none" d="M2 0 H23 L46.500 57 V0 H66 V100 H45 L21.500 43 V100 H2 Z"/>
+    <path id="g" d="M54 32 V26 A21 21 0 0 0 33 10 A21 21 0 0 0 12 31 V69 A21 21 0 0 0 33 90 A21 21 0 0 0 54 69 V53 H34"/>
+    <path id="s" d="M53 31 V29 A20 20 0 0 0 33 10 A20 19 0 0 0 13 29 C13 43 22 46 33 50 C45 54 54 58 54 71 A21 19 0 0 1 33 90 A21 20 0 0 1 12 70 V68"/>
+  </defs>
+  <g transform="translate(320 742) skewX(-9) scale(1.120)" fill="none" stroke="currentColor" color="#f2f4f8" stroke-width="20" stroke-linejoin="round">
+    <use xlink:href="#c" href="#c"/><use xlink:href="#o" href="#o" x="75"/><use xlink:href="#m" href="#m" x="150"/><use xlink:href="#i" href="#i" x="246"/><use xlink:href="#n" href="#n" x="280"/><use xlink:href="#g" href="#g" x="358"/>
+    <g color="#f5c518" stroke="currentColor"><use xlink:href="#s" href="#s" x="466"/><use xlink:href="#o" href="#o" x="541"/><use xlink:href="#o" href="#o" x="616"/><use xlink:href="#n" href="#n" x="691"/></g>
+  </g>
+</svg>

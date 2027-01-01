@@ -5,9 +5,9 @@
 const TU3 = { VF: 1.835, HF: -1.845, VR: 0.38, HR: 0.559, VX: 0.58, KX: 0.81, HX: [1.176, 0.684] };   // Achsen, Reifenhalbmesser, Mitte Vorderrad, Lenkachse, Mitten der Zwillingsreifen
 
 // ---- Werkzeug ----
-// Sammler mit Punktfarben: je Material ein Netz. beide(fn) baut fn rechts und noch einmal links gespiegelt
+// Sammler mit Punktfarben: je Material ein Netz. beide(fn) baut fn rechts und noch einmal links gespiegelt; nach(name, fn) sammelt, was fn baut, fuer sich (bewegliche Teile), fertig(par, name) holt es ab, namen() zaehlt sie auf
 function tu3Bau() {
-  const T = new Map(); let sp = 1;
+  let T = new Map(), sp = 1; const neben = {};
   const ab = m => { let t = T.get(m); if (!t) T.set(m, t = { n: 0, cap: 4096, P: new Float32Array(12288), N: new Float32Array(12288), U: new Float32Array(8192), C: new Float32Array(12288) }); return t; };
   const mehr = t => { t.cap *= 2; for (const k of ["P", "N", "U", "C"]) { const a = new Float32Array(t[k].length * 2); a.set(t[k]); t[k] = a; } };
   const punkt = (t, p, nx, ny, nz, u, v, c) => { if (t.n === t.cap) mehr(t); const i = t.n * 3, j = t.n * 2; t.n++; t.P[i] = p[0] * sp; t.P[i + 1] = p[1]; t.P[i + 2] = p[2]; t.N[i] = nx * sp; t.N[i + 1] = ny; t.N[i + 2] = nz; t.U[j] = u; t.U[j + 1] = v; t.C[i] = c[0]; t.C[i + 1] = c[1]; t.C[i + 2] = c[2]; };
@@ -22,8 +22,9 @@ function tu3Bau() {
     for (let k = 0; k + 2 < n; k += 3) for (const e of sp < 0 ? [k, k + 2, k + 1] : [k, k + 1, k + 2]) { const i = I ? I.getX(e) : e; v3.fromBufferAttribute(P, i); n3.fromBufferAttribute(N, i); if (M) { v3.applyMatrix4(M); n3.applyMatrix3(N3).normalize(); } punkt(t, [v3.x, v3.y, v3.z], n3.x, n3.y, n3.z, B ? B.getX(i) : v3.x * 1.25 + v3.z * 0.7, B ? B.getY(i) : v3.y * 1.25 + v3.z * 0.4, fn ? f(i, geo) : f); } };
   const beide = fn => { fn(1); sp = -1; try { fn(-1); } finally { sp = 1; } };
   const netz = (m, t) => { const g = new THREE.BufferGeometry(), a = (k, n) => new THREE.BufferAttribute(t[k].slice(0, t.n * n), n); g.setAttribute("position", a("P", 3)); g.setAttribute("normal", a("N", 3)); g.setAttribute("uv", a("U", 2)); if (m.vertexColors) g.setAttribute("color", a("C", 3)); return g; };
-  const fertig = par => { const L = []; for (const [m, t] of T) { const o = new THREE.Mesh(netz(m, t), m); o.castShadow = o.receiveShadow = !m.transparent; if (m.userData.env0 || m.userData.em) o.onBeforeRender = mbLicht; par.add(o); L.push(o); } T.clear(); return L; };
-  return { drei, vier, put, beide, fertig, form: m => { const g = netz(m, T.get(m)); T.delete(m); return g; } };
+  const nach = (name, fn) => { const alt = T; T = neben[name] = neben[name] || new Map(); try { fn(); } finally { T = alt; } };
+  const fertig = (par, name) => { const L = [], Z = name ? neben[name] || new Map() : T; for (const [m, t] of Z) { const o = new THREE.Mesh(netz(m, t), m); o.castShadow = o.receiveShadow = !m.transparent; if (m.userData.env0 || m.userData.em) o.onBeforeRender = mbLicht; par.add(o); L.push(o); } Z.clear(); return L; };
+  return { drei, vier, put, beide, nach, namen: () => Object.keys(neben), fertig, form: m => { const g = netz(m, T.get(m)); T.delete(m); return g; } };
 }
 const tu3V = ([x, y, f]) => [x, y, -f], tu3Farb = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, tu3Mal = (c, k) => [c[0] * k, c[1] * k, c[2] * k], tu3Mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 // Lage: Verschiebung [x, y, f], Drehung (rx, ry, rz) wie in three.js

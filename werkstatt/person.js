@@ -22,7 +22,8 @@ function personStep(dt) {
   let mx = 0, mz = 0; if (!busy) { if (keys.has("KeyW") || keys.has("ArrowUp")) mz += 1; if (keys.has("KeyS") || keys.has("ArrowDown")) mz -= 1; if (keys.has("KeyD") || keys.has("ArrowRight")) mx += 1; if (keys.has("KeyA") || keys.has("ArrowLeft")) mx -= 1; }
   const skate = typeof SKATE !== "undefined" && SKATE.on; if (skate) { skateSpeed(dt); mx = 0; mz = SKATE.v > 0.05 ? 1 : 0; }   // Skateboard (../js/spieler/skateboard.js)
   const sp = skate ? Math.max(0.01, SKATE.v) : keys.has("ShiftLeft") || keys.has("ShiftRight") ? 9 : 4.6, l = Math.hypot(mx, mz) || 1, s = Math.sin(P.yaw), c = Math.cos(P.yaw);
-  const wx0 = P.pos.x, wz0 = P.pos.z; P.pos.x += (-s * mz + c * mx) / l * sp * dt; P.pos.z += (-c * mz - s * mx) / l * sp * dt;
+  fzBild(dt, P.pos, P.pos.y, q => fzStoss(q, P.pos.y), 8);              // Fahrzeuge: nicht durch Karosserie und Tueren (../js/spieler/fahrzeugstoss.js, wie im Spiel)
+  const wx0 = P.pos.x, wz0 = P.pos.z; P.pos.x += (-s * mz + c * mx) / l * sp * dt; P.pos.z += (-c * mz - s * mx) / l * sp * dt; fzGehen(P.pos, wx0, wz0, P.pos.y);
   for (const b of personBoxes()) if (P.pos.y < b.max.y && b.containsPoint(new THREE.Vector3(P.pos.x, Math.max(b.min.y, P.pos.y + 0.5), P.pos.z))) {   // aus dem Modell hinausschieben (kuerzeste Richtung)
     const d = [[P.pos.x - b.min.x, -1, 0], [b.max.x - P.pos.x, 1, 0], [P.pos.z - b.min.z, 0, -1], [b.max.z - P.pos.z, 0, 1]].sort((u, v) => u[0] - v[0])[0]; P.pos.x += d[1] * (d[0] + 0.001); P.pos.z += d[2] * (d[0] + 0.001); }
   if (typeof personPush === "function") personPush(P.pos);              // Gotham-Gebaeude seitlich (item-shim.js)
@@ -77,9 +78,9 @@ const wkFahrbar = () => !!(AKT && AKT.g && !AKT.ort && !AKT.boot);
 // nahe genug zum Einsteigen? (Person steht in der um 1,8 m vergroesserten Box des Fahrzeugs)
 function wkNahFahrzeug() { if (modus !== "person" || !wkFahrbar()) return false; const b = new THREE.Box3().setFromObject(AKT.g).expandByScalar(1.8); return b.containsPoint(new THREE.Vector3(PERSON.pos.x, Math.max(b.min.y, Math.min(b.max.y, PERSON.pos.y + 1)), PERSON.pos.z)); }
 // Hinter dem Auto stehen: Rechtsklick oder F gilt dann dem Kofferraum statt dem Einsteigen (Nicolas 2026-12-29, BMW M4: "den kofferaum oeffenbar und verschliessbar")
-// Steht die Person vor dem Kofferraum? Er liegt hinten, bei kofferVorne vorne
-function wkHeck() { const A = AKT; if (modus !== "person" || !A || !A.extras || !A.extras.kofferraum) return false; const dx = PERSON.pos.x - A.x, dz = PERSON.pos.z - A.z, s = Math.sin(A.h), c = Math.cos(A.h), l = (dx * s + dz * c) * (A.kofferVorne ? -1 : 1) - A.size.z / 2; return l > -0.6 && l < 1.8 && Math.abs(dx * c - dz * s) < A.size.x / 2; }
-function wkEinsteigen() { if (wkHeck()) return extraSchalten("kofferraum"); if (!wkNahFahrzeug()) { toast(wkFahrbar() ? "Zu weit weg vom Fahrzeug" : "Hier gibt es nichts zu fahren"); return; } WKP.zuFuss = true; setModus("drive"); toast("Eingestiegen – F oder E: aussteigen"); }
+// Steht die Person vor einem Kofferraum? Rueckgabe = Name des Extras: "kofferraum" liegt hinten (bei kofferVorne vorne), "haube" ist der zweite vorne, "motor" die Motorhaube hinten
+function wkHeck() { const A = AKT; if (modus !== "person" || !A || !A.extras || !(A.extras.kofferraum || A.extras.haube || A.extras.motor)) return false; const dx = PERSON.pos.x - A.x, dz = PERSON.pos.z - A.z, s = Math.sin(A.h), c = Math.cos(A.h), nah = v => { const l = (dx * s + dz * c) * v - A.size.z / 2; return l > -0.6 && l < 1.8 && Math.abs(dx * c - dz * s) < A.size.x / 2; }; return A.extras.kofferraum && nah(A.kofferVorne ? -1 : 1) ? "kofferraum" : A.extras.haube && nah(-1) ? "haube" : A.extras.motor && nah(1) ? "motor" : false; }
+function wkEinsteigen() { const kr = wkHeck(); if (kr) return extraSchalten(kr); if (!wkNahFahrzeug()) { toast(wkFahrbar() ? "Zu weit weg vom Fahrzeug" : "Hier gibt es nichts zu fahren"); return; } WKP.zuFuss = true; setModus("drive"); toast("Eingestiegen – F oder E: aussteigen"); }
 // Aussteigen: statt Ansicht 1 wieder als Person neben das Fahrzeug
 { const sm = setModus; setModus = function (m) { if (WKP.zuFuss && modus === "drive" && m !== "drive") { WKP.zuFuss = false; if (m === "orbit") { WKP.hier = wkNeben(); return sm("person"); } } if (m !== "drive") WKP.zuFuss = false; return sm(m); }; }
 // Tasten: F in Person = einsteigen (nur nahe), im Fahrzeug nach Einsteigen als Person: E steigt auch aus
@@ -94,7 +95,7 @@ renderer.domElement.addEventListener("mousedown", e => { if (modus !== "person" 
   if (wkBlick()) { if (document.pointerLockElement && !wkHeck()) document.exitPointerLock(); wkEinsteigen(); } });
 // Hinweis beim Draufschauen (alle paar Bilder: der Strahl geht durch 100 000 Dreiecke)
 { const st = personStep; let n = 0, da = false; personStep = function (dt) { st(dt); if (PERSON.aim || !wkFahrbar()) return; const h = $("w-hint"); if (++n % 6 === 0) da = Math.hypot(PERSON.pos.x - (AKT.F ? AKT.F.x : AKT.x), PERSON.pos.z - (AKT.F ? AKT.F.z : AKT.z)) < AKT.size.z / 2 + 6 && wkBlick();
-  if (da && !personBusy()) { const t = wkHeck() ? "Rechtsklick oder F: " + EXTRAS.kofferraum[AKT.extras.kofferraum.an ? 1 : 0] : "Rechtsklick oder F: einsteigen (" + AKT.m.name + ")"; h.hidden = false; if (h.textContent !== t) h.textContent = t; } }; }
+  if (da && !personBusy()) { const kr = wkHeck(), t = kr ? "Rechtsklick oder F: " + EXTRAS[kr][AKT.extras[kr].an ? 1 : 0] : "Rechtsklick oder F: einsteigen (" + AKT.m.name + ")"; h.hidden = false; if (h.textContent !== t) h.textContent = t; } }; }
 // Liste
 const WKTP = { el: null };
 function wkTpToggle(auf) { if (!WKTP.el) wkTpBau(); const el = WKTP.el; auf = auf === undefined ? el.hidden : auf; el.hidden = !auf; if (auf && document.pointerLockElement) document.exitPointerLock(); }

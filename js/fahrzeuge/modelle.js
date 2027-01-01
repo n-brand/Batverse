@@ -1413,12 +1413,18 @@ function kurvenPhysik(sp, v, steer, gas, vmax) {
 const ARMOR = { "Gotham Taxi": 1, "Aventador LP 700-4": 1, "Motorrad": 1, "Boxer-Streetfighter": 1,
   "Gotham Police": 2, "Gotham Fire Chief": 2, "Gotham Fire Engine": 3, "Gotham Fire Ladder": 3, "Gotham Fire Crane": 3, "Gotham Transit": 3, "Gotham Construction": 4, "Rolls-Royce": 2, "Rolls-Royce Spectre": 2, "Nachtfalke": 2, "Batpod": 2, "Mercedes-Benz G-Klasse": 3, "Tumbler": 4, "Panzer": 4 };
 // ===================== Tempo-Gefuehl (Nicolas 2026-11-12: 150 km/h fuehlten sich wie 80 an; Anzeige und Bewegung stimmen, 42 m/s) =====================
-// Wie in Rennspielen: mit dem Tempo weitet sich das Sichtfeld (70 -> 82 Grad), die Verfolgerkamera rueckt naeher und tiefer an das Fahrzeug
-// (mehr Boden bewegt sich durchs Bild). Vibrieren wieder aus (sh = 0). Wirkt ab ca. 20 km/h, voll ab ca. 160 km/h.
+// Wie in Rennspielen: mit dem Tempo weitet sich das Sichtfeld (ab 70 Grad), die Verfolgerkamera rueckt naeher und tiefer an das Fahrzeug
+// (mehr Boden bewegt sich durchs Bild). Vibrieren wieder aus (sh = 0). Wirkt ab ca. 20 km/h, Kamera voll ab ca. 160 km/h.
 // Genutzt in fahren.js (carCamera) und in der Werkstatt; Fahrzeuge mit Turm behalten 70 Grad (Zielen, Zoom).
-function tempoGefuehl(v, t) {
+// Sichtfeld in Stufen fuer alle Autos (Nicolas 2027-01-01: "ab 100kmh wird die fov smooth etwas krasser und ab 200 nochmal mehr und bei 300 nochmal und bei 400 nochmal"): jede Stufe [ab km/h, voll bei km/h, Grad] kommt weich zur vorigen dazu.
+// Nitro ("beim nitro benutzen kann man dann leicht die fov anpassen"): nitro = 0 .. 1 aus nitroGefuehl, weitet das Bild zusaetzlich und laesst das Auto der Kamera ein Stueck davonziehen. In der Fahrersicht wirkt es gut halb so stark (fovInnen), sonst wird die Frontscheibe zum Schlitz
+const TEMPO_STUFEN = [[20, 130, 9], [100, 185, 6], [200, 285, 4.5], [300, 385, 4], [400, 485, 3.5]], TEMPO_NITRO = 5;
+const tempoStufe = (kmh, a, b) => { const x = Math.min(1, Math.max(0, (kmh - a) / (b - a))); return x * x * (3 - 2 * x); };
+function nitroGefuehl(C, dt) { const an = C.boostOn ? 1 : 0; return C.nitroK = (C.nitroK || 0) + (an - (C.nitroK || 0)) * Math.min(1, dt * (an ? 6 : 2)); }   // schnell da, langsam weg
+function tempoGefuehl(v, t, nitro = 0) {
+  const kmh = Math.abs(v) * 3.6, weit = TEMPO_STUFEN.reduce((s, [a, b, g]) => s + g * tempoStufe(kmh, a, b), 0);
   const x = Math.min(1, Math.max(0, (Math.abs(v) - 5.5) / 39)), k = x * x * (3 - 2 * x), sh = 0;   // Vibrieren aus (Nicolas 2026-11-12: Batpod-Fahrt zitterte; vorher 0,04 x k²)
-  return { k, fov: 70 + 12 * k, dK: 1 - 0.22 * k, hK: -0.45 * k,
+  return { k, fov: 70 + weit + TEMPO_NITRO * nitro, fovInnen: 70 + 0.55 * (weit + TEMPO_NITRO * nitro), dK: 1 - 0.22 * k - 0.08 * tempoStufe(kmh, 180, 385) + 0.06 * nitro, hK: -0.45 * k,
     sx: sh * (Math.sin(t * 61) + 0.6 * Math.sin(t * 97)), sy: sh * (Math.sin(t * 73 + 1) + 0.5 * Math.sin(t * 131)) };
 }
 // ===================== Wasserwerfer (Nicolas 2026-11-12: beim Loeschfahrzeug wie beim Panzer, aber Wasser spritzen) =====================

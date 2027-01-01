@@ -1,11 +1,12 @@
 // Batverse - lokaler Server zum Fotografieren im Showroom (Nicolas 2026-12-27: Fahrzeugkatalog mit Fotos). Nur zum Fotografieren auf dem eigenen Rechner:
 //   node tools/fotoserver.js      -> http://localhost:4205/showroom/ oeffnen, in der Konsole: SHOW.fotografieren(["aventador-v3"])
+//   node tools/fotoserver.js 4186 -> anderer Port. Zum Testen besser als python -m http.server: der Browser fragt jedes Mal nach und zeigt nie eine alte liste.js oder teile.js (Nicolas 2026-12-31: "warum ist der mansory nicht im showroom")
 // Liefert die Dateien des Projekts aus und nimmt Bilder und Masse entgegen: POST /foto?name=<id>-<nr>.webp -> katalog/bilder/, POST /masse -> katalog/daten.js.
 // POST /netz?aus=60 stellt den Server so viele Sekunden tot: so laesst sich der Offline-Betrieb der App pruefen (Seite mit ?sw oeffnen, siehe app.js).
 // Haengt nur an 127.0.0.1, schreibt nur diese zwei Orte, Namen sind auf a-z, 0-9 und - begrenzt.
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path");
-const WURZEL = path.resolve(__dirname, ".."), BILDER = path.join(WURZEL, "katalog", "bilder"), DATEN = path.join(WURZEL, "katalog", "daten.js"), PORT = +process.env.PORT || 4205;
+const WURZEL = path.resolve(__dirname, ".."), BILDER = path.join(WURZEL, "katalog", "bilder"), DATEN = path.join(WURZEL, "katalog", "daten.js"), PORT = +process.argv[2] || +process.env.PORT || 4205;
 // Windows sperrt eine eben geschriebene Datei manchmal kurz (Virenscanner, Suche): dann warten und nochmal, nicht aufgeben und vor allem nicht mit leeren Daten weiterschreiben
 const nochmal = async f => { for (let v = 0; ; v++) try { return f(); } catch (e) { if (v > 11 || !/^(UNKNOWN|EBUSY|EPERM|EACCES)$/.test(e.code || "")) throw e; await new Promise(r => setTimeout(r, 150)); } };
 const ART = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".md": "text/plain; charset=utf-8", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary" };

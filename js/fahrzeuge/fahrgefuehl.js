@@ -6,10 +6,11 @@
 //   federPose   setzt Gruppe und Raeder: die Raeder bleiben am Boden, ihre Lenkachse (piv) bekommt die Gegenbewegung
 //   legenStep   Zweirad legt sich in die Kurve
 //   blickStep, blickAuf   Kamera: schwenkt in die Richtung, in die man steuert, kippt leicht hinein und laeuft der Drehung einen Hauch hinterher
+//   blickFolge  Verfolgerkamera: gleitet hinter das Fahrzeug, rueckwaerts davor, und waehlt beim Wechsel die Seite mit dem kuerzeren Weg
 "use strict";
 // Staerke: 1 = normal, 0 = aus; schwenk, kipp, nach = hoechster Winkel der Kamera in rad
 const GEFUEHL = { neigen: 1, nicken: 1, legen: 1, schwenk: 0.14, kipp: 0.024, nach: 0.055 };
-const FG = { q: new THREE.Quaternion(), i: new THREE.Quaternion(), e: new THREE.Euler(), v: new THREE.Vector3(), oben: new THREE.Vector3(0, 1, 0) }, fgK = (v, m) => Math.max(-m, Math.min(m, v));
+const FG = { q: new THREE.Quaternion(), i: new THREE.Quaternion(), e: new THREE.Euler(), v: new THREE.Vector3(), oben: new THREE.Vector3(0, 1, 0), seite: -1 }, fgK = (v, m) => Math.max(-m, Math.min(m, v));
 
 // Wert F[k] an einer Feder zum Ziel: w = Eigenfrequenz (rad/s), d = Daempfung (1 = kommt ohne Nachschwingen an). Das Tempo steht in F[k + "v"]
 function feder(F, k, ziel, w, d, dt) { const u = k + "v", n = dt > 0.02 ? 2 : 1, h = dt / n; let x = F[k] || 0, v = F[u] || 0; for (let i = 0; i < n; i++) { v += (w * w * (ziel - x) - 2 * d * w * v) * h; x += v * h; } F[k] = x; F[u] = v; return x; }
@@ -69,3 +70,14 @@ function federPose(C, h, roll) { const g = C.g, sp = C.spec, F = C.fe; g.positio
 function blickStep(K, gier, quer, dt, f = 1, kipp = 1) { if (dt > 0) { feder(K, "dreh", f * GEFUEHL.schwenk * Math.tanh(gier / 0.8), 5.5, 1, dt); feder(K, "kipp", f * kipp * GEFUEHL.kipp * Math.tanh(quer / 18), 5, 0.9, dt); K.n = ((K.n || 0) + gier * dt) * Math.max(0, 1 - dt / 0.11); } K.nach = GEFUEHL.nach ? f * GEFUEHL.nach * Math.tanh((K.n || 0) / GEFUEHL.nach) : 0; return K; }
 // nach camera.lookAt bzw. camera.rotation: schwenken um die Senkrechte, kippen um die Blickachse; mehr = weiteres Kippen (Fluggeraete)
 function blickAuf(K, mehr = 0) { camera.rotateOnWorldAxis(FG.oben, K.dreh || 0); camera.rotateZ((K.kipp || 0) + mehr); }
+// Verfolgerkamera: gleitet ab dem Tempo ab (m/s) hinter das Fahrzeug, rueckwaerts davor. C = Fahrzeug oder Reittier mit h, v, gier, blick; folge = Anteil je Sekunde. Zurueck kommt der Schritt fuer den Blick (yaw += ...)
+// Wechselt die Fahrtrichtung, liegt das Ziel eine halbe Drehung weg, und die Kamera ging immer auf derselben Seite herum (Nicolas 2026-12-30: sie soll in beide Richtungen gehen, je nachdem welcher Weg kuerzer ist).
+// Bis 25 Grad neben der halben Drehung waehlt darum die letzte Eingabe: nach dem Lenken geht sie gegen die Drehung des Fahrzeugs (es dreht sich ihr entgegen, das spart Weg; rueckwaerts links gelenkt = links herum),
+// nach der Maus den kuerzeren Rest, ohne beides rueckwaerts abwechselnd links und rechts (FG.seite) und vorwaerts denselben Weg zurueck. Die Seite gilt, bis die Kamera fast da ist; nur die Maus kann sie noch deutlich auf die andere drehen
+function blickFolge(C, yaw, dt, ab = 3, folge = 1.2) { const K = C.blick || (C.blick = {}), rund = a => Math.atan2(Math.sin(a), Math.cos(a)), nah = 0.44, gier = C.gier || 0, r = rund(yaw - C.h), maus = K.r === undefined ? 0 : rund(r - K.r); let f = 0;
+  K.maus = (K.maus || 0) + maus; if (Math.abs(gier) > 0.03) K.hin = -Math.sign(gier); else if (Math.abs(maus) > 1e-4 && Math.abs(K.maus) > 0.05) K.hin = 0;   // hin = Seite aus dem Lenken (+ = links herum), maus = Winkel, um den die Maus den Blick gerade verdreht haelt
+  if (Math.abs(C.v) > ab) { const rw = C.v < 0, k = Math.min(1, dt * folge); let d = rund((rw ? Math.PI : 0) - r);
+    if (rw !== !!K.rw) { K.rw = rw; K.seite = Math.abs(d) < Math.PI - nah ? Math.sign(d) : K.hin || (rw && Math.abs(K.maus) < 0.05 ? (FG.seite = -FG.seite) : Math.sign(d)); K.hin = 0; }
+    if (Math.abs(d) < nah) K.seite = 0; else if (d * K.seite < 0) { if (Math.abs(d) > Math.PI - nah) d += K.seite * 2 * Math.PI; else K.seite = 0; }
+    f = d * k; K.maus *= 1 - k; }
+  K.r = r + f; return f; }

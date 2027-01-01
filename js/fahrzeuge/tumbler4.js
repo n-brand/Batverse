@@ -2,7 +2,7 @@
 // Die Kamera des Fotos ist ueber die Masse des Tumbler 3 und der Reifen zurueckgerechnet, die Punkte der Front sind aus beiden Bildhaelften gemittelt. Seite, Heck und Innenraum folgen dem Tumbler 3.
 // Braucht tumbler3.js (TU3 und die Hilfen tu3...). Punkte wie dort [x, y, f] in Metern: x rechts, y hoch, f nach vorne (z = -f). Rechts beschrieben, links gespiegelt.
 // Vertrag: buildTumbler4(farbe) -> { g, wheels, jetM, flame, licht }: licht(k) schaltet Scheinwerfer, Rueckleuchten und Bildschirme (1 an, 0 aus, Vorgabe an)
-// buildTumbler4.T(farbe, { klappe: function* (H) }) macht das Dach beweglich (Tumbler 6): Die Dachplatten bis zur Fuge hinter der Luke kommen in eine eigene Gruppe D.bewegt.dach, Himmel und Abschluss ueber den Scheiben entfallen, klappe baut Rahmen, Innenseite und Gestaenge mit dem Werkzeug H (S.nach(name, fn) legt weitere Gruppen in D.bewegt an)
+// buildTumbler4.T(farbe, { klappe: function* (H) }) macht das Dach beweglich (Tumbler 5): Die Dachplatten bis zur Fuge hinter der Luke kommen in eine eigene Gruppe D.bewegt.dach, Himmel und Abschluss ueber den Scheiben entfallen, klappe baut Rahmen, Innenseite und Gestaenge mit dem Werkzeug H (S.nach(name, fn) legt weitere Gruppen in D.bewegt an)
 "use strict";
 const TU4 = { HE: 2.35 };   // Helligkeit der Platten gegenueber dem Tumbler 3 (mattes Anthrazit wie auf dem Foto)
 

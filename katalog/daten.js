@@ -103,7 +103,6 @@ const KATALOG_DATEN = {
   "tumbler-v2": {"l":4.64,"b":2.8,"h":1.67,"kmh":110,"acc":14,"rad":2.84,"tri":98749,"fotos":4,"stand":"ea8c8680"},
   "tumbler-v3": {"l":4.62,"b":2.84,"h":1.48,"kmh":110,"acc":14,"rad":3.68,"tri":78797,"fotos":4,"stand":"8df38321"},
   "tumbler-v4": {"l":4.62,"b":2.84,"h":1.53,"kmh":110,"acc":14,"rad":3.68,"tri":124019,"fotos":4,"stand":"bc1c48fe"},
-  "tumbler-v5": {"l":4.62,"b":2.84,"h":1.53,"kmh":110,"acc":14,"rad":3.68,"tri":125269,"fotos":4,"stand":"628d7d6e"},
-  "tumbler-v6": {"l":4.62,"b":2.84,"h":1.53,"kmh":110,"acc":14,"rad":3.68,"tri":183669,"fotos":5,"stand":"455ad2d6"},
+  "tumbler-v5": {"l":4.62,"b":2.84,"h":1.53,"kmh":110,"acc":14,"rad":3.68,"tri":183669,"fotos":5,"stand":"455ad2d6"},
   "urus-v1": {"l":5.15,"b":2.25,"h":1.64,"kmh":305,"acc":11,"rad":3,"tri":287505,"fotos":4,"stand":"09173eba"}
 };
